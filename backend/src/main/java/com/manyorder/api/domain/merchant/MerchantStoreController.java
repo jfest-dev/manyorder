@@ -158,6 +158,14 @@ public class MerchantStoreController {
         if (request.getNotifyNewOrderWhatsapp() != null) merchant.setNotifyNewOrderWhatsapp(request.getNotifyNewOrderWhatsapp());
         if (request.getNotifyUrgentWhatsapp() != null) merchant.setNotifyUrgentWhatsapp(request.getNotifyUrgentWhatsapp());
         if (request.getItemNotesEnabled() != null) merchant.setItemNotesEnabled(request.getItemNotesEnabled());
+        if (request.getCheckoutMode() != null) {
+            try {
+                merchant.setCheckoutMode(CheckoutMode.valueOf(request.getCheckoutMode().trim().toUpperCase()));
+            } catch (IllegalArgumentException e) {
+                throw new org.springframework.web.server.ResponseStatusException(
+                        org.springframework.http.HttpStatus.BAD_REQUEST, "Unknown checkout mode.");
+            }
+        }
         if (request.getShowAddressInPreview() != null) merchant.setShowAddressInPreview(request.getShowAddressInPreview());
 
         merchantRepository.save(merchant);

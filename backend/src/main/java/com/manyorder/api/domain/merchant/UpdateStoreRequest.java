@@ -42,6 +42,8 @@ public class UpdateStoreRequest {
     private Boolean notifyNewOrderWhatsapp;
     private Boolean notifyUrgentWhatsapp;
     private Boolean itemNotesEnabled;
+    /** APP_ONLY, WHATSAPP_ONLY or BOTH; null leaves it unchanged. */
+    private String checkoutMode;
     private Boolean showAddressInPreview;
 
     public UpdateStoreRequest() {}
@@ -82,6 +84,8 @@ public class UpdateStoreRequest {
     public void setNotifyLowStockEmail(Boolean v) { this.notifyLowStockEmail = v; }
     public Boolean getItemNotesEnabled() { return itemNotesEnabled; }
     public void setItemNotesEnabled(Boolean v) { this.itemNotesEnabled = v; }
+    public String getCheckoutMode() { return checkoutMode; }
+    public void setCheckoutMode(String v) { this.checkoutMode = v; }
     public Boolean getShowAddressInPreview() { return showAddressInPreview; }
     public void setShowAddressInPreview(Boolean v) { this.showAddressInPreview = v; }
     public Boolean getNotifyNewOrderWhatsapp() { return notifyNewOrderWhatsapp; }

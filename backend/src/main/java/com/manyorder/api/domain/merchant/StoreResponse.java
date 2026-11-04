@@ -31,6 +31,7 @@ public class StoreResponse {
     private boolean notifyNewOrderWhatsapp;
     private boolean notifyUrgentWhatsapp;
     private boolean itemNotesEnabled;
+    private String checkoutMode;
     private boolean showAddressInPreview;
     private boolean suspended;
     private LocalDateTime createdAt;
@@ -62,6 +63,7 @@ public class StoreResponse {
         this.notifyNewOrderWhatsapp = m.isNotifyNewOrderWhatsapp();
         this.notifyUrgentWhatsapp = m.isNotifyUrgentWhatsapp();
         this.itemNotesEnabled = m.isItemNotesEnabled();
+        this.checkoutMode = (m.getCheckoutMode() == null ? CheckoutMode.APP_ONLY : m.getCheckoutMode()).name();
         this.showAddressInPreview = m.isAddressShownInPreview();
         this.suspended = m.isSuspended();
         this.createdAt = m.getCreatedAt();
@@ -92,6 +94,7 @@ public class StoreResponse {
     public boolean isNotifyNewOrderEmail() { return notifyNewOrderEmail; }
     public boolean isNotifyLowStockEmail() { return notifyLowStockEmail; }
     public boolean isItemNotesEnabled() { return itemNotesEnabled; }
+    public String getCheckoutMode() { return checkoutMode; }
     public boolean isShowAddressInPreview() { return showAddressInPreview; }
     public boolean isNotifyNewOrderWhatsapp() { return notifyNewOrderWhatsapp; }
     public boolean isNotifyUrgentWhatsapp() { return notifyUrgentWhatsapp; }

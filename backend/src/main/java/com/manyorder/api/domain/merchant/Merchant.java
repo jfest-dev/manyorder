@@ -7,6 +7,8 @@ import com.manyorder.api.domain.user.User;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -124,6 +126,12 @@ public class Merchant {
     @Column(nullable = false, columnDefinition = "boolean default true not null")
     private boolean itemNotesEnabled = true;
 
+    /** How the storefront takes orders: the in-app checkout, the WhatsApp request flow,
+     *  or both. Defaults to APP_ONLY (the behaviour before this setting existed). */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "checkout_mode", nullable = false, columnDefinition = "varchar(16) default 'APP_ONLY' not null")
+    private CheckoutMode checkoutMode = CheckoutMode.APP_ONLY;
+
     /** When the merchant last opened this store's Orders screen. Drives the
      *  "new orders" sidebar badge: storefront orders placed after this are unseen.
      *  Null = never opened, so every storefront order counts as unseen. */
@@ -227,6 +235,9 @@ public class Merchant {
     public void setNotifyUrgentWhatsapp(boolean v) { this.notifyUrgentWhatsapp = v; }
     public boolean isItemNotesEnabled() { return itemNotesEnabled; }
     public void setItemNotesEnabled(boolean v) { this.itemNotesEnabled = v; }
+
+    public CheckoutMode getCheckoutMode() { return checkoutMode; }
+    public void setCheckoutMode(CheckoutMode checkoutMode) { this.checkoutMode = checkoutMode; }
     /** Effective value: null (unset on an existing row) is treated as on. */
     public boolean isAddressShownInPreview() { return showAddressInPreview == null || showAddressInPreview; }
     public Boolean getShowAddressInPreview() { return showAddressInPreview; }

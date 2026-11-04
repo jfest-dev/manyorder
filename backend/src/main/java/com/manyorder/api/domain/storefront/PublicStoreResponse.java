@@ -38,7 +38,20 @@ public class PublicStoreResponse {
     /** Whether to show the store address on the shared-link preview card. */
     private boolean showAddressInPreview;
 
+    /** The store's checkout mode. The storefront uses the two booleans below rather
+     *  than this directly, but it is exposed for completeness. */
+    private String checkoutMode;
+    /** Whether the in-app checkout is offered (mode APP_ONLY or BOTH). */
+    private boolean appCheckoutEnabled;
+    /** Whether the WhatsApp request flow is offered: the server feature is on, the mode
+     *  allows it, and the store has a WhatsApp number. The button is hidden otherwise. */
+    private boolean whatsappCheckoutEnabled;
+
     public PublicStoreResponse(Merchant m, long totalItemsSold) {
+        this(m, totalItemsSold, false);
+    }
+
+    public PublicStoreResponse(Merchant m, long totalItemsSold, boolean whatsappFeatureEnabled) {
         this.id = m.getId();
         this.name = m.getName();
         this.slug = m.getSlug();
@@ -58,6 +71,12 @@ public class PublicStoreResponse {
         this.itemNotesEnabled = m.isItemNotesEnabled();
         this.showAddressInPreview = m.isAddressShownInPreview();
         this.totalItemsSold = totalItemsSold;
+        com.manyorder.api.domain.merchant.CheckoutMode mode =
+                m.getCheckoutMode() == null ? com.manyorder.api.domain.merchant.CheckoutMode.APP_ONLY : m.getCheckoutMode();
+        this.checkoutMode = mode.name();
+        this.appCheckoutEnabled = mode.allowsApp();
+        this.whatsappCheckoutEnabled = whatsappFeatureEnabled && mode.allowsWhatsapp()
+                && m.getPhoneNumber() != null && !m.getPhoneNumber().isBlank();
     }
 
     /** Join the structured address parts into one display line ("Street, City Postal"), or null when empty. */
@@ -92,4 +111,7 @@ public class PublicStoreResponse {
     public boolean isItemNotesEnabled() { return itemNotesEnabled; }
     public boolean isShowAddressInPreview() { return showAddressInPreview; }
     public long getTotalItemsSold() { return totalItemsSold; }
+    public String getCheckoutMode() { return checkoutMode; }
+    public boolean isAppCheckoutEnabled() { return appCheckoutEnabled; }
+    public boolean isWhatsappCheckoutEnabled() { return whatsappCheckoutEnabled; }
 }

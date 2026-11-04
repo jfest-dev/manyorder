@@ -31,15 +31,18 @@ public class StorefrontController {
     private final MerchantRepository merchantRepository;
     private final OrderItemRepository orderItemRepository;
     private final DiscountService discountService;
+    private final boolean whatsappCheckoutFeature;
 
     public StorefrontController(ProductService productService,
                                 MerchantRepository merchantRepository,
                                 OrderItemRepository orderItemRepository,
-                                DiscountService discountService) {
+                                DiscountService discountService,
+                                @org.springframework.beans.factory.annotation.Value("${app.features.whatsapp-checkout:false}") boolean whatsappCheckoutFeature) {
         this.productService = productService;
         this.merchantRepository = merchantRepository;
         this.orderItemRepository = orderItemRepository;
         this.discountService = discountService;
+        this.whatsappCheckoutFeature = whatsappCheckoutFeature;
     }
 
     /** Public store lookup by slug — powers the storefront and Sign In to Store branding. */
@@ -51,7 +54,7 @@ public class StorefrontController {
         // orders don't inflate the number a customer sees).
         long totalItemsSold = orderItemRepository.sumAllSoldByMerchantAndSource(
                 merchant, SOLD_STATUSES, OrderSource.STOREFRONT);
-        return new PublicStoreResponse(merchant, totalItemsSold);
+        return new PublicStoreResponse(merchant, totalItemsSold, whatsappCheckoutFeature);
     }
 
     @GetMapping("/storefront/{merchantId}/products")
