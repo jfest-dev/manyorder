@@ -4,7 +4,7 @@ import { Button } from '../Button';
 import { Checkbox } from '../Checkbox';
 import { FieldInput } from '../Field';
 import { MoneyField } from '../MoneyField';
-import { storesApi, StoreResponse, ApiError, type FulfilmentMode } from '../../lib/api';
+import { storesApi, StoreResponse, ApiError, type FulfilmentMode, type CheckoutMode } from '../../lib/api';
 import { formatMoney } from '../../lib/currency';
 import { DEFAULT_DELIVERY_TBC_MESSAGE } from '../../lib/delivery';
 
@@ -76,6 +76,7 @@ function ChoiceRow({ selected, onSelect, title, desc, children }: {
 export function Delivery({ storeId, currency, onSaved }: DeliveryProps) {
   const [loading, setLoading] = useState(true);
   const [fulfilmentMode, setFulfilmentMode] = useState<FulfilmentMode>('BOTH');
+  const [checkoutMode, setCheckoutMode] = useState<CheckoutMode>('APP_ONLY');
   const [chargeFee, setChargeFee] = useState(false);
   const [feeAmount, setFeeAmount] = useState<number | null>(null);
   const [freeOverEnabled, setFreeOverEnabled] = useState(false);
@@ -91,6 +92,7 @@ export function Delivery({ storeId, currency, onSaved }: DeliveryProps) {
     try {
       const s: StoreResponse = await storesApi.get(storeId);
       setFulfilmentMode(s.fulfilmentMode ?? 'BOTH');
+      setCheckoutMode(s.checkoutMode ?? 'APP_ONLY');
       const feeConfigured = s.deliveryFee != null;
       setChargeFee(feeConfigured);
       setFeeAmount(feeConfigured ? s.deliveryFee : null);
@@ -140,6 +142,8 @@ export function Delivery({ storeId, currency, onSaved }: DeliveryProps) {
         deliveryToBeConfirmedMessage: tbcMessage.trim() || null,
         fulfilmentMode,
       });
+      // Checkout mode lives on the generic store update, saved alongside delivery.
+      await storesApi.update(storeId, { checkoutMode });
       onSaved?.();
       setSaved(true);
       window.setTimeout(() => setSaved(false), 3000);
@@ -174,6 +178,11 @@ export function Delivery({ storeId, currency, onSaved }: DeliveryProps) {
     { mode: 'PICKUP_ONLY', title: 'Pickup only', desc: 'Hide delivery. Customers can only collect their order.' },
     { mode: 'DELIVERY_ONLY', title: 'Delivery only', desc: 'Hide pickup. Every order is delivered.' },
   ];
+  const checkoutOptions: { mode: CheckoutMode; title: string; desc: string }[] = [
+    { mode: 'APP_ONLY', title: 'In-app checkout only', desc: 'Customers place the order on your storefront (the default).' },
+    { mode: 'WHATSAPP_ONLY', title: 'WhatsApp only', desc: 'Customers send their order to you on WhatsApp; you turn it into an order.' },
+    { mode: 'BOTH', title: 'Both', desc: 'Customers choose the in-app checkout or WhatsApp.' },
+  ];
 
   return (
     <div>
@@ -197,6 +206,28 @@ export function Delivery({ storeId, currency, onSaved }: DeliveryProps) {
                 key={o.mode}
                 selected={fulfilmentMode === o.mode}
                 onSelect={() => setFulfilmentMode(o.mode)}
+                title={o.title}
+                desc={o.desc}
+              />
+            ))}
+          </div>
+        </div>
+
+        {/* How customers order (in-app checkout, WhatsApp request, or both) */}
+        <div style={sectionCard}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
+            <Truck size={18} style={{ color: 'var(--text-secondary)' }} />
+            <h3 style={{ margin: 0 }}>How customers order</h3>
+          </div>
+          <p className="text-small" style={{ color: 'var(--text-secondary)', margin: '0 0 16px' }}>
+            The WhatsApp option opens a chat pre-filled with the order. It needs a WhatsApp number on your store and is enabled by the platform.
+          </p>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            {checkoutOptions.map((o) => (
+              <ChoiceRow
+                key={o.mode}
+                selected={checkoutMode === o.mode}
+                onSelect={() => setCheckoutMode(o.mode)}
                 title={o.title}
                 desc={o.desc}
               />

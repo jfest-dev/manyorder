@@ -4,10 +4,11 @@ import { Button } from '../Button';
 import { FieldInput, FieldSelect } from '../Field';
 import { OrderTypeToggle } from '../OrderTypeToggle';
 import { ManualLineComposer, type ComposedLine } from '../ManualLineComposer';
-import { ordersApi, productsApi, ProductResponse, PaymentStatus, OrderType } from '../../lib/api';
+import { ordersApi, productsApi, whatsappRequestsApi, ProductResponse, PaymentStatus, OrderType } from '../../lib/api';
 import { formatMoney } from '../../lib/currency';
 import { lineSignature } from '../../lib/cart';
 import { resolveSelectedOptions, type ResolvedOption } from '../../lib/modifiers';
+import { takePendingConvert } from '../../lib/whatsappConvert';
 import type { Store } from '../../App';
 
 interface AddOrderProps {
@@ -41,17 +42,24 @@ const textareaStyle: React.CSSProperties = {
 export function AddOrder({ store, onNavigate }: AddOrderProps) {
   const storeId = Number(store.id);
 
+  // "Make order" handoff: taken once on mount. When present, this screen pre-fills from
+  // the request and its save converts the request into an order instead of creating one.
+  const [prefill] = useState(() => {
+    const p = takePendingConvert();
+    return p && p.storeId === storeId ? p : null;
+  });
+
   const [products, setProducts] = useState<ProductResponse[]>([]);
-  const [customerName, setCustomerName] = useState('');
+  const [customerName, setCustomerName] = useState(prefill?.customerName ?? '');
   const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
-  const [orderType, setOrderType] = useState<OrderType>('PICKUP');
-  const [deliveryAddress, setDeliveryAddress] = useState('');
+  const [phone, setPhone] = useState(prefill?.phone ?? '');
+  const [orderType, setOrderType] = useState<OrderType>(prefill?.orderType ?? 'PICKUP');
+  const [deliveryAddress, setDeliveryAddress] = useState(prefill?.deliveryAddress ?? '');
   const [lines, setLines] = useState<Line[]>([]);
   const [paymentMethod, setPaymentMethod] = useState('Cash');
   const [paymentReference, setPaymentReference] = useState('');
   const [paymentStatus, setPaymentStatus] = useState<PaymentStatus>('UNPAID');
-  const [notes, setNotes] = useState('');
+  const [notes, setNotes] = useState(prefill?.notes ?? '');
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -60,6 +68,21 @@ export function AddOrder({ store, onNavigate }: AddOrderProps) {
       .then(setProducts)
       .catch((e) => alert(e?.message || 'Could not load products'));
   }, [storeId]);
+
+  // Once products are loaded, build the lines for a "Make order" prefill. Items whose
+  // product is no longer in the list are skipped (the seller sees the original text and
+  // can add them); current prices apply, since lines are built from the live product.
+  useEffect(() => {
+    if (!prefill || products.length === 0) return;
+    for (const it of prefill.items) {
+      const product = products.find((p) => p.id === it.productId);
+      if (product) {
+        addComposedLine({ product, quantity: it.quantity, modifierOptionIds: it.modifierOptionIds ?? [], notes: undefined });
+      }
+    }
+    // Run once after products arrive.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [products]);
 
   const total = useMemo(
     () => lines.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0),
@@ -84,26 +107,32 @@ export function AddOrder({ store, onNavigate }: AddOrderProps) {
       return;
     }
     setBusy(true);
+    const payload = {
+      customerName: customerName.trim(),
+      email: email.trim() || undefined,
+      phoneNumber: phone.trim() || undefined,
+      orderType,
+      deliveryAddress:
+        orderType === 'DELIVERY' && deliveryAddress.trim() ? deliveryAddress.trim() : undefined,
+      items: lines.map((l) => ({
+        productId: l.product.id,
+        quantity: l.quantity,
+        modifierOptionIds: l.modifierOptionIds.length ? l.modifierOptionIds : undefined,
+        notes: l.notes,
+      })),
+      paymentStatus,
+      paymentMethod: paymentMethod || undefined,
+      paymentReference: paymentReference.trim() || undefined,
+      notes: notes.trim() || undefined,
+    };
     try {
-      const order = await ordersApi.create(storeId, {
-        customerName: customerName.trim(),
-        email: email.trim() || undefined,
-        phoneNumber: phone.trim() || undefined,
-        orderType,
-        deliveryAddress:
-          orderType === 'DELIVERY' && deliveryAddress.trim() ? deliveryAddress.trim() : undefined,
-        items: lines.map((l) => ({
-          productId: l.product.id,
-          quantity: l.quantity,
-          modifierOptionIds: l.modifierOptionIds.length ? l.modifierOptionIds : undefined,
-          notes: l.notes,
-        })),
-        paymentStatus,
-        paymentMethod: paymentMethod || undefined,
-        paymentReference: paymentReference.trim() || undefined,
-        notes: notes.trim() || undefined,
-      });
-      alert(`Order #${order.id} created`);
+      // Converting a request runs the same manual-order checks (stock, etc.); the server
+      // adds the provenance note and marks the request CONVERTED. A failed check throws a
+      // plain reason and leaves the request untouched, so the seller can retry.
+      const order = prefill
+        ? await whatsappRequestsApi.convert(storeId, prefill.requestId, payload)
+        : await ordersApi.create(storeId, payload);
+      alert(prefill ? `Order #${order.id} created from request ${prefill.refCode}` : `Order #${order.id} created`);
       onNavigate('orders-all');
     } catch (e: any) {
       alert(e?.message || 'Could not create order');
@@ -115,10 +144,17 @@ export function AddOrder({ store, onNavigate }: AddOrderProps) {
   return (
     <div>
       <div style={{ marginBottom: '24px' }}>
-        <h1 style={{ marginBottom: '8px' }}>Add New Order</h1>
+        <h1 style={{ marginBottom: '8px' }}>{prefill ? 'Make order from request' : 'Add New Order'}</h1>
         <p className="text-small" style={{ color: 'var(--text-secondary)' }}>
-          Create a new order manually
+          {prefill ? 'Everything below is editable. Saving creates a normal order and runs the usual checks.' : 'Create a new order manually'}
         </p>
+        {prefill && (
+          <div style={{ marginTop: '12px', background: '#ECFDF5', border: '1px solid #A7F3D0', borderRadius: '8px', padding: '10px 12px' }}>
+            <p className="text-xs" style={{ margin: 0, color: '#065F46', lineHeight: 1.5 }}>
+              <strong>Request {prefill.refCode}.</strong> The customer first asked for: {prefill.originalSnapshot.replace(/\n/g, '; ')}. Prices are current, so the total may differ.
+            </p>
+          </div>
+        )}
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: '1.6fr 1fr', gap: '24px', alignItems: 'start' }}>

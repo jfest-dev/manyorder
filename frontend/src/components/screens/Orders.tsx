@@ -4,6 +4,7 @@ import { Button } from '../Button';
 import { Card } from '../Card';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { ordersApi, adminApi, OrderResponse, OrderStatus, PaymentStatus, OrderType } from '../../lib/api';
+import { WhatsappRequests } from './WhatsappRequests';
 import { formatMoney } from '../../lib/currency';
 import { orderSummaryLines, waLink, type WaOrderSection } from '../../lib/whatsapp';
 import { computeOrderStats, ordersWithinRange, ordersInDateRange, ordersToday, type RangeKey } from '../../lib/orderStats';
@@ -369,6 +370,8 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
 
   return (
     <div>
+      {/* WhatsApp requests inbox (leads to follow up) — sellers only, not the admin view. */}
+      {!readOnly && adminMerchantId == null && <WhatsappRequests store={store} onNavigate={onNavigate} />}
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '24px' }}>
         <div>
