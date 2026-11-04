@@ -181,8 +181,14 @@ public class RateLimitFilter extends OncePerRequestFilter {
                 || path.equals("/auth/register")) {
             return Tier.STRICT;
         }
-        if (path.equals("/public/discounts/evaluate")) {
+        if (path.equals("/public/discounts/evaluate")
+                || path.equals("/public/whatsapp-requests/precheck")) {
+            // Read-only cart checks that create nothing — low risk, high legit frequency.
             return Tier.READS;
+        }
+        if (path.startsWith("/public/stores/") && path.endsWith("/whatsapp-requests")) {
+            // The WhatsApp request save: a public write with low legit frequency.
+            return Tier.STRICT;
         }
         return Tier.STANDARD;
     }

@@ -39,6 +39,13 @@ spring:
       max-request-size: 8MB
 
 app:
+  # Server switches for storefront features. Off by default; a store also has to opt
+  # in via its checkout mode (and have a WhatsApp number) before the flow shows.
+  features:
+    whatsapp-checkout: ${FEATURE_WHATSAPP_CHECKOUT:false}
+  # WhatsApp requests: how often the expiry/retention sweep runs (ms).
+  whatsapp-requests:
+    sweep-ms: ${WHATSAPP_REQUESTS_SWEEP_MS:3600000}
   # Per-IP rate limiting on public endpoints (single-instance, in-memory). Limits
   # are requests per minute per client IP; see RateLimitFilter for the tiers.
   ratelimit:
