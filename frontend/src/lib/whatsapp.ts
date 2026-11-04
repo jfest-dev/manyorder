@@ -91,3 +91,86 @@ export function waLink(phone: string | null | undefined, text: string): string |
   if (!digits) return null;
   return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
 }
+
+// --- WhatsApp order request (a lead the customer sends; never an order) ------------
+
+/** One requested line for the WhatsApp request message. */
+export interface WaRequestItem {
+  quantity: number;
+  productName: string;
+  modifiers?: { optionName: string }[];
+  notes?: string | null;
+}
+
+export interface WhatsappRequestMessageParams {
+  shopName: string;
+  items: WaRequestItem[];
+  /** Estimate only — the seller confirms the real total when they follow up. */
+  totalEstimate: number;
+  currency: string;
+  customerName: string;
+  customerPhone: string;
+  fulfilment: 'PICKUP' | 'DELIVERY';
+  address?: string | null;
+  requestedTime?: string | null;
+  notes?: string | null;
+  refCode: string;
+}
+
+/**
+ * The visible labels of the request message, grouped so another language can be
+ * added by translating this one object. English for now.
+ */
+export const WA_REQUEST_TEXT = {
+  greeting: (shop: string) => `Hi ${shop}! I'd like to order:`,
+  totalEstimate: 'Total (estimate)',
+  name: 'Name',
+  phone: 'Phone',
+  pickup: 'Pickup',
+  deliveryTo: 'Delivery to',
+  requested: 'Requested',
+  notes: 'Notes',
+  ref: 'Ref',
+} as const;
+
+/**
+ * Build the wa.me message body for an order request. It carries the cart, an
+ * estimate total, the customer's contact + fulfilment, and a short ref code — but
+ * no order number and no tracking link (there is no order yet). One tested
+ * function so the storefront and tests agree on the exact text.
+ */
+export function buildWhatsappRequestMessage(p: WhatsappRequestMessageParams): string {
+  const T = WA_REQUEST_TEXT;
+  const lines: string[] = [];
+  lines.push(T.greeting(p.shopName));
+  lines.push('');
+  for (const it of p.items) {
+    const mods = it.modifiers && it.modifiers.length
+      ? ` (${it.modifiers.map((m) => m.optionName).join(', ')})` : '';
+    lines.push(`• ${it.quantity}× ${it.productName}${mods}`);
+    if (it.notes && it.notes.trim()) lines.push(`  ↳ ${T.notes}: ${it.notes.trim()}`);
+  }
+  lines.push('');
+  lines.push(`${T.totalEstimate}: ${formatMoney(p.totalEstimate, p.currency)}`);
+  lines.push('');
+  lines.push(`${T.name}: ${p.customerName.trim()}`);
+  lines.push(`${T.phone}: ${p.customerPhone.trim()}`);
+  if (p.fulfilment === 'DELIVERY') lines.push(`${T.deliveryTo}: ${(p.address ?? '').trim()}`);
+  else lines.push(T.pickup);
+  if (p.requestedTime && p.requestedTime.trim()) lines.push(`${T.requested}: ${p.requestedTime.trim()}`);
+  if (p.notes && p.notes.trim()) lines.push(`${T.notes}: ${p.notes.trim()}`);
+  lines.push('');
+  lines.push(`${T.ref} ${p.refCode}`);
+  return lines.join('\n');
+}
+
+/**
+ * A short, readable, client-generated reference like "KB-4821": up to two letters
+ * from the shop name plus four digits. It only has to be readable and unique enough
+ * that a retried background save (idempotent per store) lands on one row.
+ */
+export function generateRefCode(shopName: string): string {
+  const letters = (shopName || '').replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperCase() || 'WR';
+  const n = Math.floor(1000 + Math.random() * 9000); // always four digits
+  return `${letters}-${n}`;
+}

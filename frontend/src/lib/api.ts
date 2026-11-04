@@ -404,6 +404,7 @@ export interface StoreResponse {
   notifyNewOrderWhatsapp: boolean;
   notifyUrgentWhatsapp: boolean;
   itemNotesEnabled: boolean;
+  checkoutMode: CheckoutMode;
   showAddressInPreview: boolean;
   suspended: boolean;
   createdAt: string;
@@ -454,6 +455,7 @@ export interface UpdateStorePayload {
   notifyNewOrderWhatsapp?: boolean;
   notifyUrgentWhatsapp?: boolean;
   itemNotesEnabled?: boolean;
+  checkoutMode?: CheckoutMode;
   showAddressInPreview?: boolean;
 }
 
@@ -625,6 +627,34 @@ export const uploadsApi = {
 
     return (await response.json()) as { url: string };
   },
+};
+
+export const whatsappRequestsApi = {
+  /** The open inbox (NEW requests, newest first). */
+  list: (storeId: number) =>
+    request<WhatsappRequestResult[]>(`/merchant/stores/${storeId}/whatsapp-requests`),
+
+  /** Count of NEW requests, for the Orders badge. */
+  count: (storeId: number) =>
+    request<{ count: number }>(`/merchant/stores/${storeId}/whatsapp-requests/count`),
+
+  /** Make order: creates a normal order from the (editable) manual-order payload, then
+   *  marks the request CONVERTED. Owner only; runs every normal order check. */
+  convert: (storeId: number, id: number, payload: {
+    customerName: string;
+    email?: string;
+    phoneNumber?: string;
+    orderType?: OrderType;
+    deliveryAddress?: string;
+    items?: MerchantOrderItemInput[];
+    paymentStatus?: PaymentStatus;
+    paymentMethod?: string;
+    paymentReference?: string;
+    notes?: string;
+  }) => request<OrderResponse>(`/merchant/stores/${storeId}/whatsapp-requests/${id}/convert`, { method: 'POST', body: payload }),
+
+  dismiss: (storeId: number, id: number) =>
+    request<void>(`/merchant/stores/${storeId}/whatsapp-requests/${id}/dismiss`, { method: 'POST' }),
 };
 
 export const ordersApi = {
@@ -931,7 +961,17 @@ export interface PublicStoreResponse {
   /** When false, the storefront hides the per-item note field on the product page. */
   itemNotesEnabled: boolean;
   totalItemsSold: number;
+  /** The store's checkout mode (the two booleans below are what the storefront uses). */
+  checkoutMode: CheckoutMode;
+  /** Whether the in-app checkout is offered. */
+  appCheckoutEnabled: boolean;
+  /** Whether the "Order on WhatsApp" request flow is offered: server feature on, mode
+   *  allows it, and the store has a WhatsApp number. The button is hidden otherwise. */
+  whatsappCheckoutEnabled: boolean;
 }
+
+/** How a store takes orders from its storefront. */
+export type CheckoutMode = 'APP_ONLY' | 'WHATSAPP_ONLY' | 'BOTH';
 
 export type FulfilmentMethod = 'PICKUP' | 'DELIVERY';
 /** Which fulfilment options a store offers at checkout. */
@@ -1105,6 +1145,44 @@ export interface PublicOffer {
   endsAt: string | null;
 }
 
+/** Result of the read-only WhatsApp request pre-check. */
+export interface WhatsappPrecheckResult {
+  ok: boolean;
+  reasons: string[];
+  total: number;
+  currency: string | null;
+}
+
+export interface CreateWhatsappRequestPayload {
+  refCode: string;
+  customerName: string;
+  customerPhone: string;
+  fulfilmentMethod: FulfilmentMethod;
+  deliveryAddress?: string;
+  notes?: string;
+  requestedTime?: string;
+  items: { productId: number; quantity: number; modifierOptionIds?: number[] }[];
+}
+
+export interface WhatsappRequestResult {
+  id: number;
+  refCode: string;
+  customerName: string;
+  customerPhone: string;
+  orderType: string | null;
+  address: string | null;
+  notes: string | null;
+  /** Human-readable one-line-per-item snapshot (display + provenance). */
+  itemsSnapshot: string;
+  /** Structured lines for "Make order" (productId + quantity + modifiers). */
+  items: { productId: number; quantity: number; modifierOptionIds?: number[] }[];
+  total: number;
+  currency: string;
+  status: string;
+  createdAt: string;
+  convertedOrderId: number | null;
+}
+
 export const storefrontApi = {
   getStore: (slug: string) =>
     request<PublicStoreResponse>(`/public/stores/${encodeURIComponent(slug)}`, { auth: false }),
@@ -1149,6 +1227,46 @@ export const storefrontApi = {
   /** Re-open a saved order (and its split siblings) by number + phone. */
   lookupOrder: (slug: string, payload: { orderId: number; phone: string }) =>
     request<GuestCheckoutResult>(`/public/stores/${encodeURIComponent(slug)}/orders/lookup`, { method: 'POST', body: payload, auth: false }),
+
+  /** Read-only pre-check for the WhatsApp request flow: availability + estimate total.
+   *  Reserves nothing; the storefront debounces it as the cart/fulfilment change. */
+  whatsappRequestPrecheck: (payload: {
+    merchantId: number;
+    fulfilmentMethod: FulfilmentMethod;
+    items: { productId: number; quantity: number; modifierOptionIds?: number[] }[];
+  }) =>
+    request<WhatsappPrecheckResult>(`/public/whatsapp-requests/precheck`, { method: 'POST', body: payload, auth: false }),
+
+  /** Awaited background save (idempotent per store by refCode). For the in-gesture
+   *  save that must not block opening wa.me, use {@link whatsappRequestBeacon}. */
+  createWhatsappRequest: (slug: string, payload: CreateWhatsappRequestPayload) =>
+    request<WhatsappRequestResult>(`/public/stores/${encodeURIComponent(slug)}/whatsapp-requests`, { method: 'POST', body: payload, auth: false }),
+
+  /**
+   * Fire-and-forget save fired from inside the click gesture, so the POST outlives the
+   * same-gesture navigation to wa.me. Uses fetch keepalive, falling back to sendBeacon.
+   * Never awaited and never throws — if the save fails, WhatsApp still opens.
+   */
+  whatsappRequestBeacon: (slug: string, payload: CreateWhatsappRequestPayload): void => {
+    const url = `${API_BASE}/public/stores/${encodeURIComponent(slug)}/whatsapp-requests`;
+    const body = JSON.stringify(payload);
+    const beacon = () => {
+      try { return navigator.sendBeacon(url, new Blob([body], { type: 'application/json' })); }
+      catch { return false; }
+    };
+    try {
+      if (typeof fetch === 'function') {
+        void fetch(url, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body, keepalive: true, credentials: 'omit',
+        }).catch(() => { beacon(); });
+      } else {
+        beacon();
+      }
+    } catch {
+      beacon();
+    }
+  },
 
   /** Read an order's public status by its private tracking token (token travels in the body). */
   trackOrder: (token: string) =>

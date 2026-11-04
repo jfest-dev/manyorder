@@ -10,10 +10,11 @@ import { NoteBlock } from '../NoteBlock';
 import {
   storefrontApi, ApiError,
   type PublicStoreResponse, type GuestCheckoutResult, type FulfilmentMethod, type PublicOffer,
-  type DiscountReason,
+  type DiscountReason, type WhatsappPrecheckResult,
 } from '../../lib/api';
 import type { CartLine } from './storefrontTypes';
 import { cartLineToCheckoutItem } from '../../lib/cart';
+import { buildWhatsappRequestMessage, generateRefCode, waLink, type WaRequestItem } from '../../lib/whatsapp';
 
 interface CheckoutViewProps {
   store: PublicStoreResponse;
@@ -61,10 +62,12 @@ export function CheckoutView({ store, items, onBack, onPlaced, offers = [] }: Ch
   const [address, setAddress] = useState<string>(saved.address ?? '');
   const [notes, setNotes] = useState<string>(saved.notes ?? '');
   const [paymentMethod, setPaymentMethod] = useState<string>(saved.paymentMethod ?? PAYMENT_METHODS[0]);
+  // Optional preferred pickup/delivery time, only used by the WhatsApp request flow.
+  const [requestedTime, setRequestedTime] = useState<string>(saved.requestedTime ?? '');
 
   useEffect(() => {
-    sessionStorage.setItem(formKey, JSON.stringify({ name, phone, email, fulfilment, address, notes, paymentMethod }));
-  }, [formKey, name, phone, email, fulfilment, address, notes, paymentMethod]);
+    sessionStorage.setItem(formKey, JSON.stringify({ name, phone, email, fulfilment, address, notes, paymentMethod, requestedTime }));
+  }, [formKey, name, phone, email, fulfilment, address, notes, paymentMethod, requestedTime]);
 
   const [code, setCode] = useState('');
   const [applied, setApplied] = useState<{ code: string; amount: number; freeDelivery: boolean; deliveryDiscount: number } | null>(null);
@@ -105,6 +108,24 @@ export function CheckoutView({ store, items, onBack, onPlaced, offers = [] }: Ch
   const checkoutItems = useMemo(() => items.map(cartLineToCheckoutItem), [items]);
   const itemsSignature = useMemo(() => JSON.stringify(checkoutItems), [checkoutItems]);
   const cartProductIds = useMemo(() => items.map((l) => l.product.id), [items]);
+
+  // --- WhatsApp request flow (a lead; tapping it never creates an order) ----------
+  const appCheckout = store.appCheckoutEnabled !== false; // default on
+  const whatsappCheckout = store.whatsappCheckoutEnabled === true;
+
+  // Read-only pre-check (reserves nothing), debounced as the cart/fulfilment change, so
+  // the WhatsApp button reflects the store's real availability + estimate before the tap.
+  const [precheck, setPrecheck] = useState<WhatsappPrecheckResult | null>(null);
+  const precheckTrigger = useDebounced(`${itemsSignature}|${fulfilment}`, 350);
+  useEffect(() => {
+    if (!whatsappCheckout || items.length === 0) { setPrecheck(null); return; }
+    let cancelled = false;
+    storefrontApi.whatsappRequestPrecheck({ merchantId: store.id, fulfilmentMethod: fulfilment, items: checkoutItems })
+      .then((r) => { if (!cancelled) setPrecheck(r); })
+      .catch(() => { if (!cancelled) setPrecheck(null); });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [whatsappCheckout, precheckTrigger]);
 
   const applyCode = async (raw?: string) => {
     const entered = (raw ?? code).trim();
@@ -226,6 +247,51 @@ export function CheckoutView({ store, items, onBack, onPlaced, offers = [] }: Ch
     }
   };
 
+  /**
+   * SYNCHRONOUS handler: build the message and open wa.me in the SAME user gesture, with
+   * no await before it, so iOS Safari does not block the navigation. The save is fired in
+   * the background right after (keepalive/sendBeacon) and never awaited — if it fails,
+   * WhatsApp still opens. Tapping this never creates an order.
+   */
+  const submitWhatsapp = () => {
+    setError(null);
+    if (!name.trim()) { setError('Please enter your name.'); return; }
+    if (phone.replace(/\D/g, '').length < 7) { setError('Please enter a valid phone number.'); return; }
+    if (fulfilment === 'DELIVERY' && !address.trim()) { setError('Please enter a delivery address.'); return; }
+    if (precheck && !precheck.ok) { setError(precheck.reasons[0] ?? "This order can't be placed right now."); return; }
+
+    const refCode = generateRefCode(store.name);
+    const waItems: WaRequestItem[] = items.map((l) => ({
+      quantity: l.quantity,
+      productName: l.product.name,
+      modifiers: l.selectedOptions.map((o) => ({ optionName: o.optionName })),
+      notes: l.notes,
+    }));
+    const estimate = precheck?.ok ? precheck.total : subtotal;
+    const message = buildWhatsappRequestMessage({
+      shopName: store.name, items: waItems, totalEstimate: estimate, currency,
+      customerName: name.trim(), customerPhone: phone.trim(), fulfilment,
+      address: fulfilment === 'DELIVERY' ? address.trim() : null,
+      requestedTime: requestedTime.trim() || null, notes: notes.trim() || null, refCode,
+    });
+    const url = waLink(store.phoneNumber, message);
+    if (!url) { setError('This store has no WhatsApp number.'); return; }
+
+    // Open FIRST, synchronously, in this gesture. A blocked popup falls back to same-tab.
+    const win = window.open(url, '_blank');
+    if (!win) window.location.href = url;
+
+    // Background save in the same handler — not awaited, never throws.
+    storefrontApi.whatsappRequestBeacon(store.slug, {
+      refCode, customerName: name.trim(), customerPhone: phone.trim(),
+      fulfilmentMethod: fulfilment,
+      deliveryAddress: fulfilment === 'DELIVERY' ? address.trim() : undefined,
+      notes: notes.trim() || undefined, requestedTime: requestedTime.trim() || undefined,
+      items: checkoutItems,
+    });
+    sessionStorage.removeItem(formKey);
+  };
+
   const labelStyle = { fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: '6px' } as const;
   const inputStyle = { width: '100%', height: '42px', padding: '0 12px', border: '1px solid var(--border-subtle)', borderRadius: '10px', background: 'white', fontSize: '14px', outline: 'none' } as const;
 
@@ -242,6 +308,9 @@ export function CheckoutView({ store, items, onBack, onPlaced, offers = [] }: Ch
           <div><label style={labelStyle}>Name *</label><input style={inputStyle} value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" /></div>
           <div><label style={labelStyle}>Phone *</label><input style={inputStyle} type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value.replace(/[^\d+\-\s]/g, ''))} placeholder="8123 4567" /></div>
           <div><label style={labelStyle}>Email (optional)</label><input style={inputStyle} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" /></div>
+          {whatsappCheckout && (
+            <div><label style={labelStyle}>Preferred time (optional)</label><input style={inputStyle} value={requestedTime} onChange={(e) => setRequestedTime(e.target.value)} placeholder="e.g. Today 5pm" /></div>
+          )}
         </section>
 
         {/* Fulfilment */}
@@ -441,11 +510,30 @@ export function CheckoutView({ store, items, onBack, onPlaced, offers = [] }: Ch
         {error && <p style={{ fontSize: '13px', color: '#B91C1C' }}>{error}</p>}
       </div>
 
-      <div style={{ position: 'sticky', bottom: 0, padding: '16px', background: 'white', borderTop: '1px solid var(--border-subtle)' }}>
-        <button onClick={submit} disabled={submitting}
-          style={{ width: '100%', height: '48px', borderRadius: '12px', border: 'none', cursor: submitting ? 'not-allowed' : 'pointer', background: 'var(--primary-solid)', color: 'white', fontSize: '15px', fontWeight: 700, opacity: submitting ? 0.7 : 1 }}>
-          {submitting ? 'Placing order…' : `Place order · ${formatMoney(total, currency)}${deliveryPending ? ' (est.)' : ''}`}
-        </button>
+      <div style={{ position: 'sticky', bottom: 0, padding: '16px', background: 'white', borderTop: '1px solid var(--border-subtle)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+        {appCheckout && (
+          <button onClick={submit} disabled={submitting}
+            style={{ width: '100%', height: '48px', borderRadius: '12px', border: 'none', cursor: submitting ? 'not-allowed' : 'pointer', background: 'var(--primary-solid)', color: 'white', fontSize: '15px', fontWeight: 700, opacity: submitting ? 0.7 : 1 }}>
+            {submitting ? 'Placing order…' : `Place order · ${formatMoney(total, currency)}${deliveryPending ? ' (est.)' : ''}`}
+          </button>
+        )}
+        {whatsappCheckout && (
+          <>
+            <button onClick={submitWhatsapp} disabled={!!precheck && !precheck.ok}
+              style={{ width: '100%', height: '48px', borderRadius: '12px', border: 'none',
+                cursor: (precheck && !precheck.ok) ? 'not-allowed' : 'pointer',
+                background: '#25D366', color: 'white', fontSize: '15px', fontWeight: 700,
+                opacity: (precheck && !precheck.ok) ? 0.6 : 1 }}>
+              {`Order on WhatsApp · ${formatMoney(precheck?.ok ? precheck.total : subtotal, currency)}`}
+            </button>
+            {precheck && !precheck.ok && precheck.reasons.length > 0 && (
+              <p style={{ fontSize: '12px', color: '#B91C1C', margin: 0 }}>{precheck.reasons[0]}</p>
+            )}
+            <p style={{ fontSize: '12px', color: 'var(--text-secondary)', margin: 0, textAlign: 'center', lineHeight: 1.4 }}>
+              We open WhatsApp with your order. The shop keeps these details to follow up.
+            </p>
+          </>
+        )}
       </div>
     </div>
   );
