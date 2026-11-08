@@ -48,10 +48,6 @@ public class PublicStoreResponse {
     private boolean whatsappCheckoutEnabled;
 
     public PublicStoreResponse(Merchant m, long totalItemsSold) {
-        this(m, totalItemsSold, false);
-    }
-
-    public PublicStoreResponse(Merchant m, long totalItemsSold, boolean whatsappFeatureEnabled) {
         this.id = m.getId();
         this.name = m.getName();
         this.slug = m.getSlug();
@@ -75,7 +71,8 @@ public class PublicStoreResponse {
                 m.getCheckoutMode() == null ? com.manyorder.api.domain.merchant.CheckoutMode.APP_ONLY : m.getCheckoutMode();
         this.checkoutMode = mode.name();
         this.appCheckoutEnabled = mode.allowsApp();
-        this.whatsappCheckoutEnabled = whatsappFeatureEnabled && mode.allowsWhatsapp()
+        // Shown when the store opts in via its checkout mode and has a WhatsApp number.
+        this.whatsappCheckoutEnabled = mode.allowsWhatsapp()
                 && m.getPhoneNumber() != null && !m.getPhoneNumber().isBlank();
     }
 

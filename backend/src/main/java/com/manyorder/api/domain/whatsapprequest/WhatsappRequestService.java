@@ -10,7 +10,6 @@ import java.util.Optional;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
@@ -46,20 +45,17 @@ public class WhatsappRequestService {
     private final ProductRepository productRepository;
     private final WhatsappRequestRepository requestRepository;
     private final OrderService orderService;
-    private final boolean featureEnabled;
     /** For the items JSON column. Self-contained so the service needs no ObjectMapper bean. */
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
     public WhatsappRequestService(MerchantRepository merchantRepository,
                                   ProductRepository productRepository,
                                   WhatsappRequestRepository requestRepository,
-                                  OrderService orderService,
-                                  @Value("${app.features.whatsapp-checkout:false}") boolean featureEnabled) {
+                                  OrderService orderService) {
         this.merchantRepository = merchantRepository;
         this.productRepository = productRepository;
         this.requestRepository = requestRepository;
         this.orderService = orderService;
-        this.featureEnabled = featureEnabled;
     }
 
     /** Build the seller response, deserialising the structured items (empty on any
@@ -74,8 +70,6 @@ public class WhatsappRequestService {
         }
         return WhatsappRequestResponse.of(r, items);
     }
-
-    public boolean isFeatureEnabled() { return featureEnabled; }
 
     // ---- Customer side -----------------------------------------------------
 
@@ -93,14 +87,11 @@ public class WhatsappRequestService {
 
     /**
      * Persist a request (the storefront's background save). Idempotent per store by
-     * refCode. Gated server-side by the feature switch, the store's checkout mode and
-     * the store having a WhatsApp number, then validated like the pre-check (throwing).
+     * refCode. Gated server-side by the store's checkout mode and the store having a
+     * WhatsApp number, then validated like the pre-check (throwing).
      */
     @Transactional
     public WhatsappRequestResponse create(String slug, CreateWhatsappRequestRequest req) {
-        if (!featureEnabled) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Not found");
-        }
         Merchant merchant = merchantRepository.findBySlug(slug)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Store not found"));
         if (merchant.isArchived() || merchant.isSuspended()) {

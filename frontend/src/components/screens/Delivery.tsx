@@ -220,7 +220,7 @@ export function Delivery({ storeId, currency, onSaved }: DeliveryProps) {
             <h3 style={{ margin: 0 }}>How customers order</h3>
           </div>
           <p className="text-small" style={{ color: 'var(--text-secondary)', margin: '0 0 16px' }}>
-            The WhatsApp option opens a chat pre-filled with the order. It needs a WhatsApp number on your store and is enabled by the platform.
+            The WhatsApp option opens a chat pre-filled with the order. It needs a WhatsApp number on your store.
           </p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
             {checkoutOptions.map((o) => (

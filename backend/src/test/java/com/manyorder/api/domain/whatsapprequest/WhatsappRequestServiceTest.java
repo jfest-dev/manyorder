@@ -42,9 +42,9 @@ class WhatsappRequestServiceTest {
 
     private static final AtomicLong UNIQ = new AtomicLong();
 
-    private WhatsappRequestService svc(boolean featureOn) {
+    private WhatsappRequestService svc() {
         return new WhatsappRequestService(merchantRepository, productRepository, requestRepository,
-                orderService, featureOn);
+                orderService);
     }
 
     // --- pre-check -----------------------------------------------------------
@@ -53,7 +53,7 @@ class WhatsappRequestServiceTest {
     void precheck_ok_with_estimate_total() {
         Merchant m = store(CheckoutMode.BOTH, "6591234567");
         Product p = product(m, 10, true);
-        WhatsappPrecheckResponse r = svc(true).precheck(precheckReq(m, "PICKUP", p.getId(), 2));
+        WhatsappPrecheckResponse r = svc().precheck(precheckReq(m, "PICKUP", p.getId(), 2));
         assertThat(r.ok()).isTrue();
         assertThat(r.reasons()).isEmpty();
         assertThat(r.total()).isEqualByComparingTo("2.00"); // 2 x $1
@@ -64,7 +64,7 @@ class WhatsappRequestServiceTest {
     void precheck_collects_reasons_for_out_of_stock() {
         Merchant m = store(CheckoutMode.BOTH, "6591234567");
         Product p = product(m, 1, true);
-        WhatsappPrecheckResponse r = svc(true).precheck(precheckReq(m, "PICKUP", p.getId(), 5));
+        WhatsappPrecheckResponse r = svc().precheck(precheckReq(m, "PICKUP", p.getId(), 5));
         assertThat(r.ok()).isFalse();
         assertThat(r.reasons()).anyMatch(s -> s.contains("Only 1"));
     }
@@ -77,7 +77,7 @@ class WhatsappRequestServiceTest {
         Product p = product(m, 10, true);
         long ordersBefore = orderRepository.count();
 
-        WhatsappRequestResponse res = svc(true).create(m.getSlug(), createReq("KB-1", m, p.getId(), 3));
+        WhatsappRequestResponse res = svc().create(m.getSlug(), createReq("KB-1", m, p.getId(), 3));
         assertThat(res.status()).isEqualTo("NEW");
         assertThat(res.total()).isEqualByComparingTo("3.00");
         assertThat(res.items()).hasSize(1);
@@ -91,7 +91,7 @@ class WhatsappRequestServiceTest {
     void create_sameRefSameRequest_isIdempotent() {
         Merchant m = store(CheckoutMode.BOTH, "6591234567");
         Product p = product(m, 10, true);
-        WhatsappRequestService s = svc(true);
+        WhatsappRequestService s = svc();
         // A retried save (same ref, same phone + items) returns the one stored row.
         WhatsappRequestResponse a = s.create(m.getSlug(), createReq("DUP-1", m, p.getId(), 1));
         WhatsappRequestResponse b = s.create(m.getSlug(), createReq("DUP-1", m, p.getId(), 1));
@@ -103,7 +103,7 @@ class WhatsappRequestServiceTest {
     void create_sameRefDifferentRequest_savesUnderNewCode_withoutLosing() {
         Merchant m = store(CheckoutMode.BOTH, "6591234567");
         Product p = product(m, 10, true);
-        WhatsappRequestService s = svc(true);
+        WhatsappRequestService s = svc();
         // Two different customers' requests collide on one ref code: neither is lost, and
         // the second is saved under a fresh code (not the colliding one).
         WhatsappRequestResponse a = s.create(m.getSlug(), createReq("DUP-2", m, p.getId(), 1));
@@ -116,19 +116,10 @@ class WhatsappRequestServiceTest {
     }
 
     @Test
-    void create_rejected_when_feature_off() {
-        Merchant m = store(CheckoutMode.BOTH, "6591234567");
-        Product p = product(m, 10, true);
-        assertThatThrownBy(() -> svc(false).create(m.getSlug(), createReq("X-1", m, p.getId(), 1)))
-                .isInstanceOf(ResponseStatusException.class)
-                .hasMessageContaining("404");
-    }
-
-    @Test
     void create_rejected_when_store_mode_is_app_only() {
         Merchant m = store(CheckoutMode.APP_ONLY, "6591234567");
         Product p = product(m, 10, true);
-        assertThatThrownBy(() -> svc(true).create(m.getSlug(), createReq("X-2", m, p.getId(), 1)))
+        assertThatThrownBy(() -> svc().create(m.getSlug(), createReq("X-2", m, p.getId(), 1)))
                 .isInstanceOf(ResponseStatusException.class)
                 .hasMessageContaining("isn't taking WhatsApp orders");
     }
@@ -137,7 +128,7 @@ class WhatsappRequestServiceTest {
     void create_rejected_when_store_has_no_whatsapp_number() {
         Merchant m = store(CheckoutMode.WHATSAPP_ONLY, null);
         Product p = product(m, 10, true);
-        assertThatThrownBy(() -> svc(true).create(m.getSlug(), createReq("X-3", m, p.getId(), 1)))
+        assertThatThrownBy(() -> svc().create(m.getSlug(), createReq("X-3", m, p.getId(), 1)))
                 .isInstanceOf(ResponseStatusException.class)
                 .hasMessageContaining("no WhatsApp number");
     }
@@ -148,7 +139,7 @@ class WhatsappRequestServiceTest {
     void convert_creates_order_marks_converted_and_adds_provenance() {
         Merchant m = store(CheckoutMode.BOTH, "6591234567");
         Product p = product(m, 10, true);
-        WhatsappRequestService s = svc(true);
+        WhatsappRequestService s = svc();
         WhatsappRequestResponse req = s.create(m.getSlug(), createReq("CV-1", m, p.getId(), 2));
 
         OrderResponse order = s.convert(m, req.id(), manualOrder("Mei", p.getId()));
@@ -174,7 +165,7 @@ class WhatsappRequestServiceTest {
     void convert_fails_cleanly_and_keeps_request_when_stock_is_gone() {
         Merchant m = store(CheckoutMode.BOTH, "6591234567");
         Product p = product(m, 1, true);
-        WhatsappRequestService s = svc(true);
+        WhatsappRequestService s = svc();
         WhatsappRequestResponse req = s.create(m.getSlug(), createReq("CV-2", m, p.getId(), 1));
         // Stock runs out before the seller converts.
         p.setStock(0);
@@ -193,7 +184,7 @@ class WhatsappRequestServiceTest {
     void sweep_removes_expired_and_dismissed_but_keeps_live_requests() {
         Merchant m = store(CheckoutMode.BOTH, "6591234567");
         Product p = product(m, 10, true);
-        WhatsappRequestService s = svc(true);
+        WhatsappRequestService s = svc();
 
         WhatsappRequestResponse live = s.create(m.getSlug(), createReq("LIVE", m, p.getId(), 1));
         WhatsappRequestResponse old = s.create(m.getSlug(), createReq("OLD", m, p.getId(), 1));
