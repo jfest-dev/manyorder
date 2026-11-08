@@ -46,6 +46,10 @@ public class OrderResponse {
     /** The linked customer's current tags (empty when the order has no customer).
      *  Live labels, not a per-order snapshot. */
     private List<CustomerTag> customerTags;
+    /** The WhatsApp request reference code this order was converted from, or null
+     *  when the order did not come from a WhatsApp request. Set by the controller
+     *  after construction; the order itself does not store it. */
+    private String whatsappRef;
 
     public OrderResponse(
             Long id,
@@ -140,4 +144,6 @@ public class OrderResponse {
     public List<OrderItemResponse> getItems() { return items; }
     public OrderSource getSource() { return source; }
     public List<CustomerTag> getCustomerTags() { return customerTags; }
+    public String getWhatsappRef() { return whatsappRef; }
+    public void setWhatsappRef(String whatsappRef) { this.whatsappRef = whatsappRef; }
 }

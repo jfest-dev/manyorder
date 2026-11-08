@@ -88,16 +88,31 @@ class WhatsappRequestServiceTest {
     }
 
     @Test
-    void create_is_idempotent_per_ref_code() {
+    void create_sameRefSameRequest_isIdempotent() {
         Merchant m = store(CheckoutMode.BOTH, "6591234567");
         Product p = product(m, 10, true);
         WhatsappRequestService s = svc(true);
+        // A retried save (same ref, same phone + items) returns the one stored row.
         WhatsappRequestResponse a = s.create(m.getSlug(), createReq("DUP-1", m, p.getId(), 1));
-        WhatsappRequestResponse b = s.create(m.getSlug(), createReq("DUP-1", m, p.getId(), 9));
+        WhatsappRequestResponse b = s.create(m.getSlug(), createReq("DUP-1", m, p.getId(), 1));
         assertThat(b.id()).isEqualTo(a.id());
         assertThat(requestRepository.count()).isEqualTo(1);
-        // The second (different) payload did not overwrite the first.
-        assertThat(b.total()).isEqualByComparingTo("1.00");
+    }
+
+    @Test
+    void create_sameRefDifferentRequest_savesUnderNewCode_withoutLosing() {
+        Merchant m = store(CheckoutMode.BOTH, "6591234567");
+        Product p = product(m, 10, true);
+        WhatsappRequestService s = svc(true);
+        // Two different customers' requests collide on one ref code: neither is lost, and
+        // the second is saved under a fresh code (not the colliding one).
+        WhatsappRequestResponse a = s.create(m.getSlug(), createReq("DUP-2", m, p.getId(), 1));
+        WhatsappRequestResponse b = s.create(m.getSlug(), createReq("DUP-2", m, p.getId(), 9));
+        assertThat(b.id()).isNotEqualTo(a.id());
+        assertThat(requestRepository.count()).isEqualTo(2);
+        assertThat(a.refCode()).isEqualTo("DUP-2");
+        assertThat(b.refCode()).isNotEqualTo("DUP-2");
+        assertThat(b.refCode()).startsWith("DUP-2");
     }
 
     @Test
@@ -143,6 +158,16 @@ class WhatsappRequestServiceTest {
         WhatsappRequest after = requestRepository.findById(req.id()).orElseThrow();
         assertThat(after.getStatus()).isEqualTo(WhatsappRequestStatus.CONVERTED);
         assertThat(after.getConvertedOrderId()).isEqualTo(order.getId());
+
+        // The ref is reachable from the created order, so the Orders screen can show and
+        // search it: one-order lookup and the batch map both return "CV-1" for this order.
+        assertThat(requestRepository.findByMerchantAndConvertedOrderId(m, order.getId()))
+                .get().extracting(WhatsappRequest::getRefCode).isEqualTo("CV-1");
+        assertThat(requestRepository.findRefCodesByConvertedOrderIds(m, List.of(order.getId())))
+                .anySatisfy(row -> {
+                    assertThat(row[0]).isEqualTo(order.getId());
+                    assertThat(row[1]).isEqualTo("CV-1");
+                });
     }
 
     @Test

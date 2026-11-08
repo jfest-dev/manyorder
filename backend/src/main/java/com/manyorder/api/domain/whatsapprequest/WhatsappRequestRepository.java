@@ -24,6 +24,16 @@ public interface WhatsappRequestRepository extends JpaRepository<WhatsappRequest
 
     Optional<WhatsappRequest> findByMerchantAndId(Merchant merchant, Long id);
 
+    /** The request a single order was converted from, for showing its ref on the order. */
+    Optional<WhatsappRequest> findByMerchantAndConvertedOrderId(Merchant merchant, Long convertedOrderId);
+
+    /** Batch map of convertedOrderId -> refCode for a page of orders, so the Orders
+     *  list can show and search each converted order's request ref in one query. */
+    @Query("SELECT r.convertedOrderId, r.refCode FROM WhatsappRequest r "
+            + "WHERE r.merchant = :merchant AND r.convertedOrderId IN :orderIds")
+    List<Object[]> findRefCodesByConvertedOrderIds(@Param("merchant") Merchant merchant,
+                                                   @Param("orderIds") List<Long> orderIds);
+
     /** Expired, still-NEW requests to mark EXPIRED (a window of ids per sweep batch). */
     @Query("SELECT r.id FROM WhatsappRequest r WHERE r.status = com.manyorder.api.domain.whatsapprequest.WhatsappRequestStatus.NEW AND r.expiresAt < :now ORDER BY r.id")
     List<Long> findExpiredNewIds(@Param("now") LocalDateTime now, Pageable pageable);

@@ -255,6 +255,7 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
         o.contactName, o.contactPhone,
         status, status.replace(/[\s-]/g, ''),
         o.paymentStatus,
+        o.whatsappRef,
         ...o.items.map((i) => i.productName),
       ]
         .filter(Boolean)
@@ -675,6 +676,9 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
                         )}
                         {o.paymentReference && (
                           <InfoRow label="Payment ref" value={o.paymentReference} />
+                        )}
+                        {o.whatsappRef && (
+                          <InfoRow label="WhatsApp ref" value={<CopyValue text={o.whatsappRef} />} />
                         )}
                         {o.notes && <InfoRow label="Notes" value={<span style={{ whiteSpace: 'pre-wrap' }}>{o.notes}</span>} />}
                       </div>

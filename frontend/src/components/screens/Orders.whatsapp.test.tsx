@@ -1,0 +1,74 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, cleanup } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+const listMock = vi.fn();
+
+vi.mock('../../lib/api', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../lib/api')>();
+  return {
+    ...actual,
+    ordersApi: {
+      ...actual.ordersApi,
+      list: () => listMock(),
+    },
+  };
+});
+
+import { Orders } from './Orders';
+import type { OrderResponse } from '../../lib/api';
+import type { Store } from '../../App';
+
+const base = {
+  customerId: null, customerName: null, merchantId: 1, merchantName: 'Kiri Brew',
+  status: 'PENDING', paymentStatus: 'UNPAID', paymentMethod: null, paymentReference: null,
+  orderType: 'PICKUP', contactEmail: null, deliveryAddress: null, notes: null,
+  createdAt: '2026-11-08T00:00:00Z', subtotal: 10, deliveryFee: 0, deliveryFeePending: false,
+  discountAmount: 0, deliveryDiscount: 0, discountCode: null, orderGroupId: null, totalAmount: 10,
+  source: 'MANUAL', customerTags: [], items: [],
+};
+
+// One order converted from a WhatsApp request (carries a ref), one plain order.
+const FROM_REQUEST = { ...base, id: 501, contactName: 'Mei', contactPhone: '+6590000001', whatsappRef: 'KB-7Q4F2M' } as unknown as OrderResponse;
+const PLAIN = { ...base, id: 502, contactName: 'Sam', contactPhone: '+6590000002', whatsappRef: null } as unknown as OrderResponse;
+
+const STORE = { id: '1', name: 'Kiri Brew', slug: 'kiri', color: '#000', currency: 'SGD' } as Store;
+
+beforeEach(() => {
+  cleanup();
+  listMock.mockReset().mockResolvedValue([FROM_REQUEST, PLAIN]);
+  window.matchMedia = window.matchMedia || ((q: string) => ({
+    matches: false, media: q, onchange: null,
+    addEventListener: () => {}, removeEventListener: () => {},
+    addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false,
+  } as unknown as MediaQueryList));
+});
+
+describe('Orders — WhatsApp request ref', () => {
+  it('searching the ref code filters to the converted order only', async () => {
+    const user = userEvent.setup();
+    render(<Orders store={STORE} onNavigate={() => {}} />);
+    await screen.findByText('Mei');
+    // Both orders show before searching.
+    expect(screen.getByText('Sam')).toBeTruthy();
+
+    await user.type(screen.getByPlaceholderText(/Search by order/i), 'KB-7Q4F2M');
+    expect(screen.getByText('Mei')).toBeTruthy();
+    expect(screen.queryByText('Sam')).toBeNull();
+  });
+
+  it('shows the WhatsApp ref in the expanded detail of a converted order, and none for a plain order', async () => {
+    const user = userEvent.setup();
+    render(<Orders store={STORE} onNavigate={() => {}} />);
+    await screen.findByText('Mei');
+
+    await user.click(screen.getByText('Mei'));
+    expect(screen.getByText('WhatsApp ref')).toBeTruthy();
+    expect(screen.getByText('KB-7Q4F2M')).toBeTruthy();
+
+    await user.click(screen.getByText('Sam'));
+    // The plain order has no ref row.
+    expect(screen.getAllByText('WhatsApp ref')).toHaveLength(1);
+  });
+});

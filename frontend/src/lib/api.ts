@@ -262,6 +262,8 @@ export interface OrderResponse {
   source: OrderSource;
   /** The linked customer's current tags (empty when no customer). */
   customerTags: CustomerTag[];
+  /** The WhatsApp request ref this order was converted from, or null otherwise. */
+  whatsappRef?: string | null;
   items: OrderItemResponse[];
 }
 

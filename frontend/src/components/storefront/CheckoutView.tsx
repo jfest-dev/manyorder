@@ -15,6 +15,7 @@ import {
 import type { CartLine } from './storefrontTypes';
 import { cartLineToCheckoutItem } from '../../lib/cart';
 import { buildWhatsappRequestMessage, generateRefCode, waLink, type WaRequestItem } from '../../lib/whatsapp';
+import { WhatsAppIcon } from '../icons/WhatsAppIcon';
 
 interface CheckoutViewProps {
   store: PublicStoreResponse;
@@ -520,10 +521,12 @@ export function CheckoutView({ store, items, onBack, onPlaced, offers = [] }: Ch
         {whatsappCheckout && (
           <>
             <button onClick={submitWhatsapp} disabled={!!precheck && !precheck.ok}
-              style={{ width: '100%', height: '48px', borderRadius: '12px', border: 'none',
+              style={{ width: '100%', height: '48px', borderRadius: '12px', border: '1.5px solid #25D366',
                 cursor: (precheck && !precheck.ok) ? 'not-allowed' : 'pointer',
-                background: '#25D366', color: 'white', fontSize: '15px', fontWeight: 700,
-                opacity: (precheck && !precheck.ok) ? 0.6 : 1 }}>
+                background: 'white', color: '#075E54', fontSize: '15px', fontWeight: 700,
+                opacity: (precheck && !precheck.ok) ? 0.6 : 1,
+                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+              <WhatsAppIcon size={18} color="#075E54" />
               {`Order on WhatsApp · ${formatMoney(precheck?.ok ? precheck.total : subtotal, currency)}`}
             </button>
             {precheck && !precheck.ok && precheck.reasons.length > 0 && (

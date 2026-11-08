@@ -164,13 +164,21 @@ export function buildWhatsappRequestMessage(p: WhatsappRequestMessageParams): st
   return lines.join('\n');
 }
 
+// Readable characters for the random part: digits + uppercase letters minus the ones
+// that look alike (0/O, 1/I), so a spoken or copied code is unambiguous.
+const REF_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+
 /**
- * A short, readable, client-generated reference like "KB-4821": up to two letters
- * from the shop name plus four digits. It only has to be readable and unique enough
- * that a retried background save (idempotent per store) lands on one row.
+ * A short, readable, client-generated reference like "KB-7Q4F2M": up to two letters
+ * from the shop name plus six characters from an unambiguous alphabet. Six characters
+ * of a 32-symbol alphabet give ~1.07 billion codes per store, so two customers
+ * colliding on one code is vanishingly rare; the server still handles a collision by
+ * saving under a fresh code, and keys retry-idempotency on the full request, not the
+ * code alone.
  */
 export function generateRefCode(shopName: string): string {
   const letters = (shopName || '').replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperCase() || 'WR';
-  const n = Math.floor(1000 + Math.random() * 9000); // always four digits
-  return `${letters}-${n}`;
+  let rand = '';
+  for (let i = 0; i < 6; i++) rand += REF_ALPHABET[Math.floor(Math.random() * REF_ALPHABET.length)];
+  return `${letters}-${rand}`;
 }

@@ -113,12 +113,6 @@ public class WhatsappRequestService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This store has no WhatsApp number.");
         }
 
-        // Idempotency: a retried save with the same ref returns the stored row unchanged.
-        Optional<WhatsappRequest> existing = requestRepository.findByMerchantAndRefCode(merchant, req.getRefCode().trim());
-        if (existing.isPresent()) {
-            return toResponse(existing.get());
-        }
-
         Resolved r = resolve(merchant, req.getFulfilmentMethod(), req.getItems(), false); // throws on invalid
         OrderType type = typeOf(req.getFulfilmentMethod());
         if (type == OrderType.DELIVERY && (req.getDeliveryAddress() == null || req.getDeliveryAddress().isBlank())) {
@@ -131,21 +125,55 @@ public class WhatsappRequestService {
         } catch (Exception e) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Could not read the cart.");
         }
-
-        LocalDateTime now = LocalDateTime.now();
         String notes = combineNotes(req.getNotes(), req.getRequestedTime());
-        WhatsappRequest wr = new WhatsappRequest(
-                merchant, req.getRefCode().trim(), req.getCustomerName().trim(), req.getCustomerPhone().trim(),
-                type, type == OrderType.DELIVERY ? req.getDeliveryAddress().trim() : null,
-                notes, r.snapshot, itemsJson, r.total, merchant.getCurrency(), now, now.plus(LIFETIME));
-        try {
-            requestRepository.saveAndFlush(wr);
-        } catch (DataIntegrityViolationException raceOnRefCode) {
-            // Two concurrent saves of the same ref: the loser returns the winner's row.
-            return toResponse(requestRepository.findByMerchantAndRefCode(merchant, req.getRefCode().trim())
-                    .orElseThrow(() -> raceOnRefCode));
+
+        // Save, keyed on the ref code, but distinguishing two cases that share a code:
+        //  - a RETRY of the same request (same phone + items): return the stored row, so
+        //    the background save is idempotent and never duplicates.
+        //  - a genuine COLLISION (two customers happened to generate the same code): save
+        //    under a fresh code and return it, so neither request is lost and the
+        //    customer's WhatsApp opening (already done) is never affected.
+        String ref = req.getRefCode().trim();
+        for (int attempt = 0; attempt < 6; attempt++) {
+            Optional<WhatsappRequest> existing = requestRepository.findByMerchantAndRefCode(merchant, ref);
+            if (existing.isPresent()) {
+                if (sameRequest(existing.get(), req, itemsJson)) {
+                    return toResponse(existing.get());
+                }
+                ref = withSuffix(ref); // collision with a different request: move to a new code
+                continue;
+            }
+            LocalDateTime now = LocalDateTime.now();
+            WhatsappRequest wr = new WhatsappRequest(
+                    merchant, ref, req.getCustomerName().trim(), req.getCustomerPhone().trim(),
+                    type, type == OrderType.DELIVERY ? req.getDeliveryAddress().trim() : null,
+                    notes, r.snapshot, itemsJson, r.total, merchant.getCurrency(), now, now.plus(LIFETIME));
+            try {
+                requestRepository.saveAndFlush(wr);
+                return toResponse(wr);
+            } catch (DataIntegrityViolationException race) {
+                // A concurrent save took this ref between the check and the insert. Loop:
+                // the next read returns it (retry) or moves on to a fresh code (collision).
+                requestRepository.findByMerchantAndRefCode(merchant, ref);
+            }
         }
-        return toResponse(wr);
+        throw new ResponseStatusException(HttpStatus.CONFLICT, "Could not save the request. Please try again.");
+    }
+
+    /** True when a stored request is the same one being saved again (a retry), judged by
+     *  the customer's phone and the exact items — not the ref code, which can collide. */
+    private static boolean sameRequest(WhatsappRequest stored, CreateWhatsappRequestRequest req, String itemsJson) {
+        String a = stored.getCustomerPhone() == null ? "" : stored.getCustomerPhone().replaceAll("\\s", "");
+        String b = req.getCustomerPhone() == null ? "" : req.getCustomerPhone().trim().replaceAll("\\s", "");
+        return a.equals(b) && java.util.Objects.equals(stored.getItemsJson(), itemsJson);
+    }
+
+    private static final String REF_SUFFIX_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+    private static final java.security.SecureRandom REF_RNG = new java.security.SecureRandom();
+
+    /** Append a random unambiguous character, so a colliding code becomes a fresh one. */
+    private static String withSuffix(String ref) {
+        return ref + REF_SUFFIX_ALPHABET.charAt(REF_RNG.nextInt(REF_SUFFIX_ALPHABET.length()));
     }
 
     // ---- Seller side -------------------------------------------------------
