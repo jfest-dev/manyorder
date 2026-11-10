@@ -97,7 +97,7 @@ describe('AdminApp', () => {
     expect(screen.getByText('Platform Admin')).toBeTruthy();
     // The "Cross-store administration" tagline was removed; the brand stands alone.
     expect(screen.queryByText('Cross-store administration')).toBeNull();
-    expect(await screen.findByText('New (30d)')).toBeTruthy(); // a metrics tile
+    expect(await screen.findByText('What happened')).toBeTruthy(); // the dashboard loaded
 
     await user.click(screen.getByRole('button', { name: 'Merchants' }));
     expect(await screen.findByText('Kiri Brew')).toBeTruthy();
@@ -124,7 +124,7 @@ describe('AdminApp', () => {
     mockMatchMedia(true);
     const user = userEvent.setup();
     renderAdmin();
-    await screen.findByText('New (30d)'); // Overview loaded
+    await screen.findByText('What happened'); // Overview loaded
 
     // No persistent sidebar on mobile; a menu button opens a drawer.
     await user.click(screen.getByRole('button', { name: 'Open navigation' }));
@@ -137,7 +137,7 @@ describe('AdminApp', () => {
   it('left nav switches between Overview, Merchants and Activity', async () => {
     const user = userEvent.setup();
     renderAdmin();
-    await screen.findByText('New (30d)'); // Overview (default)
+    await screen.findByText('What happened'); // Overview (default)
 
     await user.click(screen.getByRole('button', { name: 'Merchants' }));
     expect(await screen.findByText('Kiri Brew')).toBeTruthy();
@@ -146,6 +146,6 @@ describe('AdminApp', () => {
     expect(await screen.findByText('Changes platform admins made across all stores.')).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: 'Overview' }));
-    expect(await screen.findByText('New (30d)')).toBeTruthy();
+    expect(await screen.findByText('What happened')).toBeTruthy();
   });
 });

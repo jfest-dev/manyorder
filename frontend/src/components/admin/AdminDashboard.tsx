@@ -3,16 +3,23 @@ import { useSearchParams } from 'react-router-dom';
 import {
   adminApi, ApiError, AdminDashboard as DashboardData, AdminDashboardRange,
   AdminDashboardTrend, AdminDashboardActionItem, AdminDashboardDropStep, AdminDashboardEntity,
+  AdminMetrics, AdminAuditLogEntry,
 } from '../../lib/api';
 import { formatMoney } from '../../lib/currency';
 import { formatDateTime } from '../../lib/adminDatetime';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { ADMIN_FONT } from './adminTokens';
 import { ADMIN_STRINGS as S } from './adminStrings';
+import { readableAction } from './adminActions';
 import { DatePicker } from '../DatePicker';
 import { waLink } from '../../lib/whatsapp';
-import { AdminAnalytics } from './AdminAnalytics';
 
-interface Props { onOpenStore: (id: number) => void; }
+interface Props {
+  onOpenStore: (id: number) => void;
+  /** Shown inside More details, so nothing is lost from the old top strip. */
+  metrics?: AdminMetrics | null;
+  recentActions?: AdminAuditLogEntry[];
+}
 
 const RANGE_CHIPS: { key: AdminDashboardRange; label: string }[] = [
   { key: 'today', label: S.dates.today },
@@ -23,12 +30,11 @@ const RANGE_CHIPS: { key: AdminDashboardRange; label: string }[] = [
   { key: 'custom', label: S.dates.custom },
 ];
 const MAX_DAYS = 366;
+const NEEDS_ACTION_TOP = 5;
 
-/** The redesigned admin dashboard: what happened, what needs action, where people drop
- *  off, the right-now box, and the full details collapsed. Opens on Today. */
-export function AdminDashboard({ onOpenStore }: Props) {
-  // The date range lives in the URL query string (?range=.., &from=.., &to=..) so Back
-  // returns to the same dashboard with the same dates and the screen can be linked.
+/** The simplified admin dashboard: plain tiles at the top, what happened, what needs
+ *  action, and everything else collapsed under More details. Opens on Today. */
+export function AdminDashboard({ onOpenStore, metrics, recentActions }: Props) {
   const [searchParams, setSearchParams] = useSearchParams();
   const RANGES: AdminDashboardRange[] = ['today', 'yesterday', '7d', '30d', 'month', 'custom'];
   const range: AdminDashboardRange = RANGES.includes(searchParams.get('range') as AdminDashboardRange)
@@ -64,8 +70,7 @@ export function AdminDashboard({ onOpenStore }: Props) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20, marginTop: 20 }}>
-      {/* Date-independent live counts, at the top, with More details at the top right. */}
-      {data && <RightNow r={data.rightNow} onOpenStore={onOpenStore} detailsOpen={detailsOpen} onToggleDetails={() => setDetailsOpen((v) => !v)} />}
+      {data && <TopTiles r={data.rightNow} onOpenStore={onOpenStore} />}
       <Dates range={range} setRange={setRange} from={from} setFrom={setFrom} to={to} setTo={setTo} customMsg={customMsg} />
       {error ? <p className="text-small" style={{ color: 'var(--error-color)' }}>{error}</p>
         : !data ? <p className="text-small" style={{ color: 'var(--text-secondary)' }}>{S.loading}</p>
@@ -73,25 +78,35 @@ export function AdminDashboard({ onOpenStore }: Props) {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20, opacity: loading ? 0.6 : 1 }}>
             <WhatHappened data={data} onOpenStore={onOpenStore} />
             <NeedsAction items={data.needsAction} onOpenStore={onOpenStore} />
-            <DropOff steps={data.dropOff} onOpenStore={onOpenStore} />
-            {detailsOpen && (
-              <section style={{ border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-medium)', background: 'var(--bg-card)', padding: 16 }}>
-                <div style={{ fontSize: ADMIN_FONT.heading, fontWeight: 700, marginBottom: 12 }}>{S.moreDetails.title}</div>
-                <AdminAnalytics onOpenStore={onOpenStore} />
-              </section>
-            )}
+            <MoreDetails open={detailsOpen} onToggle={() => setDetailsOpen((v) => !v)}
+              dropOff={data.dropOff} metrics={metrics} recentActions={recentActions} onOpenStore={onOpenStore} />
           </div>
         )}
     </div>
   );
 }
 
-function Panel({ title, help, children }: { title: string; help?: string; children: React.ReactNode }) {
+/** A small "?" that reveals a one-line note, used only where a number is otherwise ambiguous. */
+function HelpDot({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <span style={{ position: 'relative', display: 'inline-block' }}>
+      <button type="button" aria-label={open ? 'Hide help' : 'Show help'} aria-expanded={open} onClick={() => setOpen((v) => !v)}
+        style={{ width: 16, height: 16, lineHeight: '14px', borderRadius: '50%', border: '1px solid var(--border-strong)',
+          background: 'var(--bg-card)', color: 'var(--text-secondary)', fontSize: 11, fontWeight: 700, cursor: 'pointer', padding: 0 }}>?</button>
+      {open && (
+        <span className="text-xs" role="note" style={{ position: 'absolute', top: 20, left: 0, zIndex: 5, width: 200,
+          background: 'var(--bg-card)', border: '1px solid var(--border-subtle)', borderRadius: 6, padding: '6px 8px',
+          color: 'var(--text-secondary)', boxShadow: '0 2px 8px rgba(0,0,0,0.12)' }}>{text}</span>
+      )}
+    </span>
+  );
+}
+
+function Panel({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section style={{ border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-medium)', background: 'var(--bg-card)', padding: 16 }}>
-      <h3 style={{ fontSize: ADMIN_FONT.heading, fontWeight: 700, margin: 0 }}>{title}</h3>
-      {help && <p className="text-xs" style={{ color: 'var(--text-secondary)', margin: '4px 0 12px' }}>{help}</p>}
-      {!help && <div style={{ height: 12 }} />}
+      <h3 style={{ fontSize: ADMIN_FONT.heading, fontWeight: 700, margin: '0 0 12px' }}>{title}</h3>
       {children}
     </section>
   );
@@ -103,7 +118,6 @@ function Dates({ range, setRange, from, setFrom, to, setTo, customMsg }: {
 }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
       <div role="group" aria-label="Dates" style={{ display: 'inline-flex', flexWrap: 'wrap', border: '1px solid var(--border-strong)', borderRadius: 'var(--radius-field)', overflow: 'hidden', background: 'var(--bg-card)', alignSelf: 'flex-start' }}>
         {RANGE_CHIPS.map((c, i) => {
           const on = c.key === range;
@@ -116,8 +130,6 @@ function Dates({ range, setRange, from, setFrom, to, setTo, customMsg }: {
             </button>
           );
         })}
-      </div>
-      <span className="text-xs" title="Singapore time" style={{ color: 'var(--text-muted)', fontWeight: 600 }}>{S.dates.sgt}</span>
       </div>
       {range === 'custom' && (
         <div>
@@ -146,29 +158,79 @@ function Arrow({ t }: { t: AdminDashboardTrend }) {
   return <span className="text-xs" style={{ color: up ? 'var(--success-color, #12805c)' : 'var(--error-color)' }}> · {up ? '▲' : '▼'} {Math.abs(diff)} {S.happened.vsBefore}</span>;
 }
 
-function Tile({ label, help, children }: { label: string; help: string; children: React.ReactNode }) {
+function Tile({ label, help, children }: { label: string; help?: string; children: React.ReactNode }) {
   return (
     <div style={{ flex: '1 1 180px', minWidth: 160, border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-medium)', background: 'var(--bg-card)', padding: 14 }}>
-      <div className="text-xs" style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>{label}</div>
-      <div style={{ margin: '6px 0' }}>{children}</div>
-      <div className="text-xs" style={{ color: 'var(--text-muted)' }}>{help}</div>
+      <div className="text-xs" style={{ color: 'var(--text-secondary)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6 }}>
+        {label}{help && <HelpDot text={help} />}
+      </div>
+      <div style={{ marginTop: 6 }}>{children}</div>
+    </div>
+  );
+}
+
+/** The five live counts as plain tiles at the top. Each opens the list of names behind it. */
+function TopTiles({ r, onOpenStore }: { r: DashboardData['rightNow']; onOpenStore: (id: number) => void }) {
+  const [open, setOpen] = useState<string | null>(null);
+  const tiles: { key: string; label: string; n: number; list: AdminDashboardEntity[] }[] = [
+    { key: 'active', label: S.rightNow.activeStores, n: r.activeStores, list: r.activeStoreList },
+    { key: 'suspended', label: S.rightNow.suspendedStores, n: r.suspendedStores, list: r.suspendedStoreList },
+    { key: 'protected', label: S.rightNow.protectedStores, n: r.protectedStores, list: r.protectedStoreList },
+    { key: 'o7', label: S.rightNow.ownersActive7, n: r.ownersActive7Days, list: r.ownersActive7List },
+    { key: 'o30', label: S.rightNow.ownersActive30, n: r.ownersActive30Days, list: r.ownersActive30List },
+  ];
+  const current = tiles.find((t) => t.key === open);
+  return (
+    <div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+        {tiles.map((t) => {
+          const on = open === t.key;
+          return (
+            <button key={t.key} type="button" aria-expanded={on} aria-label={`${t.label}: ${t.n}`} onClick={() => setOpen(on ? null : t.key)}
+              style={{ flex: '1 1 150px', minWidth: 140, textAlign: 'left', cursor: 'pointer',
+                background: on ? 'var(--bg-card)' : 'var(--bg-card)',
+                border: on ? '1px solid var(--primary-solid)' : '1px solid var(--border-subtle)',
+                borderRadius: 'var(--radius-medium)', padding: 14 }}>
+              <div style={{ fontSize: ADMIN_FONT.metric, fontWeight: 800 }}>{t.n}</div>
+              <div className="text-xs" style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>{t.label}</div>
+            </button>
+          );
+        })}
+      </div>
+      {current && (
+        <div style={{ marginTop: 10, border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-medium)', background: 'var(--bg-card)', padding: 12 }}>
+          {current.list.length === 0 ? (
+            <div className="text-xs" style={{ color: 'var(--text-muted)' }}>No names to show.</div>
+          ) : (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'baseline' }}>
+              {current.list.map((e) => e.kind === 'store'
+                ? <button key={`s-${e.id}`} type="button" onClick={() => onOpenStore(e.id)} style={{ ...linkBtn, fontSize: ADMIN_FONT.caption }}>{e.name}</button>
+                : <span key={`u-${e.id}`} className="text-xs" style={{ color: 'var(--text-secondary)' }}>{e.name}</span>)}
+            </div>
+          )}
+          {current.n > current.list.length && (
+            <div className="text-xs" style={{ color: 'var(--text-muted)', marginTop: 6 }}>+{current.n - current.list.length} more</div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
 
 function WhatHappened({ data, onOpenStore }: { data: DashboardData; onOpenStore: (id: number) => void }) {
   const h = data.happened;
+  const isMobile = useMediaQuery('(max-width: 640px)');
   return (
     <Panel title={S.happened.title}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-        <Tile label={S.happened.orders} help={S.happened.ordersHelp}>
+        <Tile label={S.happened.orders}>
           <span style={{ fontSize: ADMIN_FONT.metric, fontWeight: 800 }}>{h.orders.current}</span><Arrow t={h.orders} />
         </Tile>
         <Tile label={S.happened.sales} help={S.happened.salesHelp}>
           {h.sales.length === 0 ? <span style={{ fontSize: ADMIN_FONT.metric, fontWeight: 800 }}>—</span>
             : h.sales.map((s) => <div key={s.currency} style={{ fontSize: ADMIN_FONT.body, fontWeight: 700 }}>{formatMoney(s.value, s.currency)}</div>)}
         </Tile>
-        <Tile label={S.happened.signUps} help={S.happened.signUpsHelp}>
+        <Tile label={S.happened.signUps}>
           <span style={{ fontSize: ADMIN_FONT.metric, fontWeight: 800 }}>{h.signUps.current}</span><Arrow t={h.signUps} />
         </Tile>
         <Tile label={S.happened.signIns} help={S.happened.signInsHelp}>
@@ -176,35 +238,43 @@ function WhatHappened({ data, onOpenStore }: { data: DashboardData; onOpenStore:
         </Tile>
       </div>
 
-      <h4 style={{ fontSize: ADMIN_FONT.body, fontWeight: 700, margin: '18px 0 2px' }}>{S.happened.storesTitle}</h4>
-      <p className="text-xs" style={{ color: 'var(--text-secondary)', margin: '0 0 8px' }}>{S.happened.storesHelp}</p>
-      {h.stores.length === 0 ? <div className="text-small" style={{ color: 'var(--text-muted)' }}>{S.happened.noStores}</div> : (
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: ADMIN_FONT.small }}>
-            <thead><tr style={{ textAlign: 'left', color: 'var(--text-secondary)' }}>
-              <th style={{ padding: '4px 8px 4px 0' }}>{S.happened.colStore}</th>
-              <th style={{ padding: '4px 8px', textAlign: 'right' }}>{S.happened.colOrders}</th>
-              <th style={{ padding: '4px 8px', textAlign: 'right' }}>{S.happened.colSales}</th>
-              <th style={{ padding: '4px 0 4px 8px' }}>{S.happened.colLastOrder}</th>
-            </tr></thead>
-            <tbody>
-              {h.stores.map((s) => (
-                <tr key={s.id} style={{ borderTop: '1px solid var(--border-subtle)' }}>
-                  <td style={{ padding: '6px 8px 6px 0' }}>
-                    <button type="button" onClick={() => onOpenStore(s.id)} style={linkBtn}>{s.name}</button>
-                  </td>
-                  <td style={{ padding: '6px 8px', textAlign: 'right' }}>{s.orders}</td>
-                  <td style={{ padding: '6px 8px', textAlign: 'right' }}>{formatMoney(s.sales, s.currency)}</td>
-                  <td style={{ padding: '6px 0 6px 8px', color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>{s.lastOrderAt ? formatDateTime(s.lastOrderAt) : '—'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      <h4 style={{ fontSize: ADMIN_FONT.body, fontWeight: 700, margin: '18px 0 8px' }}>{S.happened.storesTitle}</h4>
+      {isMobile ? (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {h.stores.map((s) => (
+            <button key={s.id} type="button" onClick={() => onOpenStore(s.id)}
+              style={{ textAlign: 'left', cursor: 'pointer', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-field)', background: 'var(--bg-card)', padding: 10 }}>
+              <div style={{ fontWeight: 700, color: 'var(--primary-solid)' }}>{s.name}</div>
+              <div className="text-xs" style={{ color: 'var(--text-secondary)', marginTop: 2 }}>
+                {s.orders} {S.happened.colOrders.toLowerCase()} · {formatMoney(s.sales, s.currency)} · {s.lastOrderAt ? formatDateTime(s.lastOrderAt) : '—'}
+              </div>
+            </button>
+          ))}
         </div>
+      ) : (
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: ADMIN_FONT.small, tableLayout: 'fixed' }}>
+          <thead><tr style={{ textAlign: 'left', color: 'var(--text-secondary)' }}>
+            <th style={{ padding: '4px 8px 4px 0' }}>{S.happened.colStore}</th>
+            <th style={{ padding: '4px 8px', textAlign: 'right', width: 90 }}>{S.happened.colOrders}</th>
+            <th style={{ padding: '4px 8px', textAlign: 'right', width: 140 }}>{S.happened.colSales}</th>
+            <th style={{ padding: '4px 0 4px 8px', width: 180 }}>{S.happened.colLastOrder}</th>
+          </tr></thead>
+          <tbody>
+            {h.stores.map((s) => (
+              <tr key={s.id} style={{ borderTop: '1px solid var(--border-subtle)' }}>
+                <td style={{ padding: '6px 8px 6px 0', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  <button type="button" onClick={() => onOpenStore(s.id)} style={linkBtn}>{s.name}</button>
+                </td>
+                <td style={{ padding: '6px 8px', textAlign: 'right' }}>{s.orders}</td>
+                <td style={{ padding: '6px 8px', textAlign: 'right' }}>{formatMoney(s.sales, s.currency)}</td>
+                <td style={{ padding: '6px 0 6px 8px', color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>{s.lastOrderAt ? formatDateTime(s.lastOrderAt) : '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       )}
 
-      <h4 style={{ fontSize: ADMIN_FONT.body, fontWeight: 700, margin: '18px 0 2px' }}>{S.happened.latestTitle}</h4>
-      <p className="text-xs" style={{ color: 'var(--text-secondary)', margin: '0 0 8px' }}>{S.happened.latestHelp}</p>
+      <h4 style={{ fontSize: ADMIN_FONT.body, fontWeight: 700, margin: '18px 0 8px' }}>{S.happened.latestTitle}</h4>
       {h.latestOrders.length === 0 ? <div className="text-small" style={{ color: 'var(--text-muted)' }}>{S.happened.noOrders}</div> : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           {h.latestOrders.map((o) => (
@@ -230,10 +300,60 @@ function remindedAgo(iso: string): string {
   return days === 1 ? 'Reminded 1 day ago' : `Reminded ${days} days ago`;
 }
 
+/** One combined row per shop: its problems joined into a short sentence, never the same
+ *  shop twice. People who signed up with no shop are their own rows. */
+interface ShopRow {
+  storeId: number | null; userId: number | null; name: string;
+  kinds: string[]; waitingCount: number;
+  ownerEmail: string | null; ownerPhone: string | null; lastRemindedAt: string | null;
+}
+
+function groupNeedsAction(items: AdminDashboardActionItem[]): ShopRow[] {
+  const byStore = new Map<number, ShopRow>();
+  const people: ShopRow[] = [];
+  for (const a of items) {
+    if (a.storeId == null) {
+      // A person who signed up but has no shop.
+      people.push({ storeId: null, userId: a.userId, name: a.name, kinds: [a.kind], waitingCount: 0,
+        ownerEmail: a.ownerEmail, ownerPhone: a.ownerPhone, lastRemindedAt: a.lastRemindedAt });
+      continue;
+    }
+    const row = byStore.get(a.storeId) ?? {
+      storeId: a.storeId, userId: null, name: a.name, kinds: [], waitingCount: 0,
+      ownerEmail: a.ownerEmail, ownerPhone: a.ownerPhone, lastRemindedAt: a.lastRemindedAt,
+    };
+    if (a.kind === 'order_waiting') row.waitingCount += 1;
+    if (!row.kinds.includes(a.kind)) row.kinds.push(a.kind);
+    row.ownerEmail = row.ownerEmail ?? a.ownerEmail;
+    row.ownerPhone = row.ownerPhone ?? a.ownerPhone;
+    row.lastRemindedAt = row.lastRemindedAt ?? a.lastRemindedAt;
+    byStore.set(a.storeId, row);
+  }
+  return [...byStore.values(), ...people];
+}
+
+/** The short sentence for a shop row, e.g. "Kiri Brew: no orders in 7 days, 2 waiting for confirmation". */
+function shopSentence(row: ShopRow): string {
+  if (row.storeId == null) return S.needsAction.signedUpNoStore.replace('{name}', row.name);
+  const order = ['store_suspended', 'store_no_products', 'store_no_recent_orders', 'order_waiting'];
+  const parts = order.filter((k) => row.kinds.includes(k)).map((k) => {
+    const t = S.needsAction.phrases[k] ?? k;
+    return k === 'order_waiting' ? t.replace('{n}', String(row.waitingCount)) : t;
+  });
+  return `${row.name}: ${parts.join(', ')}`;
+}
+
+function rowAction(row: ShopRow): string {
+  const key = row.storeId == null ? 'signed_up_no_store'
+    : (['store_suspended', 'order_waiting', 'store_no_products', 'store_no_recent_orders'].find((k) => row.kinds.includes(k)) ?? '');
+  return S.needsAction.action[key] ?? '';
+}
+
 export function NeedsAction({ items, onOpenStore }: { items: AdminDashboardActionItem[]; onOpenStore: (id: number) => void }) {
-  // Per-store reminder state (set by the Email reminder button). The admin is otherwise
-  // read-only: these two buttons are the only writes, and WhatsApp makes no server call.
   const [remind, setRemind] = useState<Record<number, { at?: string; busy?: boolean; msg?: string }>>({});
+  const [showAll, setShowAll] = useState(false);
+  const rows = groupNeedsAction(items);
+  const shown = showAll ? rows : rows.slice(0, NEEDS_ACTION_TOP);
 
   const sendEmailReminder = async (storeId: number) => {
     setRemind((p) => ({ ...p, [storeId]: { ...p[storeId], busy: true, msg: undefined } }));
@@ -245,32 +365,30 @@ export function NeedsAction({ items, onOpenStore }: { items: AdminDashboardActio
     }
   };
   const openWhatsappReminder = (name: string, phone: string) => {
-    const url = waLink(phone, `Hi! A quick reminder from ManyOrder about your store ${name}: open it to add your first product and start taking orders.`);
+    const url = waLink(phone, `Hi! A quick reminder from ManyOrder about your shop ${name}: open it to keep things moving and take orders.`);
     if (url) window.open(url, '_blank', 'noopener');
   };
 
   return (
-    <Panel title={S.needsAction.title} help={S.needsAction.help}>
-      {items.length === 0 ? <div className="text-small" style={{ color: 'var(--text-secondary)' }}>{S.needsAction.none}</div> : (
+    <Panel title={S.needsAction.title}>
+      {rows.length === 0 ? <div className="text-small" style={{ color: 'var(--text-secondary)' }}>{S.needsAction.none}</div> : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {items.map((a, i) => {
-            const rule = S.needsAction.rules[a.kind];
-            const problem = (rule?.problem ?? '{name}').replace('{name}', a.name);
-            const local = a.storeId != null ? remind[a.storeId] : undefined;
-            const remindedAt = local?.at ?? a.lastRemindedAt;
+          {shown.map((row, i) => {
+            const local = row.storeId != null ? remind[row.storeId] : undefined;
+            const remindedAt = local?.at ?? row.lastRemindedAt;
             return (
-              <div key={`${a.kind}-${a.storeId ?? a.userId}-${i}`} style={{ borderTop: i === 0 ? 'none' : '1px solid var(--border-subtle)', paddingTop: i === 0 ? 0 : 8 }}>
-                <div style={{ fontSize: ADMIN_FONT.body }}>{problem}</div>
+              <div key={`${row.storeId ?? 'u' + row.userId}`} style={{ borderTop: i === 0 ? 'none' : '1px solid var(--border-subtle)', paddingTop: i === 0 ? 0 : 8 }}>
+                <div style={{ fontSize: ADMIN_FONT.body }}>{shopSentence(row)}</div>
                 <div className="text-xs" style={{ color: 'var(--text-secondary)', display: 'flex', gap: 10, alignItems: 'baseline', flexWrap: 'wrap' }}>
-                  {rule && <span>{rule.action}</span>}
-                  {a.storeId != null && <button type="button" onClick={() => onOpenStore(a.storeId!)} style={{ ...linkBtn, fontSize: ADMIN_FONT.caption }}>Open store</button>}
-                  {a.storeId != null && a.ownerEmail && (
-                    <button type="button" disabled={local?.busy} onClick={() => sendEmailReminder(a.storeId!)} style={{ ...linkBtn, fontSize: ADMIN_FONT.caption }}>
+                  <span>{rowAction(row)}</span>
+                  {row.storeId != null && <button type="button" onClick={() => onOpenStore(row.storeId!)} style={{ ...linkBtn, fontSize: ADMIN_FONT.caption }}>Open shop</button>}
+                  {row.storeId != null && row.ownerEmail && (
+                    <button type="button" disabled={local?.busy} onClick={() => sendEmailReminder(row.storeId!)} style={{ ...linkBtn, fontSize: ADMIN_FONT.caption }}>
                       {local?.busy ? 'Sending…' : 'Email reminder'}
                     </button>
                   )}
-                  {a.ownerPhone && (
-                    <button type="button" onClick={() => openWhatsappReminder(a.name, a.ownerPhone!)} style={{ ...linkBtn, fontSize: ADMIN_FONT.caption }}>WhatsApp reminder</button>
+                  {row.ownerPhone && (
+                    <button type="button" onClick={() => openWhatsappReminder(row.name, row.ownerPhone!)} style={{ ...linkBtn, fontSize: ADMIN_FONT.caption }}>WhatsApp reminder</button>
                   )}
                   {remindedAt && <span style={{ color: 'var(--text-muted)' }}>{remindedAgo(remindedAt)}</span>}
                   {local?.msg && <span style={{ color: 'var(--text-muted)' }}>{local.msg}</span>}
@@ -278,6 +396,11 @@ export function NeedsAction({ items, onOpenStore }: { items: AdminDashboardActio
               </div>
             );
           })}
+          {rows.length > NEEDS_ACTION_TOP && (
+            <button type="button" onClick={() => setShowAll((v) => !v)} style={{ ...linkBtn, fontSize: ADMIN_FONT.caption, alignSelf: 'flex-start' }}>
+              {showAll ? S.needsAction.showLess : `${S.needsAction.showAll} (${rows.length})`}
+            </button>
+          )}
         </div>
       )}
     </Panel>
@@ -288,7 +411,8 @@ function DropOff({ steps, onOpenStore }: { steps: AdminDashboardDropStep[]; onOp
   const [open, setOpen] = useState<string | null>(null);
   const max = Math.max(1, ...steps.map((s) => s.count));
   return (
-    <Panel title={S.dropOff.title} help={S.dropOff.help}>
+    <div>
+      <h4 style={{ fontSize: ADMIN_FONT.body, fontWeight: 700, margin: '0 0 8px' }}>{S.dropOff.title}</h4>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {steps.map((s, idx) => {
           const prev = idx > 0 ? steps[idx - 1].count : null;
@@ -318,62 +442,74 @@ function DropOff({ steps, onOpenStore }: { steps: AdminDashboardDropStep[]; onOp
           );
         })}
       </div>
-    </Panel>
+    </div>
   );
 }
 
-/** Date-independent live counts as a row of tiles at the top of the dashboard. Each
- *  tile opens the list of names behind its number; "More details" sits at the top right. */
-function RightNow({ r, onOpenStore, detailsOpen, onToggleDetails }: {
-  r: DashboardData['rightNow']; onOpenStore: (id: number) => void; detailsOpen: boolean; onToggleDetails: () => void;
-}) {
-  const [open, setOpen] = useState<string | null>(null);
-  const tiles: { key: string; label: string; n: number; list: AdminDashboardEntity[] }[] = [
-    { key: 'active', label: S.rightNow.activeStores, n: r.activeStores, list: r.activeStoreList },
-    { key: 'suspended', label: S.rightNow.suspendedStores, n: r.suspendedStores, list: r.suspendedStoreList },
-    { key: 'protected', label: S.rightNow.protectedStores, n: r.protectedStores, list: r.protectedStoreList },
-    { key: 'o7', label: S.rightNow.ownersActive7, n: r.ownersActive7Days, list: r.ownersActive7List },
-    { key: 'o30', label: S.rightNow.ownersActive30, n: r.ownersActive30Days, list: r.ownersActive30List },
-  ];
-  const current = tiles.find((t) => t.key === open);
+function RecentActions({ actions }: { actions: AdminAuditLogEntry[] }) {
+  const idsByName = new Map<string, Set<number>>();
+  for (const a of actions) {
+    const name = (a.storeName?.trim()) || (a.targetLabel?.trim()) || '';
+    if (name && a.merchantId != null) {
+      if (!idsByName.has(name)) idsByName.set(name, new Set());
+      idsByName.get(name)!.add(a.merchantId);
+    }
+  }
   return (
-    <section style={{ border: '2px solid var(--border-strong)', borderRadius: 'var(--radius-medium)', background: 'var(--bg-card-subtle, #fafafa)', padding: 16 }}>
-      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 }}>
-        <h3 style={{ fontSize: ADMIN_FONT.heading, fontWeight: 700, margin: 0 }}>{S.rightNow.title}</h3>
-        <button type="button" onClick={onToggleDetails} aria-expanded={detailsOpen} style={{ ...linkBtn, fontSize: ADMIN_FONT.body, whiteSpace: 'nowrap' }}>
-          {S.moreDetails.title} <span aria-hidden>{detailsOpen ? '▴' : '▾'}</span>
-        </button>
-      </div>
-      <p className="text-xs" style={{ color: 'var(--text-secondary)', margin: '4px 0 12px' }}>{S.rightNow.help}</p>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-        {tiles.map((t) => {
-          const on = open === t.key;
-          return (
-            <button key={t.key} type="button" aria-expanded={on} aria-label={`${t.label}: ${t.n}`} onClick={() => setOpen(on ? null : t.key)}
-              style={{ flex: '1 1 150px', minWidth: 140, textAlign: 'left', cursor: 'pointer',
-                background: on ? 'var(--bg-card)' : 'transparent',
-                border: on ? '1px solid var(--primary-solid)' : '1px solid var(--border-subtle)',
-                borderRadius: 'var(--radius-field)', padding: 12 }}>
-              <div style={{ fontSize: ADMIN_FONT.metric, fontWeight: 800 }}>{t.n}</div>
-              <div className="text-xs" style={{ color: 'var(--text-secondary)' }}>{t.label}</div>
-            </button>
-          );
-        })}
-      </div>
-      {current && (
-        <div style={{ marginTop: 12, borderTop: '1px solid var(--border-subtle)', paddingTop: 10 }}>
-          {current.list.length === 0 ? (
-            <div className="text-xs" style={{ color: 'var(--text-muted)' }}>No names to show.</div>
-          ) : (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'baseline' }}>
-              {current.list.map((e) => e.kind === 'store'
-                ? <button key={`s-${e.id}`} type="button" onClick={() => onOpenStore(e.id)} style={{ ...linkBtn, fontSize: ADMIN_FONT.caption }}>{e.name}</button>
-                : <span key={`u-${e.id}`} className="text-xs" style={{ color: 'var(--text-secondary)' }}>{e.name}</span>)}
+    <div>
+      <h4 style={{ fontSize: ADMIN_FONT.body, fontWeight: 700, margin: '0 0 8px' }}>{S.recentActions.title}</h4>
+      {actions.length === 0 ? <div className="text-small" style={{ color: 'var(--text-muted)' }}>{S.recentActions.none}</div> : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {actions.map((a) => {
+            const name = (a.storeName?.trim()) || (a.targetLabel?.trim()) || '';
+            const ambiguous = !!name && (idsByName.get(name)?.size ?? 0) > 1;
+            const storePart = name ? `${name}${ambiguous && a.merchantId != null ? ` #${a.merchantId}` : ''}` : null;
+            return (
+              <div key={a.id} style={{ minWidth: 0 }}>
+                <div style={{ fontSize: ADMIN_FONT.body }}>
+                  {readableAction(a.action)}
+                  {storePart ? <span style={{ color: 'var(--text-secondary)' }}> · {storePart}</span> : null}
+                </div>
+                <div style={{ fontSize: ADMIN_FONT.caption, color: 'var(--text-muted)' }}>
+                  {(a.actorName || 'Platform Admin')} · {formatDateTime(a.createdAt)}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Everything that is not needed at a glance, collapsed by default: the totals, the
+ *  drop-off and the recent admin actions. */
+function MoreDetails({ open, onToggle, dropOff, metrics, recentActions, onOpenStore }: {
+  open: boolean; onToggle: () => void; dropOff: AdminDashboardDropStep[];
+  metrics?: AdminMetrics | null; recentActions?: AdminAuditLogEntry[]; onOpenStore: (id: number) => void;
+}) {
+  return (
+    <section style={{ border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-medium)', background: 'var(--bg-card)', padding: 16 }}>
+      <button type="button" onClick={onToggle} aria-expanded={open}
+        style={{ ...linkBtn, fontSize: ADMIN_FONT.heading, fontWeight: 700, color: 'var(--text-primary)' }}>
+        {S.moreDetails.title} <span aria-hidden>{open ? '▴' : '▾'}</span>
+      </button>
+      {open && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 20, marginTop: 14 }}>
+          {metrics && (
+            <div>
+              <h4 style={{ fontSize: ADMIN_FONT.body, fontWeight: 700, margin: '0 0 8px' }}>{S.totals.title}</h4>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+                <Tile label={S.totals.merchants}><span style={{ fontSize: ADMIN_FONT.metric, fontWeight: 800 }}>{metrics.totalMerchants}</span></Tile>
+                <Tile label={S.totals.archived}><span style={{ fontSize: ADMIN_FONT.metric, fontWeight: 800 }}>{metrics.archivedMerchants}</span></Tile>
+                <Tile label={S.totals.orders}><span style={{ fontSize: ADMIN_FONT.metric, fontWeight: 800 }}>{metrics.totalOrders}</span></Tile>
+                <Tile label={S.totals.customers}><span style={{ fontSize: ADMIN_FONT.metric, fontWeight: 800 }}>{metrics.totalCustomers}</span></Tile>
+                <Tile label={S.totals.new30}><span style={{ fontSize: ADMIN_FONT.metric, fontWeight: 800 }}>{metrics.newMerchantsLast30Days}</span></Tile>
+              </div>
             </div>
           )}
-          {current.n > current.list.length && (
-            <div className="text-xs" style={{ color: 'var(--text-muted)', marginTop: 6 }}>+{current.n - current.list.length} more</div>
-          )}
+          <DropOff steps={dropOff} onOpenStore={onOpenStore} />
+          {recentActions && <RecentActions actions={recentActions} />}
         </div>
       )}
     </section>

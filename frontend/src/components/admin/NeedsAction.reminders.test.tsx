@@ -68,4 +68,28 @@ describe('NeedsAction reminder buttons', () => {
     render(<NeedsAction items={[{ ...withOwner, lastRemindedAt: threeDaysAgo }]} onOpenStore={vi.fn()} />);
     expect(screen.getByText('Reminded 3 days ago')).toBeTruthy();
   });
+
+  it('combines a shop\'s problems into one row (never the same shop twice)', () => {
+    const items: AdminDashboardActionItem[] = [
+      { kind: 'store_no_recent_orders', name: 'Kiri Brew', storeId: 5, userId: null, ownerEmail: null, ownerPhone: null, lastRemindedAt: null },
+      { kind: 'order_waiting', name: 'Kiri Brew', storeId: 5, userId: null, ownerEmail: null, ownerPhone: null, lastRemindedAt: null },
+      { kind: 'order_waiting', name: 'Kiri Brew', storeId: 5, userId: null, ownerEmail: null, ownerPhone: null, lastRemindedAt: null },
+    ];
+    render(<NeedsAction items={items} onOpenStore={vi.fn()} />);
+    expect(screen.getByText('Kiri Brew: no orders in 7 days, 2 waiting for confirmation')).toBeTruthy();
+    // One combined row only: the shop is not listed twice.
+    expect(screen.getAllByText(/Kiri Brew:/).length).toBe(1);
+  });
+
+  it('shows the top 5 shops with a Show all link, then all of them', async () => {
+    const items: AdminDashboardActionItem[] = Array.from({ length: 7 }, (_, i) => ({
+      kind: 'store_no_products', name: `Shop ${i + 1}`, storeId: i + 1, userId: null,
+      ownerEmail: null, ownerPhone: null, lastRemindedAt: null,
+    }));
+    render(<NeedsAction items={items} onOpenStore={vi.fn()} />);
+    expect(screen.getByText('Shop 5: no products')).toBeTruthy();
+    expect(screen.queryByText('Shop 6: no products')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Show all \(7\)/ }));
+    expect(screen.getByText('Shop 7: no products')).toBeTruthy();
+  });
 });

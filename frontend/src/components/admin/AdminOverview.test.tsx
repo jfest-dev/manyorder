@@ -2,6 +2,8 @@
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { mockMatchMedia } from '../../test-utils/matchMedia';
 
 const overview = vi.fn();
 const dashboard = vi.fn();
@@ -31,25 +33,51 @@ const DASHBOARD = {
 
 beforeEach(() => {
   cleanup();
+  mockMatchMedia(false);
   overview.mockReset().mockResolvedValue(OVERVIEW);
   dashboard.mockReset().mockResolvedValue(DASHBOARD);
 });
 
 describe('AdminOverview', () => {
-  it('shows the plain-words dashboard sections and the recent actions', async () => {
+  it('shows the simplified sections; drop-off and recent actions live inside More details', async () => {
+    const user = userEvent.setup();
     render(<MemoryRouter><AdminOverview onOpenStore={vi.fn()} /></MemoryRouter>);
 
     expect(await screen.findByText('What happened')).toBeTruthy();
     expect(screen.getByText('Needs your action')).toBeTruthy();
-    expect(screen.getByText('Where people drop off')).toBeTruthy();
-    expect(screen.getByText('Right now (ignores the dates)')).toBeTruthy();
     expect(screen.getByText('More details')).toBeTruthy();
+    // The old wordy sections are gone.
+    expect(screen.queryByText('Where people drop off')).toBeNull();
+    expect(screen.queryByText('Right now (ignores the dates)')).toBeNull();
     // Empty needs-action shows the plain sentence.
     expect(screen.getByText('Nothing needs your action.')).toBeTruthy();
 
-    // Recent actions still render with a readable name and the admin's display name.
-    expect(await screen.findByText('Suspended store')).toBeTruthy();
+    // Drop-off and recent actions are collapsed by default, revealed by More details.
+    expect(screen.queryByText('Recent actions')).toBeNull();
+    expect(screen.queryByText('Suspended store')).toBeNull();
+    await user.click(screen.getByRole('button', { name: /More details/ }));
+    expect(await screen.findByText('Recent actions')).toBeTruthy();
+    expect(screen.getByText('Drop-off')).toBeTruthy();
+    expect(screen.getByText('Suspended store')).toBeTruthy();
     expect(screen.queryByText('SUSPEND_MERCHANT')).toBeNull();
     expect(screen.getByText(/Dana Admin/)).toBeTruthy();
+  });
+
+  it('shows every shop in the table, including shops with zero orders (never a bare sentence)', async () => {
+    dashboard.mockResolvedValue({
+      ...DASHBOARD,
+      happened: {
+        ...DASHBOARD.happened,
+        stores: [
+          { id: 1, name: 'Busy Brew', slug: 'busy', currency: 'SGD', orders: 4, sales: 80, lastOrderAt: '2026-11-02T10:00:00' },
+          { id: 2, name: 'Quiet Cafe', slug: 'quiet', currency: 'SGD', orders: 0, sales: 0, lastOrderAt: null },
+        ],
+      },
+    });
+    render(<MemoryRouter><AdminOverview onOpenStore={vi.fn()} /></MemoryRouter>);
+    expect(await screen.findByRole('button', { name: 'Busy Brew' })).toBeTruthy();
+    // The zero-order shop is still a row in the table, not hidden behind a sentence.
+    expect(screen.getByRole('button', { name: 'Quiet Cafe' })).toBeTruthy();
+    expect(screen.queryByText('No store took an order in these dates.')).toBeNull();
   });
 });

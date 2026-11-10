@@ -86,12 +86,17 @@ class AdminDashboardServiceTest {
         Merchant a = store(owner(true, LocalDateTime.of(2026, 1, 1, 0, 0)), LocalDateTime.of(2026, 1, 1, 0, 0));
         order(a, OrderStatus.DELIVERED, in, "30.00");
         order(a, OrderStatus.PENDING, in.plusHours(1), "10.00");
+        // A shop with no orders in the window: the table must still list it (zeros included).
+        Merchant quiet = store(owner(true, LocalDateTime.of(2026, 1, 1, 0, 0)), LocalDateTime.of(2026, 1, 1, 0, 0));
 
         var r = service.dashboard(null, LocalDate.of(2026, 7, 1), LocalDate.of(2026, 7, 3));
         assertEquals("custom", r.window().range());
         assertEquals(2, r.happened().orders().current());
         assertTrue(r.happened().stores().stream().anyMatch(s -> s.id().equals(a.getId()) && s.orders() == 2
                 && new BigDecimal("30.00").compareTo(s.sales()) == 0 && s.lastOrderAt() != null));
+        // The zero-order shop appears with zeros and no last order.
+        assertTrue(r.happened().stores().stream().anyMatch(s -> s.id().equals(quiet.getId()) && s.orders() == 0
+                && BigDecimal.ZERO.compareTo(s.sales()) == 0 && s.lastOrderAt() == null));
         assertTrue(r.happened().latestOrders().size() >= 2);
         // Latest first.
         assertTrue(r.happened().latestOrders().get(0).at().compareTo(r.happened().latestOrders().get(1).at()) >= 0);

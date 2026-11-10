@@ -31,6 +31,10 @@ public interface MerchantRepository extends JpaRepository<Merchant, Long> {
     /** True if this owner has at least one admin-suspended store (drives the login gate). */
     boolean existsByOwnerAndSuspendedAtIsNotNull(User owner);
 
+    // Admin dashboard: every shop that still exists (active, suspended or protected),
+    // so the shops table lists them all including those with zero orders.
+    List<Merchant> findByArchivedAtIsNull();
+
     // Admin dashboard metrics.
     long countByArchivedAtIsNullAndSuspendedAtIsNull();   // active
     long countBySuspendedAtIsNotNull();                   // suspended

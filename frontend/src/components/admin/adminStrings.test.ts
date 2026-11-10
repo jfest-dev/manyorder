@@ -13,7 +13,7 @@ function allStrings(obj: unknown, out: string[] = []): string[] {
 describe('admin dashboard strings are in plain words', () => {
   const strings = allStrings(ADMIN_STRINGS);
 
-  it('has no banned jargon anywhere in the labels or help text', () => {
+  it('has no banned jargon anywhere in the labels', () => {
     for (const s of strings) {
       for (const word of BANNED_JARGON) {
         expect(s.toLowerCase().includes(word), `"${s}" contains banned word "${word}"`).toBe(false);
@@ -21,11 +21,19 @@ describe('admin dashboard strings are in plain words', () => {
     }
   });
 
-  it('actually contains the section titles', () => {
+  it('contains the section titles, with the removed ones gone', () => {
     expect(strings).toContain('What happened');
     expect(strings).toContain('Needs your action');
-    expect(strings).toContain('Where people drop off');
-    expect(strings).toContain('Right now (ignores the dates)');
+    expect(strings).toContain('Drop-off');
     expect(strings).toContain('More details');
+    expect(strings).toContain('Recent actions');
+    // The old wordy labels are gone.
+    expect(strings).not.toContain('Where people drop off');
+    expect(strings).not.toContain('Right now (ignores the dates)');
+  });
+
+  it('uses the plain top-tile labels the admin asked for', () => {
+    const tiles = Object.values(ADMIN_STRINGS.rightNow);
+    expect(tiles).toEqual(['Active shops', 'Suspended', 'Protected', 'Signed in this week', 'Signed in this month']);
   });
 });

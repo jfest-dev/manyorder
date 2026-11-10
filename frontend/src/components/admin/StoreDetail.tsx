@@ -244,13 +244,11 @@ export function StoreDetail({ merchantId, onChanged }: { merchantId: number; onC
           actions.map((a) => (
             <div key={a.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 16, padding: '8px 0', borderTop: '1px solid var(--border-subtle)' }}>
               <div style={{ minWidth: 0 }}>
+                {/* Line one: the action. The shop is this page, so its name is not repeated. */}
                 <div className="text-small" style={{ fontWeight: 600 }}>{readableAction(a.action)}</div>
-                <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                  {a.targetType ? `${a.targetType}${a.targetId != null ? ` #${a.targetId}` : ''}` : EMPTY}
-                  {a.detail ? ` · ${a.detail}` : ''}
-                </div>
               </div>
               <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                {/* Line two: who and when. */}
                 <div className="text-xs" style={{ color: 'var(--text-secondary)' }}>{a.actorName || 'Platform admin'}</div>
                 <div className="text-xs" style={{ color: 'var(--text-muted)' }}>{formatDateTime(a.createdAt)}</div>
               </div>

@@ -51,15 +51,6 @@ function navButton(n: { key: Section; label: string }, active: boolean, onClick:
   );
 }
 
-function Tile({ label, value }: { label: string; value: number }) {
-  return (
-    <div style={{ flex: '1 1 140px', minWidth: 140, padding: ADMIN_SIZE.cardPadding, borderRadius: ADMIN_SIZE.radiusCard,
-      background: 'var(--bg-card)', border: '1px solid var(--border-subtle)' }}>
-      <div style={{ ...adminText.metric, color: 'var(--text-primary)' }}>{value}</div>
-      <div style={{ ...adminText.caption, color: 'var(--text-secondary)', marginTop: 4 }}>{label}</div>
-    </div>
-  );
-}
 
 /** Platform Admin console: left nav (Overview / Merchants / Activity), with a store
  *  drill-down opened from Merchants. Reached only when the user's role is PLATFORM_ADMIN. */
@@ -277,18 +268,8 @@ export function AdminApp() {
             </div>
           )}
 
-          {!loading && !error && !selected && section === 'overview' && metrics && (
-            <>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-                {/* Active and Suspended counts moved to the dashboard's "Right now" tiles. */}
-                <Tile label="Merchants" value={metrics.totalMerchants} />
-                <Tile label="Deleted by owner" value={metrics.archivedMerchants} />
-                <Tile label="Orders" value={metrics.totalOrders} />
-                <Tile label="Customers" value={metrics.totalCustomers} />
-                <Tile label="New (30d)" value={metrics.newMerchantsLast30Days} />
-              </div>
-              <AdminOverview onOpenStore={openStore} />
-            </>
+          {!loading && !error && !selected && section === 'overview' && (
+            <AdminOverview onOpenStore={openStore} metrics={metrics} />
           )}
 
           {!loading && !error && !selected && section === 'merchants' && (

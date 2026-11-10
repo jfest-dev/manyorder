@@ -50,7 +50,6 @@ public class AdminDashboardService {
     static final int NO_ORDERS_WITHIN_DAYS = 7;
     static final int ORDER_WAITING_HOURS = 24;
 
-    private static final int STORES_LIMIT = 10;
     private static final int LATEST_ORDERS_LIMIT = 10;
     private static final int LIST_LIMIT = 50;
 
@@ -123,7 +122,7 @@ public class AdminDashboardService {
         Long signInsPrev = w.hasPrevious() ? authEventRepository.countDistinctUsers(AuthEventType.LOGIN, w.prevFromUtc(), w.prevToUtc()) : null;
 
         return new Happened(orders, sales, new Trend(signUpsCur, signUpsPrev), new Trend(signInsCur, signInsPrev),
-                topStores(rows), latestOrders(rows));
+                allStores(rows), latestOrders(rows));
     }
 
     private List<CurrencySales> salesByCurrency(List<OrderFactRow> rows, List<OrderFactRow> prevRows, boolean compare) {
@@ -146,23 +145,24 @@ public class AdminDashboardService {
         return m;
     }
 
-    private List<StoreRow> topStores(List<OrderFactRow> rows) {
+    /** Every shop that still exists, with its orders, sales and last order in the window
+     *  (zeros when it had none), sorted by sales then name. The table always lists them all. */
+    private List<StoreRow> allStores(List<OrderFactRow> rows) {
         Map<Long, long[]> count = new java.util.HashMap<>();
         Map<Long, BigDecimal> sales = new java.util.HashMap<>();
         Map<Long, LocalDateTime> last = new java.util.HashMap<>();
-        Map<Long, String[]> meta = new java.util.HashMap<>(); // name, slug, currency
         for (OrderFactRow r : rows) {
             Long id = r.getMerchantId();
             count.computeIfAbsent(id, k -> new long[1])[0]++;
             if (REVENUE_STATUSES.contains(r.getStatus())) sales.merge(id, nz(r.getTotalAmount()), BigDecimal::add);
             last.merge(id, r.getCreatedAt(), (a, b) -> b.isAfter(a) ? b : a);
-            meta.putIfAbsent(id, new String[]{ r.getMerchantName(), r.getMerchantSlug(), r.getCurrency() });
         }
-        return count.keySet().stream()
-                .map(id -> new StoreRow(id, meta.get(id)[0], meta.get(id)[1], meta.get(id)[2],
-                        count.get(id)[0], sales.getOrDefault(id, BigDecimal.ZERO), iso(last.get(id))))
-                .sorted(Comparator.comparing(StoreRow::sales).reversed())
-                .limit(STORES_LIMIT)
+        return merchantRepository.findByArchivedAtIsNull().stream()
+                .map(m -> new StoreRow(m.getId(), m.getName(), m.getSlug(), m.getCurrency(),
+                        count.getOrDefault(m.getId(), new long[1])[0],
+                        sales.getOrDefault(m.getId(), BigDecimal.ZERO), iso(last.get(m.getId()))))
+                .sorted(Comparator.comparing(StoreRow::sales).reversed()
+                        .thenComparing(s -> s.name() == null ? "" : s.name(), String.CASE_INSENSITIVE_ORDER))
                 .toList();
     }
 
