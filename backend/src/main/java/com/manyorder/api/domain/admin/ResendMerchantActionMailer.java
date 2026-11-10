@@ -89,22 +89,21 @@ public class ResendMerchantActionMailer implements MerchantActionMailer {
     }
 
     @Override
-    public boolean sendReminder(Merchant merchant) {
+    public boolean sendReminder(Merchant merchant, String subject, String message) {
         String to = merchant.getOwner() == null ? null : merchant.getOwner().getEmail();
         if (to == null || to.isBlank() || apiKey.isEmpty()) {
             log.info("Skipping reminder to store {} (no owner email or no API key)", merchant.getId());
             return false;
         }
-        String heading = "A quick nudge about your store";
-        String intro = "Your store on ManyOrder is ready when you are. Open it to add your first "
-                + "product and start taking orders.";
+        // The admin reviewed and may have edited the subject and message; render the
+        // message (plain text) on the shared layout.
         List<EmailLayout.Row> rows = new ArrayList<>();
         rows.add(new EmailLayout.Row("Store", merchant.getName()));
         rows.add(new EmailLayout.Row("Date and time", LocalDateTime.now().format(WHEN)));
         Map<String, Object> payload = ResendEmail.payload(
                 FROM, to, supportEmail,
-                "Your store " + merchant.getName() + " is ready to set up",
-                EmailLayout.render(heading, intro, rows, dashboardUrl, supportEmail));
+                subject,
+                EmailLayout.render(subject, message, rows, dashboardUrl, supportEmail));
         try {
             restClient.post()
                     .uri(ResendEmail.RESEND_EMAILS_URL)

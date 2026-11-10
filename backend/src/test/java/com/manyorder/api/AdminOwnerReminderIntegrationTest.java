@@ -22,33 +22,37 @@ class AdminOwnerReminderIntegrationTest extends IntegrationTestBase {
     @MockitoBean
     private MerchantActionMailer mailer;
 
+    private static final String BODY = "{\"subject\":\"A nudge about your shop\",\"message\":\"Hi, open your shop to take orders.\"}";
+
     @Test
     void remind_sendsOneEmail_recordsAudit_andIsRateLimited() throws Exception {
-        when(mailer.sendReminder(any())).thenReturn(true);
+        when(mailer.sendReminder(any(), any(), any())).thenReturn(true);
         String admin = loginAndGetToken("admin@manyorder.app", SEED_DEMO_PASSWORD);
         String owner = registerAndGetToken("remind-a@test.com", "MERCHANT", null);
         long storeId = createStore(owner, "Remind Cafe", "remind-a-store");
 
-        // No email is sent until the admin clicks (no reminder action occurred yet).
-        verify(mailer, never()).sendReminder(any());
+        // No email is sent until the admin presses Send (no reminder action occurred yet).
+        verify(mailer, never()).sendReminder(any(), any(), any());
 
-        // First click: one email, recorded in the audit log as REMIND_OWNER.
+        // First send: one email, recorded in the audit log as REMIND_OWNER.
         mockMvc.perform(post("/admin/merchants/" + storeId + "/remind-owner")
-                        .header("Authorization", "Bearer " + admin))
+                        .header("Authorization", "Bearer " + admin)
+                        .contentType("application/json").content(BODY))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.emailSent").value(true));
-        verify(mailer, times(1)).sendReminder(any());
+        verify(mailer, times(1)).sendReminder(any(), any(), any());
 
         mockMvc.perform(get("/admin/audit-log?storeId=" + storeId)
                         .header("Authorization", "Bearer " + admin))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.action == 'REMIND_OWNER')]").exists());
 
-        // Second click within the cooldown: rejected, and no second email.
+        // Second send within the cooldown: rejected, and no second email.
         mockMvc.perform(post("/admin/merchants/" + storeId + "/remind-owner")
-                        .header("Authorization", "Bearer " + admin))
+                        .header("Authorization", "Bearer " + admin)
+                        .contentType("application/json").content(BODY))
                 .andExpect(status().isTooManyRequests());
-        verify(mailer, times(1)).sendReminder(any());
+        verify(mailer, times(1)).sendReminder(any(), any(), any());
     }
 
     @Test
@@ -57,8 +61,9 @@ class AdminOwnerReminderIntegrationTest extends IntegrationTestBase {
         long storeId = createStore(owner, "Remind Two", "remind-b-store");
         // A store owner (non-admin) cannot send reminders.
         mockMvc.perform(post("/admin/merchants/" + storeId + "/remind-owner")
-                        .header("Authorization", "Bearer " + owner))
+                        .header("Authorization", "Bearer " + owner)
+                        .contentType("application/json").content(BODY))
                 .andExpect(status().isForbidden());
-        verify(mailer, never()).sendReminder(any());
+        verify(mailer, never()).sendReminder(any(), any(), any());
     }
 }

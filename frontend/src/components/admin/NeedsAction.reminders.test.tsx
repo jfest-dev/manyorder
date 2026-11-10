@@ -5,7 +5,7 @@ import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/re
 const remindOwner = vi.fn();
 vi.mock('../../lib/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../lib/api')>();
-  return { ...actual, adminApi: { ...actual.adminApi, remindOwner: (id: number) => remindOwner(id) } };
+  return { ...actual, adminApi: { ...actual.adminApi, remindOwner: (id: number, body: unknown) => remindOwner(id, body) } };
 });
 
 import { NeedsAction } from './AdminDashboard';
@@ -46,13 +46,25 @@ describe('NeedsAction reminder buttons', () => {
     expect(remindOwner).not.toHaveBeenCalled(); // no server call
   });
 
-  it('Email reminder calls the server and then shows a confirmation', async () => {
+  it('Email reminder opens a preview; Send then calls the server with the edited text', async () => {
     remindOwner.mockResolvedValue({ emailSent: true, remindedAt: new Date().toISOString() });
     render(<NeedsAction items={[withOwner]} onOpenStore={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Email reminder' }));
-    expect(remindOwner).toHaveBeenCalledWith(5);
+    // The preview dialog opens with a prefilled, editable subject and message; nothing sent yet.
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(remindOwner).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(remindOwner).toHaveBeenCalledWith(5, expect.objectContaining({ subject: expect.any(String), message: expect.any(String) }));
     await waitFor(() => expect(screen.getByText(/Reminder emailed\./)).toBeTruthy());
     await waitFor(() => expect(screen.getByText(/Reminded today/)).toBeTruthy());
+  });
+
+  it('Cancel in the preview sends nothing', () => {
+    render(<NeedsAction items={[withOwner]} onOpenStore={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Email reminder' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(remindOwner).not.toHaveBeenCalled();
   });
 
   it('shows the rate-limit message when the server refuses', async () => {
@@ -60,7 +72,19 @@ describe('NeedsAction reminder buttons', () => {
     remindOwner.mockRejectedValue(new ApiError(429, 'This owner was already reminded in the last 3 days.'));
     render(<NeedsAction items={[withOwner]} onOpenStore={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Email reminder' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     await waitFor(() => expect(screen.getByText(/already reminded in the last 3 days/)).toBeTruthy());
+  });
+
+  it('a no-orders-in-7-days row is information only (no reminder buttons)', () => {
+    const noOrders: AdminDashboardActionItem = {
+      kind: 'store_no_recent_orders', name: 'Quiet Cafe', storeId: 8, userId: null,
+      ownerEmail: 'owner@quiet.test', ownerPhone: '+65 9000 0000', lastRemindedAt: null,
+    };
+    render(<NeedsAction items={[noOrders]} onOpenStore={vi.fn()} />);
+    expect(screen.getByText('Quiet Cafe: no orders in 7 days')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Email reminder' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'WhatsApp reminder' })).toBeNull();
   });
 
   it('shows "Reminded N days ago" from the audit timestamp', () => {

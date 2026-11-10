@@ -1539,8 +1539,8 @@ export const adminApi = {
 
   /** Send the store owner a one-off reminder email (rate-limited server-side to once
    *  per 3 days per store). Returns whether an email was dispatched and when. */
-  remindOwner: (merchantId: number) =>
-    request<{ emailSent: boolean; remindedAt: string }>(`/admin/merchants/${merchantId}/remind-owner`, { method: 'POST' }),
+  remindOwner: (merchantId: number, body: { subject: string; message: string }) =>
+    request<{ emailSent: boolean; remindedAt: string }>(`/admin/merchants/${merchantId}/remind-owner`, { method: 'POST', body: JSON.stringify(body) }),
 
   /** Customer management scoped to one merchant — same shape as customersApi (minus storeId),
    *  so an admin can drive the shared Customers screen against /admin endpoints. */

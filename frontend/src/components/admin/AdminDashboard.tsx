@@ -349,21 +349,39 @@ function rowAction(row: ShopRow): string {
   return S.needsAction.action[key] ?? '';
 }
 
+/** A reminder makes sense only for a shop with no products or an order waiting for
+ *  confirmation. A shop with no orders in 7 days is information only (no button). */
+function remindable(row: ShopRow): boolean {
+  return row.storeId != null && (row.kinds.includes('store_no_products') || row.kinds.includes('order_waiting'));
+}
+
 export function NeedsAction({ items, onOpenStore }: { items: AdminDashboardActionItem[]; onOpenStore: (id: number) => void }) {
   const [remind, setRemind] = useState<Record<number, { at?: string; busy?: boolean; msg?: string }>>({});
   const [showAll, setShowAll] = useState(false);
+  const [dialog, setDialog] = useState<{ storeId: number; subject: string; message: string } | null>(null);
   const rows = groupNeedsAction(items);
   const shown = showAll ? rows : rows.slice(0, NEEDS_ACTION_TOP);
 
-  const sendEmailReminder = async (storeId: number) => {
+  // Nothing is sent until the admin presses Send in the preview.
+  const send = async () => {
+    if (!dialog) return;
+    const storeId = dialog.storeId;
+    const subject = dialog.subject.trim();
+    const message = dialog.message.trim();
     setRemind((p) => ({ ...p, [storeId]: { ...p[storeId], busy: true, msg: undefined } }));
+    setDialog(null);
     try {
-      const res = await adminApi.remindOwner(storeId);
+      const res = await adminApi.remindOwner(storeId, { subject, message });
       setRemind((p) => ({ ...p, [storeId]: { at: res.remindedAt, busy: false, msg: res.emailSent ? 'Reminder emailed.' : 'Recorded (email not configured here).' } }));
     } catch (e) {
       setRemind((p) => ({ ...p, [storeId]: { ...p[storeId], busy: false, msg: e instanceof ApiError ? e.message : 'Could not send the reminder.' } }));
     }
   };
+  const openEmailPreview = (storeId: number, name: string) => setDialog({
+    storeId,
+    subject: S.needsAction.reminderSubject.replace('{name}', name),
+    message: S.needsAction.reminderBody.replace('{name}', name),
+  });
   const openWhatsappReminder = (name: string, phone: string) => {
     const url = waLink(phone, `Hi! A quick reminder from ManyOrder about your shop ${name}: open it to keep things moving and take orders.`);
     if (url) window.open(url, '_blank', 'noopener');
@@ -376,18 +394,19 @@ export function NeedsAction({ items, onOpenStore }: { items: AdminDashboardActio
           {shown.map((row, i) => {
             const local = row.storeId != null ? remind[row.storeId] : undefined;
             const remindedAt = local?.at ?? row.lastRemindedAt;
+            const canRemind = remindable(row);
             return (
               <div key={`${row.storeId ?? 'u' + row.userId}`} style={{ borderTop: i === 0 ? 'none' : '1px solid var(--border-subtle)', paddingTop: i === 0 ? 0 : 8 }}>
                 <div style={{ fontSize: ADMIN_FONT.body }}>{shopSentence(row)}</div>
                 <div className="text-xs" style={{ color: 'var(--text-secondary)', display: 'flex', gap: 10, alignItems: 'baseline', flexWrap: 'wrap' }}>
                   <span>{rowAction(row)}</span>
                   {row.storeId != null && <button type="button" onClick={() => onOpenStore(row.storeId!)} style={{ ...linkBtn, fontSize: ADMIN_FONT.caption }}>Open shop</button>}
-                  {row.storeId != null && row.ownerEmail && (
-                    <button type="button" disabled={local?.busy} onClick={() => sendEmailReminder(row.storeId!)} style={{ ...linkBtn, fontSize: ADMIN_FONT.caption }}>
+                  {canRemind && row.ownerEmail && (
+                    <button type="button" disabled={local?.busy} onClick={() => openEmailPreview(row.storeId!, row.name)} style={{ ...linkBtn, fontSize: ADMIN_FONT.caption }}>
                       {local?.busy ? 'Sending…' : 'Email reminder'}
                     </button>
                   )}
-                  {row.ownerPhone && (
+                  {canRemind && row.ownerPhone && (
                     <button type="button" onClick={() => openWhatsappReminder(row.name, row.ownerPhone!)} style={{ ...linkBtn, fontSize: ADMIN_FONT.caption }}>WhatsApp reminder</button>
                   )}
                   {remindedAt && <span style={{ color: 'var(--text-muted)' }}>{remindedAgo(remindedAt)}</span>}
@@ -403,7 +422,44 @@ export function NeedsAction({ items, onOpenStore }: { items: AdminDashboardActio
           )}
         </div>
       )}
+      {dialog && (
+        <ReminderDialog dialog={dialog} onChange={setDialog} onSend={send} onCancel={() => setDialog(null)} />
+      )}
     </Panel>
+  );
+}
+
+/** The email reminder preview: subject and message prefilled and editable; nothing is
+ *  sent until Send. Cancel closes it and sends nothing. */
+function ReminderDialog({ dialog, onChange, onSend, onCancel }: {
+  dialog: { storeId: number; subject: string; message: string };
+  onChange: (d: { storeId: number; subject: string; message: string }) => void;
+  onSend: () => void; onCancel: () => void;
+}) {
+  return (
+    <div role="dialog" aria-modal="true" aria-label={S.needsAction.reminderTitle} onClick={onCancel}
+      style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', zIndex: 1200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <div onClick={(e) => e.stopPropagation()}
+        style={{ width: '100%', maxWidth: 480, background: 'var(--bg-card)', borderRadius: 'var(--radius-medium)', padding: 20, display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <h3 style={{ fontSize: ADMIN_FONT.heading, fontWeight: 700, margin: 0 }}>{S.needsAction.reminderTitle}</h3>
+        <label className="text-xs" style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>
+          {S.needsAction.reminderSubjectLabel}
+          <input value={dialog.subject} maxLength={150} onChange={(e) => onChange({ ...dialog, subject: e.target.value })}
+            style={{ display: 'block', width: '100%', marginTop: 4, padding: '8px 10px', borderRadius: 'var(--radius-field)', border: '1px solid var(--border-strong)', fontSize: ADMIN_FONT.body }} />
+        </label>
+        <label className="text-xs" style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>
+          {S.needsAction.reminderMessageLabel}
+          <textarea value={dialog.message} maxLength={2000} rows={7} onChange={(e) => onChange({ ...dialog, message: e.target.value })}
+            style={{ display: 'block', width: '100%', marginTop: 4, padding: '8px 10px', borderRadius: 'var(--radius-field)', border: '1px solid var(--border-strong)', fontSize: ADMIN_FONT.body, resize: 'vertical', fontFamily: 'inherit' }} />
+        </label>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+          <button type="button" onClick={onCancel}
+            style={{ padding: '8px 16px', borderRadius: 'var(--radius-field)', border: '1px solid var(--border-subtle)', background: 'var(--bg-card)', cursor: 'pointer', fontWeight: 600 }}>{S.needsAction.reminderCancel}</button>
+          <button type="button" onClick={onSend} disabled={!dialog.subject.trim() || !dialog.message.trim()}
+            style={{ padding: '8px 16px', borderRadius: 'var(--radius-field)', border: 'none', background: 'var(--primary-solid)', color: 'white', cursor: 'pointer', fontWeight: 700, opacity: (!dialog.subject.trim() || !dialog.message.trim()) ? 0.6 : 1 }}>{S.needsAction.reminderSend}</button>
+        </div>
+      </div>
+    </div>
   );
 }
 

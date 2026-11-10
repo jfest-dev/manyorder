@@ -40,6 +40,14 @@ export const ADMIN_STRINGS = {
     none: 'Nothing needs your action.',
     showAll: 'Show all',
     showLess: 'Show fewer',
+    // The reminder email preview, prefilled and editable before it is sent.
+    reminderTitle: 'Email reminder',
+    reminderSubject: 'A quick nudge about your shop {name}',
+    reminderBody: 'Hi,\n\nThis is a friendly reminder about your shop {name} on ManyOrder. Open it to keep things moving and take orders.\n\nThanks,\nThe ManyOrder team',
+    reminderSubjectLabel: 'Subject',
+    reminderMessageLabel: 'Message',
+    reminderSend: 'Send',
+    reminderCancel: 'Cancel',
     // One row per shop: its problems are joined into a short sentence after the name.
     // {n} is the count for problems that can repeat (orders waiting).
     phrases: {

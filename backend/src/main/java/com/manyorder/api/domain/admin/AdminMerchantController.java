@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -61,7 +62,9 @@ public class AdminMerchantController {
      */
     @PostMapping("/{merchantId}/remind-owner")
     @Transactional
-    public RemindResponse remindOwner(@PathVariable Long merchantId, Authentication authentication) {
+    public RemindResponse remindOwner(@PathVariable Long merchantId,
+                                      @Valid @RequestBody RemindRequest request,
+                                      Authentication authentication) {
         User admin = currentUserService.require(authentication);
         Merchant merchant = requireMerchant(merchantId);
         if (merchant.getOwner() == null || merchant.getOwner().getEmail() == null
@@ -72,11 +75,16 @@ public class AdminMerchantController {
                 .filter(last -> last.getCreatedAt().isAfter(LocalDateTime.now().minusDays(REMIND_COOLDOWN_DAYS)))
                 .ifPresent(last -> { throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
                         "This owner was already reminded in the last " + REMIND_COOLDOWN_DAYS + " days."); });
-        boolean sent = merchantActionMailer.sendReminder(merchant);
+        boolean sent = merchantActionMailer.sendReminder(merchant, request.subject().trim(), request.message().trim());
         var entry = adminAuditService.record(admin, "REMIND_OWNER", "MERCHANT", merchant.getId(), merchant.getId(),
                 null, sent, merchant.getName(), merchant.getName());
         return new RemindResponse(sent, entry.getCreatedAt().toString());
     }
+
+    /** The subject and plain-text message the admin reviewed in the preview before sending. */
+    public record RemindRequest(
+            @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 150) String subject,
+            @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 2000) String message) {}
 
     public record RemindResponse(boolean emailSent, String remindedAt) {}
 
