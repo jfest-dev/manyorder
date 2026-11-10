@@ -108,7 +108,7 @@ function CustomerTagEditor({ tags, onChange }: { tags: CustomerTag[]; onChange: 
                   <div style={{ position: 'absolute', top: 'calc(100% + 4px)', left: 0, zIndex: 10, display: 'flex', gap: '6px', padding: '8px', background: 'var(--bg-card)', border: '1px solid var(--border-strong)', borderRadius: '10px', boxShadow: 'var(--shadow-overlay)' }}>
                     {TAG_COLOR_KEYS.map((key) => (
                       <button key={key} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => setTagColor(t.name, key)} aria-label={key}
-                        style={{ width: 18, height: 18, borderRadius: '50%', background: tagColor(key).text, cursor: 'pointer', padding: 0, border: t.color === key ? '2px solid var(--text-primary)' : '1px solid rgba(0,0,0,0.15)' }} />
+                        style={{ width: 18, height: 18, borderRadius: '50%', background: tagColor(key).dot, cursor: 'pointer', padding: 0, border: t.color === key ? '2px solid var(--text-primary)' : '1px solid rgba(0,0,0,0.15)' }} />
                     ))}
                   </div>
                 )}
@@ -120,7 +120,7 @@ function CustomerTagEditor({ tags, onChange }: { tags: CustomerTag[]; onChange: 
       <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px' }}>
         {TAG_COLOR_KEYS.map((key) => (
           <button key={key} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => setArmedColor(key)} aria-label={`Use ${key} for the next tag`} aria-pressed={armedColor === key}
-            style={{ width: 20, height: 20, borderRadius: '50%', background: tagColor(key).text, cursor: 'pointer', padding: 0, border: armedColor === key ? '2px solid var(--text-primary)' : '1px solid rgba(0,0,0,0.15)' }} />
+            style={{ width: 20, height: 20, borderRadius: '50%', background: tagColor(key).dot, cursor: 'pointer', padding: 0, border: armedColor === key ? '2px solid var(--text-primary)' : '1px solid rgba(0,0,0,0.15)' }} />
         ))}
       </div>
       <div style={{ display: 'flex', gap: '8px' }}>
@@ -419,7 +419,7 @@ export function Customers({ storeId, currency, adminMerchantId, readOnly = false
               {TAG_COLOR_KEYS.map((key) => (
                 <button key={key} type="button" onClick={() => setFilterColor((cur) => (cur === key ? 'all' : key))}
                   aria-label={`Filter by ${key} tags`} aria-pressed={filterColor === key}
-                  style={{ width: 24, height: 24, borderRadius: '50%', background: tagColor(key).text, cursor: 'pointer', padding: 0,
+                  style={{ width: 24, height: 24, borderRadius: '50%', background: tagColor(key).dot, cursor: 'pointer', padding: 0,
                     border: filterColor === key ? '2px solid var(--text-primary)' : '1px solid rgba(0,0,0,0.15)' }} />
               ))}
             </div>

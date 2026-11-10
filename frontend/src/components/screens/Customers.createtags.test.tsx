@@ -63,4 +63,21 @@ describe('Add Customer with tags', () => {
     const payload = createMock.mock.calls[0][1] as { tags: unknown[] };
     expect(payload.tags).toEqual([]);
   });
+
+  it('the colour-picker swatch is the exact theme colour (the dot), not the darker text shade', async () => {
+    const { tagColor } = await import('../TagChip');
+    const hexToRgb = (h: string) => {
+      const n = parseInt(h.replace('#', ''), 16);
+      return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`;
+    };
+    const user = userEvent.setup();
+    render(<Customers storeId={1} currency="SGD" />);
+    await user.click(screen.getAllByRole('button', { name: /Add Customer/i })[0]);
+    const dialog = await screen.findByRole('dialog');
+
+    const swatch = within(dialog).getByRole('button', { name: 'Use blue for the next tag' });
+    const bg = getComputedStyle(swatch).backgroundColor;
+    expect(bg).toBe(hexToRgb(tagColor('blue').dot));   // exact theme colour (same as the dot)
+    expect(bg).not.toBe(hexToRgb(tagColor('blue').text)); // not the darker text shade
+  });
 });
