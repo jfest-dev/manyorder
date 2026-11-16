@@ -1,0 +1,51 @@
+// @vitest-environment jsdom
+import { MemoryRouter } from 'react-router-dom';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
+import { mockMatchMedia } from '../../test-utils/matchMedia';
+
+const dashboard = vi.fn();
+const listMerchants = vi.fn();
+vi.mock('../../lib/api', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../lib/api')>();
+  return { ...actual, adminApi: { ...actual.adminApi, dashboard: () => dashboard(), listMerchants: () => listMerchants() } };
+});
+
+import { AdminDashboard } from './AdminDashboard';
+import type { AdminMetrics, AdminMerchantSummary } from '../../lib/api';
+
+const DASHBOARD = {
+  window: { range: 'today', fromDate: '', toDate: '', fromUtc: '', toUtc: '', previousFromUtc: null, previousToUtc: null },
+  happened: { orders: { current: 0, previous: null }, sales: [], signUps: { current: 0, previous: null }, signIns: { current: 0, previous: null }, stores: [], latestOrders: [] },
+  needsAction: [], dropOff: [],
+  rightNow: { activeStores: 2, suspendedStores: 0, protectedStores: 0, ownersActive7Days: 0, ownersActive30Days: 0,
+    activeStoreList: [], suspendedStoreList: [], protectedStoreList: [], ownersActive7List: [], ownersActive30List: [] },
+  timingsMs: {},
+};
+const METRICS: AdminMetrics = { totalMerchants: 2, activeMerchants: 2, suspendedMerchants: 0, archivedMerchants: 0, totalOrders: 0, totalCustomers: 7, newMerchantsLast30Days: 0 } as AdminMetrics;
+const shop = (o: Partial<AdminMerchantSummary>): AdminMerchantSummary => ({
+  id: 1, name: 'Shop', slug: 's', ownerName: 'Owner', ownerEmail: 'o@x.com', status: 'ACTIVE', currency: 'SGD',
+  createdAt: '', productCount: 0, orderCount: 0, customerCount: 0, ordersLast30Days: 0, lastOrderAt: null, archivedAt: null, protectedFromDeletion: false, ...o });
+const MERCHANTS = [shop({ id: 1, name: 'Alpha', customerCount: 3 }), shop({ id: 2, name: 'Beta', customerCount: 4 })];
+
+beforeEach(() => { cleanup(); mockMatchMedia(false); dashboard.mockReset().mockResolvedValue(DASHBOARD); listMerchants.mockReset().mockResolvedValue(MERCHANTS); });
+
+describe('AdminDashboard tile drill-downs', () => {
+  it('the Customers tile lists shops with a customer count and no personal data', async () => {
+    render(<MemoryRouter><AdminDashboard onOpenStore={vi.fn()} metrics={METRICS} /></MemoryRouter>);
+    await screen.findByRole('button', { name: /Customers: 7/ });
+    fireEvent.click(screen.getByRole('button', { name: /Customers: 7/ }));
+    await waitFor(() => expect(screen.getByText('3 customers')).toBeTruthy());
+    expect(screen.getByText('4 customers')).toBeTruthy();
+    // Shops are named; no customer name, email or phone is shown.
+    expect(screen.getAllByText('Alpha').length).toBeGreaterThan(0);
+    expect(screen.queryByText(/@/)).toBeNull();
+  });
+
+  it('the Shops tile opens the searchable shops list', async () => {
+    render(<MemoryRouter><AdminDashboard onOpenStore={vi.fn()} metrics={METRICS} /></MemoryRouter>);
+    await screen.findByRole('button', { name: /Shops: 2/ });
+    fireEvent.click(screen.getByRole('button', { name: /Shops: 2/ }));
+    await waitFor(() => expect(screen.getByLabelText('Search shops')).toBeTruthy());
+  });
+});

@@ -78,6 +78,17 @@ public interface UserRepository extends JpaRepository<User, Long> {
     java.util.List<com.manyorder.api.domain.admin.NamedRef> findMerchantsWithNoStoreBefore(
             @Param("role") UserRole role, @Param("cutoff") LocalDateTime cutoff, org.springframework.data.domain.Pageable pageable);
 
+    /** Same rows as {@link #findMerchantsWithNoStoreBefore}, but the full user so the admin
+     *  can show the person's email, whether it is verified, and any phone on file. */
+    @Query("""
+            SELECT u FROM User u
+            WHERE u.role = :role AND u.createdAt < :cutoff
+              AND NOT EXISTS (SELECT 1 FROM Merchant m WHERE m.owner = u)
+            ORDER BY u.createdAt
+            """)
+    java.util.List<User> findUsersWithNoStoreBefore(
+            @Param("role") UserRole role, @Param("cutoff") LocalDateTime cutoff, org.springframework.data.domain.Pageable pageable);
+
     /** Cohort members (signed up in range) who have not verified their email yet. */
     @Query("""
             SELECT u.id AS id, u.fullName AS name FROM User u

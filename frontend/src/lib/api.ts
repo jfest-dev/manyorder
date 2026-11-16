@@ -1299,6 +1299,10 @@ export interface AdminMerchantSummary {
   productCount: number;
   orderCount: number;
   customerCount: number;
+  ordersLast30Days: number;
+  lastOrderAt: string | null;
+  archivedAt: string | null;
+  protectedFromDeletion: boolean;
 }
 
 export interface AdminMerchantPage {
@@ -1464,7 +1468,7 @@ export interface AdminDashboardTrend { current: number; previous: number | null;
 export interface AdminDashboardCurrencySales { currency: string; value: number; previousValue: number | null; }
 export interface AdminDashboardStoreRow { id: number; name: string; slug: string; currency: string; orders: number; sales: number; lastOrderAt: string | null; }
 export interface AdminDashboardOrderRow { id: number; storeId: number; storeName: string; at: string; amount: number; currency: string; status: string; }
-export interface AdminDashboardActionItem { kind: string; name: string; storeId: number | null; userId: number | null; ownerEmail: string | null; ownerPhone: string | null; lastRemindedAt: string | null; }
+export interface AdminDashboardActionItem { kind: string; name: string; storeId: number | null; userId: number | null; ownerEmail: string | null; ownerPhone: string | null; ownerEmailVerified: boolean | null; lastRemindedAt: string | null; }
 export interface AdminDashboardEntity { kind: string; id: number; name: string; }
 export interface AdminDashboardDropStep { step: string; count: number; stuck: AdminDashboardEntity[]; }
 export interface AdminDashboard {
@@ -1541,6 +1545,9 @@ export const adminApi = {
    *  per 3 days per store). Returns whether an email was dispatched and when. */
   remindOwner: (merchantId: number, body: { subject: string; message: string }) =>
     request<{ emailSent: boolean; remindedAt: string }>(`/admin/merchants/${merchantId}/remind-owner`, { method: 'POST', body: JSON.stringify(body) }),
+  /** Remind a person who signed up but has no shop yet (verified email only). */
+  remindSignup: (userId: number, body: { subject: string; message: string }) =>
+    request<{ emailSent: boolean; remindedAt: string }>(`/admin/users/${userId}/remind-signup`, { method: 'POST', body: JSON.stringify(body) }),
 
   /** Customer management scoped to one merchant — same shape as customersApi (minus storeId),
    *  so an admin can drive the shared Customers screen against /admin endpoints. */

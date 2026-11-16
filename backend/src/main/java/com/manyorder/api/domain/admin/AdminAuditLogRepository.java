@@ -21,6 +21,11 @@ public interface AdminAuditLogRepository extends JpaRepository<AdminAuditLog, Lo
     /** The latest entry of one action for one store (rate limit + "Reminded ago"). */
     java.util.Optional<AdminAuditLog> findTop1ByMerchantIdAndActionOrderByCreatedAtDesc(Long merchantId, String action);
 
+    /** The latest entry of one action against one target (rate limit for a person with no
+     *  store, keyed on the user id rather than a store). */
+    java.util.Optional<AdminAuditLog> findTop1ByTargetTypeAndTargetIdAndActionOrderByCreatedAtDesc(
+            String targetType, Long targetId, String action);
+
     /** Latest createdAt of one action per store, over a set of stores (for the dashboard
      *  rows). Returns [merchantId, maxCreatedAt]. */
     @org.springframework.data.jpa.repository.Query("SELECT a.merchantId, MAX(a.createdAt) FROM AdminAuditLog a "

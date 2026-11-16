@@ -91,17 +91,22 @@ public class ResendMerchantActionMailer implements MerchantActionMailer {
     @Override
     public boolean sendReminder(Merchant merchant, String subject, String message) {
         String to = merchant.getOwner() == null ? null : merchant.getOwner().getEmail();
-        if (to == null || to.isBlank() || apiKey.isEmpty()) {
-            log.info("Skipping reminder to store {} (no owner email or no API key)", merchant.getId());
+        return sendReminderTo(to, merchant.getName(), subject, message);
+    }
+
+    @Override
+    public boolean sendReminderTo(String toEmail, String displayName, String subject, String message) {
+        if (toEmail == null || toEmail.isBlank() || apiKey.isEmpty()) {
+            log.info("Skipping reminder to {} (no email or no API key)", displayName);
             return false;
         }
         // The admin reviewed and may have edited the subject and message; render the
         // message (plain text) on the shared layout.
         List<EmailLayout.Row> rows = new ArrayList<>();
-        rows.add(new EmailLayout.Row("Store", merchant.getName()));
+        if (displayName != null && !displayName.isBlank()) rows.add(new EmailLayout.Row("To", displayName));
         rows.add(new EmailLayout.Row("Date and time", LocalDateTime.now().format(WHEN)));
         Map<String, Object> payload = ResendEmail.payload(
-                FROM, to, supportEmail,
+                FROM, toEmail, supportEmail,
                 subject,
                 EmailLayout.render(subject, message, rows, dashboardUrl, supportEmail));
         try {
@@ -114,7 +119,7 @@ public class ResendMerchantActionMailer implements MerchantActionMailer {
                     .toBodilessEntity();
             return true;
         } catch (Exception e) {
-            log.warn("Failed to send reminder to store {}: {}", merchant.getId(), e.getMessage());
+            log.warn("Failed to send reminder to {}: {}", displayName, e.getMessage());
             return false;
         }
     }

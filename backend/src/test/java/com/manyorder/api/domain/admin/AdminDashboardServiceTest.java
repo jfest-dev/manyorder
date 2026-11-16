@@ -80,6 +80,33 @@ class AdminDashboardServiceTest {
     }
 
     @Test
+    void orderWaitingUsesTheSixHourBoundary() {
+        // The service measures "waiting" against UTC now, so align the order times to UTC.
+        LocalDateTime now = LocalDateTime.now(java.time.ZoneOffset.UTC);
+        // Pending for 5 hours: not waiting yet.
+        Merchant fresh = store(owner(true, now.minusDays(20)), now.minusDays(20));
+        order(fresh, OrderStatus.PENDING, now.minusHours(5));
+        // Pending for 7 hours: waiting (past the 6 hour limit).
+        Merchant stale = store(owner(true, now.minusDays(20)), now.minusDays(20));
+        order(stale, OrderStatus.PENDING, now.minusHours(7));
+
+        List<ActionItem> actions = service.dashboard("today", null, null).needsAction();
+        assertTrue(actions.stream().anyMatch(a -> a.kind().equals("order_waiting") && stale.getId().equals(a.storeId())));
+        assertTrue(actions.stream().noneMatch(a -> a.kind().equals("order_waiting") && fresh.getId().equals(a.storeId())));
+    }
+
+    @Test
+    void signedUpNoStoreRowCarriesEmailAndVerifiedFlag() {
+        LocalDateTime now = LocalDateTime.now();
+        User person = owner(true, now.minusDays(3)); // verified, never opened a shop
+        ActionItem row = service.dashboard("today", null, null).needsAction().stream()
+                .filter(a -> a.kind().equals("signed_up_no_store") && person.getId().equals(a.userId()))
+                .findFirst().orElseThrow();
+        assertEquals(person.getEmail(), row.ownerEmail());
+        assertEquals(Boolean.TRUE, row.ownerEmailVerified());
+    }
+
+    @Test
     void whatHappenedListsStoresAndLatestOrdersForTheRange() {
         // A historical custom window isolates these rows in the shared test DB.
         LocalDateTime in = LocalDateTime.of(2026, 7, 2, 5, 0); // SGT 2026-07-02 13:00

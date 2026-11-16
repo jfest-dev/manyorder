@@ -5,13 +5,15 @@ import { AdminDashboard } from './AdminDashboard';
 interface Props {
   /** Open a store's drill-down from any link in the Overview. */
   onOpenStore: (id: number) => void;
-  /** Global totals, shown inside the dashboard's More details. */
+  /** Open the Activity section (from the recent-actions "View all" link). */
+  onOpenActivity?: () => void;
+  /** Global totals, shown as the second row of tiles. */
   metrics?: AdminMetrics | null;
 }
 
 /** Admin Overview: the plain-words dashboard. The recent admin actions it loads are
- *  passed into the dashboard's collapsed More details. */
-export function AdminOverview({ onOpenStore, metrics }: Props) {
+ *  passed into the dashboard's recent-actions list. */
+export function AdminOverview({ onOpenStore, onOpenActivity, metrics }: Props) {
   const [data, setData] = useState<AdminOverviewData | null>(null);
 
   useEffect(() => {
@@ -24,7 +26,7 @@ export function AdminOverview({ onOpenStore, metrics }: Props) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20, marginTop: 20 }}>
-      <AdminDashboard onOpenStore={onOpenStore} metrics={metrics} recentActions={data?.recentActions} />
+      <AdminDashboard onOpenStore={onOpenStore} onOpenActivity={onOpenActivity} metrics={metrics} recentActions={data?.recentActions} />
     </div>
   );
 }

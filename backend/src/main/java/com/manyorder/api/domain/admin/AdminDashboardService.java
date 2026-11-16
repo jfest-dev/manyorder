@@ -48,7 +48,8 @@ public class AdminDashboardService {
     static final int NO_STORE_AFTER_DAYS = 2;
     static final int NO_PRODUCTS_AFTER_DAYS = 3;
     static final int NO_ORDERS_WITHIN_DAYS = 7;
-    static final int ORDER_WAITING_HOURS = 24;
+    /** An order counts as "waiting for confirmation" once it has been pending this long. */
+    static final int ORDER_WAITING_HOURS = 6;
 
     private static final int LATEST_ORDERS_LIMIT = 10;
     private static final int LIST_LIMIT = 50;
@@ -181,8 +182,9 @@ public class AdminDashboardService {
         LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
         var limit = PageRequest.of(0, LIST_LIMIT);
         List<ActionItem> out = new ArrayList<>();
-        userRepository.findMerchantsWithNoStoreBefore(UserRole.MERCHANT, now.minusDays(NO_STORE_AFTER_DAYS), limit)
-                .forEach(u -> out.add(new ActionItem("signed_up_no_store", u.getName(), null, u.getId())));
+        userRepository.findUsersWithNoStoreBefore(UserRole.MERCHANT, now.minusDays(NO_STORE_AFTER_DAYS), limit)
+                .forEach(u -> out.add(new ActionItem("signed_up_no_store", u.getFullName(), null, u.getId(),
+                        u.getEmail(), u.getPhone(), u.isVerified(), null)));
         merchantRepository.findActiveStoresWithoutProductsBefore(now.minusDays(NO_PRODUCTS_AFTER_DAYS), limit)
                 .forEach(m -> out.add(new ActionItem("store_no_products", m.getName(), m.getId(), null)));
         merchantRepository.findActiveStoresWithProductsButNoOrderSince(now.minusDays(NO_ORDERS_WITHIN_DAYS), limit)
@@ -214,7 +216,8 @@ public class AdminDashboardService {
             String email = (m != null && m.getOwner() != null) ? m.getOwner().getEmail() : null;
             String phone = (m != null && m.getOwner() != null) ? m.getOwner().getPhone() : null;
             LocalDateTime when = reminded.get(a.storeId());
-            out.add(new ActionItem(a.kind(), a.name(), a.storeId(), a.userId(), email, phone,
+            boolean verified = m != null && m.getOwner() != null && m.getOwner().isVerified();
+            out.add(new ActionItem(a.kind(), a.name(), a.storeId(), a.userId(), email, phone, verified,
                     when == null ? null : when.toString()));
         }
         return out;
@@ -222,9 +225,11 @@ public class AdminDashboardService {
 
     // --- Section 3: where people drop off ---
 
+    /** "Where sign-ups stop" always looks at the last 30 days, independent of the page's
+     *  date range, so it reads the same wherever the admin is. */
     private List<DropStep> buildDropOff(Window w) {
-        LocalDateTime from = w.fromUtc();
-        LocalDateTime to = w.toUtc();
+        LocalDateTime to = LocalDateTime.now(ZoneOffset.UTC);
+        LocalDateTime from = to.minusDays(30);
         var limit = PageRequest.of(0, LIST_LIMIT);
         long signedUp = userRepository.countByRoleAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(UserRole.MERCHANT, from, to);
         long verified = userRepository.countByRoleAndVerifiedTrueAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(UserRole.MERCHANT, from, to);

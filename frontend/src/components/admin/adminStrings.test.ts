@@ -24,12 +24,12 @@ describe('admin dashboard strings are in plain words', () => {
   it('contains the section titles, with the removed ones gone', () => {
     expect(strings).toContain('What happened');
     expect(strings).toContain('Needs your action');
-    expect(strings).toContain('Drop-off');
-    expect(strings).toContain('More details');
+    expect(strings).toContain('Where sign-ups stop');
     expect(strings).toContain('Recent actions');
-    // The old wordy labels are gone.
+    // The old wordy labels and the removed More details expander are gone.
     expect(strings).not.toContain('Where people drop off');
     expect(strings).not.toContain('Right now (ignores the dates)');
+    expect(strings).not.toContain('More details');
   });
 
   it('uses the plain top-tile labels the admin asked for', () => {

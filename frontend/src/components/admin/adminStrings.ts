@@ -40,20 +40,33 @@ export const ADMIN_STRINGS = {
     none: 'Nothing needs your action.',
     showAll: 'Show all',
     showLess: 'Show fewer',
+    copyEmail: 'Copy',
+    copied: 'Copied',
+    unverified: 'Email not verified',
     // The reminder email preview, prefilled and editable before it is sent.
     reminderTitle: 'Email reminder',
     reminderSubject: 'A quick nudge about your shop {name}',
     reminderBody: 'Hi,\n\nThis is a friendly reminder about your shop {name} on ManyOrder. Open it to keep things moving and take orders.\n\nThanks,\nThe ManyOrder team',
+    signupSubject: 'Open your shop on ManyOrder',
+    signupBody: 'Hi {name},\n\nThanks for signing up to ManyOrder. Open your shop to add your first product and start taking orders.\n\nThanks,\nThe ManyOrder team',
     reminderSubjectLabel: 'Subject',
     reminderMessageLabel: 'Message',
     reminderSend: 'Send',
     reminderCancel: 'Cancel',
-    // One row per shop: its problems are joined into a short sentence after the name.
+    // The category chips over the list.
+    categories: {
+      all: 'All',
+      no_shop: 'No shop',
+      no_products: 'No products',
+      no_orders: 'No orders',
+      waiting: 'Waiting',
+    } as Record<string, string>,
+    // One row per shop: each problem becomes a small tag.
     // {n} is the count for problems that can repeat (orders waiting).
     phrases: {
       store_no_products: 'no products',
       store_no_recent_orders: 'no orders in 7 days',
-      order_waiting: '{n} waiting for confirmation',
+      order_waiting: '{n} waiting',
       store_suspended: 'suspended',
     } as Record<string, string>,
     // People who signed up but never opened a shop are shown as their own rows.
@@ -69,7 +82,7 @@ export const ADMIN_STRINGS = {
   },
 
   dropOff: {
-    title: 'Drop-off',
+    title: 'Where sign-ups stop',
     steps: {
       signed_up: 'Signed up',
       verified: 'Confirmed email',
@@ -90,21 +103,32 @@ export const ADMIN_STRINGS = {
   },
 
   totals: {
-    title: 'Totals',
     merchants: 'Shops',
     archived: 'Deleted by owner',
     orders: 'Orders',
     customers: 'Customers',
-    new30: 'New (30d)',
+  },
+
+  shops: {
+    searchPlaceholder: 'Search shops',
+    chips: { all: 'All', active: 'Active', suspended: 'Suspended', protected: 'Protected' } as Record<string, string>,
+    colShop: 'Shop',
+    colOwner: 'Owner',
+    colStatus: 'Status',
+    colOrders30: 'Orders (30d)',
+    colLastOrder: 'Last order',
+    status: { ACTIVE: 'Active', SUSPENDED: 'Suspended', ARCHIVED: 'Deleted' } as Record<string, string>,
+    protectedTag: 'Protected',
+    none: 'No shops match.',
+    count: (n: number) => `${n} ${n === 1 ? 'shop' : 'shops'}`,
+    customerCount: (n: number) => `${n} ${n === 1 ? 'customer' : 'customers'}`,
+    deletedWhen: 'Deleted',
   },
 
   recentActions: {
     title: 'Recent actions',
     none: 'No admin activity yet.',
-  },
-
-  moreDetails: {
-    title: 'More details',
+    viewAll: 'View all',
   },
 
   loadError: 'Could not load the dashboard.',

@@ -15,5 +15,9 @@ public record AdminMerchantSummary(
         LocalDateTime createdAt,
         long productCount,
         long orderCount,
-        long customerCount) {
+        long customerCount,
+        long ordersLast30Days,
+        LocalDateTime lastOrderAt,
+        LocalDateTime archivedAt,
+        boolean protectedFromDeletion) {
 }

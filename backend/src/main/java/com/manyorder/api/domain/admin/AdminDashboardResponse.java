@@ -53,9 +53,9 @@ public record AdminDashboardResponse(
      *  (null for a row with no store); lastRemindedAt is the ISO time of the last
      *  owner reminder for this store, from the audit log (null if never). */
     public record ActionItem(String kind, String name, Long storeId, Long userId,
-                             String ownerEmail, String ownerPhone, String lastRemindedAt) {
+                             String ownerEmail, String ownerPhone, Boolean ownerEmailVerified, String lastRemindedAt) {
         public ActionItem(String kind, String name, Long storeId, Long userId) {
-            this(kind, name, storeId, userId, null, null, null);
+            this(kind, name, storeId, userId, null, null, null, null);
         }
     }
 

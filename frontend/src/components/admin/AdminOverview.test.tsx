@@ -45,22 +45,20 @@ describe('AdminOverview', () => {
 
     expect(await screen.findByText('What happened')).toBeTruthy();
     expect(screen.getByText('Needs your action')).toBeTruthy();
-    expect(screen.getByText('More details')).toBeTruthy();
-    // The old wordy sections are gone.
+    // The funnel is renamed and shown directly; there is no More details expander.
+    expect(screen.getByText('Where sign-ups stop')).toBeTruthy();
+    expect(screen.getByText('Recent actions')).toBeTruthy();
+    expect(screen.queryByText('More details')).toBeNull();
     expect(screen.queryByText('Where people drop off')).toBeNull();
     expect(screen.queryByText('Right now (ignores the dates)')).toBeNull();
     // Empty needs-action shows the plain sentence.
     expect(screen.getByText('Nothing needs your action.')).toBeTruthy();
 
-    // Drop-off and recent actions are collapsed by default, revealed by More details.
-    expect(screen.queryByText('Recent actions')).toBeNull();
-    expect(screen.queryByText('Suspended store')).toBeNull();
-    await user.click(screen.getByRole('button', { name: /More details/ }));
-    expect(await screen.findByText('Recent actions')).toBeTruthy();
-    expect(screen.getByText('Drop-off')).toBeTruthy();
-    expect(screen.getByText('Suspended store')).toBeTruthy();
+    // Recent actions render directly (no expander), with the readable action and admin name.
+    expect(await screen.findByText('Suspended store')).toBeTruthy();
     expect(screen.queryByText('SUSPEND_MERCHANT')).toBeNull();
     expect(screen.getByText(/Dana Admin/)).toBeTruthy();
+    void user;
   });
 
   it('shows every shop in the table, including shops with zero orders (never a bare sentence)', async () => {

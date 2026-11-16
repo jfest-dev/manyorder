@@ -244,7 +244,11 @@ public class AdminMerchantService {
                 statusOf(m), m.getCurrency(), m.getCreatedAt(),
                 productRepository.countByMerchant(m),
                 orderRepository.countByMerchant(m),
-                customerRepository.countByMerchant(m));
+                customerRepository.countByMerchant(m),
+                orderRepository.countByMerchantAndCreatedAtGreaterThanEqual(m, LocalDateTime.now().minusDays(30)),
+                orderRepository.findLastOrderAt(m),
+                m.getArchivedAt(),
+                m.isProtectedFromDeletion());
     }
 
     private String statusOf(Merchant m) {

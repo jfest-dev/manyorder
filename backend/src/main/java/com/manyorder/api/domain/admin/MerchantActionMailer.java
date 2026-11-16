@@ -54,4 +54,9 @@ public interface MerchantActionMailer {
      *  admin reviewed and edited, rendered on the shared layout. Returns true if an email
      *  was actually dispatched. Default no-op so test doubles need not implement it. */
     default boolean sendReminder(Merchant merchant, String subject, String message) { return false; }
+
+    /** A one-off nudge to a person by email (e.g. an owner who signed up but has no shop
+     *  yet), with the subject and plain-text message the admin reviewed, on the shared
+     *  layout. Returns true if an email was actually dispatched. */
+    default boolean sendReminderTo(String toEmail, String displayName, String subject, String message) { return false; }
 }

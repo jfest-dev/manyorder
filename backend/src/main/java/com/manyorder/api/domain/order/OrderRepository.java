@@ -21,6 +21,9 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     Optional<Order> findByMerchantAndId(Merchant merchant, Long id);
     long countByMerchant(Merchant merchant);
 
+    /** Orders placed for this store at or after the given time (admin shops list: last 30 days). */
+    long countByMerchantAndCreatedAtGreaterThanEqual(Merchant merchant, LocalDateTime since);
+
     /** Total revenue for a store, counting only the given statuses (completed + delivered). */
     @Query("SELECT COALESCE(SUM(o.totalAmount), 0) FROM Order o WHERE o.merchant = :merchant AND o.status IN :statuses")
     BigDecimal sumRevenue(@Param("merchant") Merchant merchant, @Param("statuses") Collection<OrderStatus> statuses);
