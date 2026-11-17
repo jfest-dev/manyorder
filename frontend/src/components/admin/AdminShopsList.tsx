@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { AdminMerchantSummary } from '../../lib/api';
-import { formatDateTime } from '../../lib/adminDatetime';
+import { formatDateTime, formatDateTimeCompact } from '../../lib/adminDatetime';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { ADMIN_FONT } from './adminTokens';
 import { ADMIN_STRINGS as S } from './adminStrings';
@@ -84,7 +84,7 @@ export function AdminShopsList({ shops, initialChip, onOpenStore }: {
               <th style={{ padding: '4px 8px' }}>{S.shops.colOwner}</th>
               <th style={{ padding: '4px 8px', width: 120 }}>{S.shops.colStatus}</th>
               <th style={{ padding: '4px 8px', textAlign: 'right', width: 110 }}>{S.shops.colOrders30}</th>
-              <th style={{ padding: '4px 0 4px 8px', width: 170 }}>{S.shops.colLastOrder}</th>
+              <th style={{ padding: '4px 0 4px 8px', width: 130 }}>{S.shops.colLastOrder}</th>
             </tr></thead>
             <tbody>
               {rows.map((s) => (
@@ -95,7 +95,7 @@ export function AdminShopsList({ shops, initialChip, onOpenStore }: {
                   <td style={{ padding: '6px 8px', color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis' }}>{s.ownerName}</td>
                   <td style={{ padding: '6px 8px', color: 'var(--text-secondary)' }}>{S.shops.status[s.status]}{s.protectedFromDeletion ? ` · ${S.shops.protectedTag}` : ''}</td>
                   <td style={{ padding: '6px 8px', textAlign: 'right' }}>{s.ordersLast30Days}</td>
-                  <td style={{ padding: '6px 0 6px 8px', color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>{s.lastOrderAt ? formatDateTime(s.lastOrderAt) : '—'}</td>
+                  <td style={{ padding: '6px 0 6px 8px', color: 'var(--text-secondary)', overflowWrap: 'break-word' }}>{s.lastOrderAt ? formatDateTimeCompact(s.lastOrderAt) : '—'}</td>
                 </tr>
               ))}
             </tbody>

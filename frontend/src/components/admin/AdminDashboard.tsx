@@ -6,7 +6,7 @@ import {
   AdminMetrics, AdminAuditLogEntry, AdminMerchantSummary,
 } from '../../lib/api';
 import { formatMoney } from '../../lib/currency';
-import { formatDateTime } from '../../lib/adminDatetime';
+import { formatDateTime, formatDateTimeCompact } from '../../lib/adminDatetime';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { ADMIN_FONT } from './adminTokens';
 import { ADMIN_STRINGS as S } from './adminStrings';
@@ -307,15 +307,15 @@ function WhatHappened({ data, onOpenStore }: { data: DashboardData; onOpenStore:
             <th style={{ padding: '4px 8px 4px 0' }}>{S.happened.colStore}</th>
             <th style={{ padding: '4px 8px', textAlign: 'right', width: 90 }}>{S.happened.colOrders}</th>
             <th style={{ padding: '4px 8px', textAlign: 'right', width: 140 }}>{S.happened.colSales}</th>
-            <th style={{ padding: '4px 0 4px 8px', width: 180 }}>{S.happened.colLastOrder}</th>
+            <th style={{ padding: '4px 0 4px 8px', width: 130 }}>{S.happened.colLastOrder}</th>
           </tr></thead>
           <tbody>
             {h.stores.map((s) => (
               <tr key={s.id} style={{ borderTop: '1px solid var(--border-subtle)' }}>
-                <td style={{ padding: '6px 8px 6px 0', overflow: 'hidden', textOverflow: 'ellipsis' }}><button type="button" onClick={() => onOpenStore(s.id)} style={linkBtn}>{s.name}</button></td>
+                <td style={{ padding: '6px 8px 6px 0', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}><button type="button" onClick={() => onOpenStore(s.id)} style={linkBtn}>{s.name}</button></td>
                 <td style={{ padding: '6px 8px', textAlign: 'right' }}>{s.orders}</td>
                 <td style={{ padding: '6px 8px', textAlign: 'right' }}>{formatMoney(s.sales, s.currency)}</td>
-                <td style={{ padding: '6px 0 6px 8px', color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>{s.lastOrderAt ? formatDateTime(s.lastOrderAt) : '—'}</td>
+                <td style={{ padding: '6px 0 6px 8px', color: 'var(--text-secondary)', overflowWrap: 'break-word' }}>{s.lastOrderAt ? formatDateTimeCompact(s.lastOrderAt) : '—'}</td>
               </tr>
             ))}
           </tbody>

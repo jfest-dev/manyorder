@@ -42,3 +42,14 @@ export function formatDateTime(iso?: string | null): string {
   if (!d) return EMPTY;
   return `${d.toLocaleDateString('en-GB', DATE_OPTS)}, ${d.toLocaleTimeString('en-US', TIME_OPTS)}`;
 }
+
+/**
+ * Compact day + short month + year + time, e.g. "7 Jul 2026, 5:11 AM". Short enough
+ * for a narrow table column: it wraps to two lines cleanly instead of spilling past
+ * the column edge the way the long-month form ("17 September 2026, 11:59 PM") does.
+ */
+export function formatDateTimeCompact(iso?: string | null): string {
+  const d = parse(iso);
+  if (!d) return EMPTY;
+  return `${d.toLocaleDateString('en-GB', { ...SHORT_DATE_OPTS, year: 'numeric' })}, ${d.toLocaleTimeString('en-US', TIME_OPTS)}`;
+}

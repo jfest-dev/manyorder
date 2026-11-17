@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { AdminMerchantSummary } from '../../lib/api';
-import { formatDateTime } from '../../lib/adminDatetime';
+import { formatDateTime, formatDateTimeCompact } from '../../lib/adminDatetime';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { ADMIN_FONT } from './adminTokens';
 import { ADMIN_STRINGS as S } from './adminStrings';
@@ -58,7 +58,7 @@ export function AdminDeletedList({ shops }: { shops: AdminMerchantSummary[] }) {
             <thead><tr style={{ textAlign: 'left', color: 'var(--text-secondary)' }}>
               <th style={{ padding: '4px 8px 4px 0' }}>{S.deleted.colShop}</th>
               <th style={{ padding: '4px 8px' }}>{S.deleted.colOwner}</th>
-              <th style={{ padding: '4px 0 4px 8px', width: 170 }}>{S.deleted.colWhen}</th>
+              <th style={{ padding: '4px 0 4px 8px', width: 130 }}>{S.deleted.colWhen}</th>
             </tr></thead>
             <tbody>
               {rows.map((s) => (
@@ -68,7 +68,7 @@ export function AdminDeletedList({ shops }: { shops: AdminMerchantSummary[] }) {
                     <span>{s.ownerName}</span>
                     <span className="text-xs" style={{ display: 'block', color: 'var(--text-muted)' }}>{s.ownerEmail}</span>
                   </td>
-                  <td style={{ padding: '6px 0 6px 8px', color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>{s.archivedAt ? formatDateTime(s.archivedAt) : '—'}</td>
+                  <td style={{ padding: '6px 0 6px 8px', color: 'var(--text-secondary)', overflowWrap: 'break-word' }}>{s.archivedAt ? formatDateTimeCompact(s.archivedAt) : '—'}</td>
                 </tr>
               ))}
             </tbody>
