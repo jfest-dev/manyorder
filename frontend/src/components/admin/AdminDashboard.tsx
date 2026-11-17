@@ -48,8 +48,10 @@ export function AdminDashboard({ onOpenStore, onOpenActivity, metrics, recentAct
   const [data, setData] = useState<DashboardData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  // One drill-down open at a time, across both tile rows.
-  const [open, setOpen] = useState<string | null>(null);
+  // One drill-down open at a time, across both tile rows. It lives in the URL (the
+  // `open` query param) so each list has its own address: opening a shop from a list
+  // and pressing Back returns to that same list, reopened.
+  const open = searchParams.get('open');
   const [shops, setShops] = useState<AdminMerchantSummary[] | null>(null);
 
   const isCustom = range === 'custom';
@@ -76,7 +78,13 @@ export function AdminDashboard({ onOpenStore, onOpenActivity, metrics, recentAct
     return () => { cancelled = true; };
   }, [needsShops, shops]);
 
-  const toggle = (k: string) => setOpen((cur) => (cur === k ? null : k));
+  // Toggling a drill-down replaces the current history entry (no extra Back step) and
+  // keeps the page scroll where it is, so the opened list appears in place below the tiles.
+  const toggle = (k: string) => setSearchParams((prev) => {
+    const p = new URLSearchParams(prev);
+    if (p.get('open') === k) p.delete('open'); else p.set('open', k);
+    return p;
+  }, { replace: true });
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20, marginTop: 20 }}>

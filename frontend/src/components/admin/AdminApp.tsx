@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useLocation, useNavigationType } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 import { adminApi, AdminMetrics, AdminMerchantSummary, ApiError } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
@@ -83,6 +83,48 @@ export function AdminApp() {
   const [merchantsReload, setMerchantsReload] = useState(0);
   const isMobile = useMediaQuery('(max-width: 767px)');
   const [drawerOpen, setDrawerOpen] = useState(false);
+
+  // Scroll restoration for Back/forward. The admin screens (a dashboard section, a list,
+  // a store) are history entries that swap in and out; opening a store unmounts the
+  // dashboard, so the browser's own restore fires before the dashboard has reloaded its
+  // data and lands at the top. We take manual control: remember each entry's scroll
+  // position by its history key, and on Back (POP) re-apply it across a few frames until
+  // the async content has grown tall enough to reach it. A new screen (PUSH) starts at
+  // the top; an in-place query change (REPLACE, e.g. opening a drill-down) is left alone.
+  const location = useLocation();
+  const navType = useNavigationType();
+  const scrollPositions = useRef<Map<string, number>>(new Map());
+
+  useEffect(() => {
+    if (!('scrollRestoration' in window.history)) return;
+    const previous = window.history.scrollRestoration;
+    window.history.scrollRestoration = 'manual';
+    return () => { window.history.scrollRestoration = previous; };
+  }, []);
+
+  useEffect(() => {
+    const key = location.key;
+    const onScroll = () => { scrollPositions.current.set(key, window.scrollY); };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [location.key]);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (navType === 'POP') {
+      const y = scrollPositions.current.get(location.key) ?? 0;
+      let frames = 0;
+      const settle = () => {
+        if (cancelled) return;
+        window.scrollTo(0, y);
+        if (Math.abs(window.scrollY - y) > 2 && frames++ < 60) requestAnimationFrame(settle);
+      };
+      requestAnimationFrame(settle);
+    } else if (navType === 'PUSH') {
+      window.scrollTo(0, 0);
+    }
+    return () => { cancelled = true; };
+  }, [location.key, navType]);
   const tabStripRef = useRef<HTMLDivElement>(null);
   const activeTabRef = useRef<HTMLButtonElement>(null);
 
