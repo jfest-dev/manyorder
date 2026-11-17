@@ -86,6 +86,28 @@ describe('MerchantsList', () => {
     expect(screen.queryByText('Archived')).toBeNull();
   });
 
+  it('right-aligns the numeric count columns and their headings so numbers line up', async () => {
+    searchMerchants.mockResolvedValue({
+      content: [{ ...row(1), productCount: 3, orderCount: 42, customerCount: 7 }],
+      totalElements: 1, totalPages: 1, page: 1,
+    });
+    renderList();
+    await screen.findByText('Store 1');
+
+    // Each numeric heading is right-aligned.
+    for (const name of ['Products', 'Orders', 'Customers']) {
+      const th = screen.getByRole('columnheader', { name });
+      expect(th.style.textAlign).toBe('right');
+    }
+    // And each numeric cell matches its heading's alignment.
+    for (const value of ['3', '42', '7']) {
+      const td = screen.getByRole('cell', { name: value });
+      expect(td.style.textAlign).toBe('right');
+    }
+    // A text column (the store name) stays left-aligned.
+    expect(screen.getByRole('columnheader', { name: 'Store' }).style.textAlign).toBe('left');
+  });
+
   it('on mobile, hides filters behind a Filters button and lists stores as cards', async () => {
     mockMatchMedia(true);
     const user = userEvent.setup();

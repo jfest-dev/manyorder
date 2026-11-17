@@ -8,6 +8,10 @@ import { BUSINESS_TYPES } from '../../lib/storeFields';
 
 const PAGE_SIZE = 20;
 
+// Column indices of the numeric (count) columns in the desktop table, so the heading and
+// its numbers are both right-aligned and line up: Products, Orders, Customers.
+const NUMERIC_COLS = new Set([3, 4, 5]);
+
 const STATUS_STYLE: Record<AdminMerchantSummary['status'], { bg: string; color: string; label: string }> = {
   ACTIVE: { bg: '#ECFDF5', color: '#047857', label: 'Active' },
   SUSPENDED: { bg: '#FEE2E2', color: '#B91C1C', label: 'Suspended' },
@@ -200,7 +204,9 @@ export function MerchantsList({ onView, onToggleSuspend, busyId, reloadToken }: 
                 <thead>
                   <tr style={{ background: 'var(--bg-card-subtle)' }}>
                     {['Store', 'Owner', 'Status', 'Products', 'Orders', 'Customers', ''].map((h, i) => (
-                      <th key={i} style={{ textAlign: 'left', padding: '10px 14px', fontWeight: 500, color: 'var(--text-secondary)' }}>{h}</th>
+                      // The count columns (Products, Orders, Customers) are numeric, so both
+                      // the heading and its numbers sit to the right and line up down the column.
+                      <th key={i} style={{ textAlign: NUMERIC_COLS.has(i) ? 'right' : 'left', padding: '10px 14px', fontWeight: 500, color: 'var(--text-secondary)' }}>{h}</th>
                     ))}
                   </tr>
                 </thead>
@@ -217,9 +223,9 @@ export function MerchantsList({ onView, onToggleSuspend, busyId, reloadToken }: 
                         <td style={{ padding: '10px 14px' }}>
                           <span style={{ padding: '2px 8px', borderRadius: 999, background: s.bg, color: s.color, fontSize: ADMIN_FONT.caption, fontWeight: 600 }}>{s.label}</span>
                         </td>
-                        <td style={{ padding: '10px 14px' }}>{m.productCount}</td>
-                        <td style={{ padding: '10px 14px' }}>{m.orderCount}</td>
-                        <td style={{ padding: '10px 14px' }}>{m.customerCount}</td>
+                        <td style={{ padding: '10px 14px', textAlign: 'right' }}>{m.productCount}</td>
+                        <td style={{ padding: '10px 14px', textAlign: 'right' }}>{m.orderCount}</td>
+                        <td style={{ padding: '10px 14px', textAlign: 'right' }}>{m.customerCount}</td>
                         <td style={{ padding: '10px 14px', textAlign: 'right', whiteSpace: 'nowrap' }}>
                           <button type="button" onClick={() => onView(m)} aria-label={`View ${m.name}`}
                             style={{ marginRight: 12, background: 'none', border: 'none', color: 'var(--primary-solid)', cursor: 'pointer', fontWeight: 600 }}>
