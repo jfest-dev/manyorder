@@ -203,18 +203,20 @@ class StorefrontCheckoutIntegrationTest extends IntegrationTestBase {
     void reservedSlug_isRejected_atCreateAndUpdate() throws Exception {
         String token = registerAndGetToken("sf-slug@test.com", "MERCHANT", null);
 
+        // A reserved slug gets the same neutral "unavailable" answer (409) as a taken or
+        // an invalid one, so reserved names are never revealed.
         mockMvc.perform(post("/merchant/stores")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"storeName\":\"Reserved\",\"slug\":\"app\"}"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isConflict());
 
         long storeId = createStore(token, "Fine", "sf-fine-store");
         mockMvc.perform(patch("/merchant/stores/" + storeId)
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"slug\":\"admin\"}"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isConflict());
     }
 
     // ---------- Bestseller badge: rolling 30-day storefront units ----------

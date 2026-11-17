@@ -19,6 +19,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class AdminOrdersCustomersListIntegrationTest extends IntegrationTestBase {
 
+    // A wide custom date window that always brackets "now", so these tests do not depend
+    // on the dev machine's time zone matching the window's (orders are stamped in the
+    // server's local time, while the range is resolved in UTC with Singapore day
+    // boundaries; a narrow live range can exclude an order created late in the local day).
+    private static final String RANGE =
+            "from=" + java.time.LocalDate.now().minusMonths(6) + "&to=" + java.time.LocalDate.now().plusMonths(1);
+
     @Test
     void ordersList_isPagedNewestFirstWithTotals() throws Exception {
         String admin = loginAndGetToken("admin@manyorder.app", SEED_DEMO_PASSWORD);
@@ -29,7 +36,7 @@ class AdminOrdersCustomersListIntegrationTest extends IntegrationTestBase {
         long third = createManualOrder(owner, storeId, "Leeuniqcust", "93334444");
 
         // Scope to this store by name so seed orders do not affect the counts.
-        JsonNode p1 = json(getWithToken("/admin/orders/search?range=30d&q=zpagingshopuniq&size=2&page=1", admin, 200));
+        JsonNode p1 = json(getWithToken("/admin/orders/search?" + RANGE + "&q=zpagingshopuniq&size=2&page=1", admin, 200));
         assertEquals(3, p1.get("totalElements").asLong());
         assertEquals(2, p1.get("totalPages").asInt());
         assertEquals(1, p1.get("page").asInt());
@@ -42,7 +49,7 @@ class AdminOrdersCustomersListIntegrationTest extends IntegrationTestBase {
         assertTrue(row.has("amount") && row.has("currency") && row.has("status"));
         assertFalse(p1.toString().contains("uniqcust"));
 
-        JsonNode p2 = json(getWithToken("/admin/orders/search?range=30d&q=zpagingshopuniq&size=2&page=2", admin, 200));
+        JsonNode p2 = json(getWithToken("/admin/orders/search?" + RANGE + "&q=zpagingshopuniq&size=2&page=2", admin, 200));
         assertEquals(1, p2.get("content").size());
         assertEquals(first, p2.get("content").get(0).get("id").asLong());
     }
@@ -57,22 +64,22 @@ class AdminOrdersCustomersListIntegrationTest extends IntegrationTestBase {
         createManualOrder(owner, bStore, "Samuniqcust", "92223333");
 
         // By shop name.
-        JsonNode byName = json(getWithToken("/admin/orders/search?range=30d&q=searchablebakeryuniq", admin, 200));
+        JsonNode byName = json(getWithToken("/admin/orders/search?" + RANGE + "&q=searchablebakeryuniq", admin, 200));
         assertEquals(1, byName.get("totalElements").asLong());
         assertEquals("Searchablebakeryuniq", byName.get("content").get(0).get("shopName").asText());
 
         // By exact order number (plain digits match the order id).
-        JsonNode byNumber = json(getWithToken("/admin/orders/search?range=30d&q=" + bakeryOrder, admin, 200));
+        JsonNode byNumber = json(getWithToken("/admin/orders/search?" + RANGE + "&q=" + bakeryOrder, admin, 200));
         assertEquals(1, byNumber.get("totalElements").asLong());
         assertEquals(bakeryOrder, byNumber.get("content").get(0).get("id").asLong());
 
         // Status filter, scoped to this store: move the order to CONFIRMED, then filter.
         patchStatus(owner, aStore, bakeryOrder, "CONFIRMED", 200);
-        JsonNode confirmed = json(getWithToken("/admin/orders/search?range=30d&q=searchablebakeryuniq&status=CONFIRMED", admin, 200));
+        JsonNode confirmed = json(getWithToken("/admin/orders/search?" + RANGE + "&q=searchablebakeryuniq&status=CONFIRMED", admin, 200));
         assertEquals(1, confirmed.get("totalElements").asLong());
         assertEquals("CONFIRMED", confirmed.get("content").get(0).get("status").asText());
         // A different status excludes it.
-        JsonNode pending = json(getWithToken("/admin/orders/search?range=30d&q=searchablebakeryuniq&status=PENDING", admin, 200));
+        JsonNode pending = json(getWithToken("/admin/orders/search?" + RANGE + "&q=searchablebakeryuniq&status=PENDING", admin, 200));
         assertEquals(0, pending.get("totalElements").asLong());
     }
 
