@@ -14,6 +14,7 @@ import { readableAction } from './adminActions';
 import { DatePicker } from '../DatePicker';
 import { waLink } from '../../lib/whatsapp';
 import { AdminShopsList } from './AdminShopsList';
+import { AdminDeletedList } from './AdminDeletedList';
 
 interface Props {
   onOpenStore: (id: number) => void;
@@ -245,17 +246,7 @@ function DrillDown({ open, r, metrics, shops, latestOrders, onOpenStore }: {
 
   if (open === 'deleted') {
     if (shops == null) return <div style={box}>{loading}</div>;
-    const archived = shops.filter((s) => s.status === 'ARCHIVED').sort((a, b) => (b.archivedAt ?? '').localeCompare(a.archivedAt ?? ''));
-    return <div style={box}>{archived.length === 0 ? <div className="text-xs" style={{ color: 'var(--text-muted)' }}>{S.shops.none}</div> : (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        {archived.map((s) => (
-          <div key={s.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
-            <span style={{ fontSize: ADMIN_FONT.body }}>{s.name}</span>
-            <span className="text-xs" style={{ color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>{s.archivedAt ? `${S.shops.deletedWhen} ${formatDateTime(s.archivedAt)}` : '—'}</span>
-          </div>
-        ))}
-      </div>
-    )}</div>;
+    return <div style={box}><AdminDeletedList shops={shops} /></div>;
   }
   if (open === 'customers') {
     if (shops == null) return <div style={box}>{loading}</div>;

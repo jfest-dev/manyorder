@@ -111,7 +111,7 @@ export const ADMIN_STRINGS = {
 
   shops: {
     searchPlaceholder: 'Search shops',
-    chips: { all: 'All', active: 'Active', suspended: 'Suspended', protected: 'Protected' } as Record<string, string>,
+    chips: { all: 'All', active: 'Active', suspended: 'Suspended', protected: 'Protected', deleted: 'Deleted' } as Record<string, string>,
     colShop: 'Shop',
     colOwner: 'Owner',
     colStatus: 'Status',
@@ -123,6 +123,19 @@ export const ADMIN_STRINGS = {
     count: (n: number) => `${n} ${n === 1 ? 'shop' : 'shops'}`,
     customerCount: (n: number) => `${n} ${n === 1 ? 'customer' : 'customers'}`,
     deletedWhen: 'Deleted',
+  },
+
+  deleted: {
+    searchPlaceholder: 'Search deleted shops',
+    colShop: 'Shop',
+    colOwner: 'Owner',
+    colWhen: 'Deleted',
+    none: 'No deleted shops.',
+    noneMatch: 'No deleted shops match.',
+    count: (n: number) => `${n} deleted ${n === 1 ? 'shop' : 'shops'}`,
+    prev: 'Previous',
+    next: 'Next',
+    page: (cur: number, total: number) => `Page ${cur} of ${total}`,
   },
 
   recentActions: {

@@ -5,12 +5,27 @@ import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { ADMIN_FONT } from './adminTokens';
 import { ADMIN_STRINGS as S } from './adminStrings';
 
-const CHIPS = ['all', 'active', 'suspended', 'protected'] as const;
+const CHIPS = ['all', 'active', 'suspended', 'protected', 'deleted'] as const;
+
+/** Which chip a shop belongs to. Active, Suspended and Deleted are the three
+ *  mutually exclusive statuses that partition every shop, so their counts always
+ *  add up to All. Protected is a cross-cutting tag on top (a protected shop is
+ *  still Active or Suspended), shown as an extra chip and an inline tag. */
+function inChip(s: AdminMerchantSummary, chip: string): boolean {
+  switch (chip) {
+    case 'active': return s.status === 'ACTIVE';
+    case 'suspended': return s.status === 'SUSPENDED';
+    case 'protected': return !!s.protectedFromDeletion && s.status !== 'ARCHIVED';
+    case 'deleted': return s.status === 'ARCHIVED';
+    default: return true; // all
+  }
+}
 
 /** The shops drill-down opened by the Active shops tile and the Shops tile: a search box,
- *  All / Active / Suspended / Protected chips with the total, and a table (or compact cards
- *  on phones) of Shop, Owner, Status, Orders in the last 30 days and Last order, by name.
- *  Deleted shops are not here; they have their own tile. Clicking a row opens the shop. */
+ *  All / Active / Suspended / Protected / Deleted chips each with their count, and a table
+ *  (or compact cards on phones) of Shop, Owner, Status, Orders in the last 30 days and Last
+ *  order, by name. Every shop is listed, deleted ones included (shown with the Deleted
+ *  status), so the counts add up to the total. Clicking a row opens the shop. */
 export function AdminShopsList({ shops, initialChip, onOpenStore }: {
   shops: AdminMerchantSummary[]; initialChip?: string; onOpenStore: (id: number) => void;
 }) {
@@ -18,12 +33,10 @@ export function AdminShopsList({ shops, initialChip, onOpenStore }: {
   const [q, setQ] = useState('');
   const [chip, setChip] = useState<string>(initialChip && CHIPS.includes(initialChip as typeof CHIPS[number]) ? initialChip : 'all');
 
-  const live = shops.filter((s) => s.status !== 'ARCHIVED');
+  const counts = Object.fromEntries(CHIPS.map((c) => [c, shops.filter((s) => inChip(s, c)).length])) as Record<string, number>;
   const t = q.trim().toLowerCase();
-  const rows = live.filter((s) => {
-    if (chip === 'active' && s.status !== 'ACTIVE') return false;
-    if (chip === 'suspended' && s.status !== 'SUSPENDED') return false;
-    if (chip === 'protected' && !s.protectedFromDeletion) return false;
+  const rows = shops.filter((s) => {
+    if (!inChip(s, chip)) return false;
     if (t && !`${s.name} ${s.ownerName} ${s.ownerEmail}`.toLowerCase().includes(t)) return false;
     return true;
   }).sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
@@ -38,10 +51,11 @@ export function AdminShopsList({ shops, initialChip, onOpenStore }: {
             const on = chip === c;
             return (
               <button key={c} type="button" aria-pressed={on} onClick={() => setChip(c)}
+                aria-label={`${S.shops.chips[c]} (${counts[c]})`}
                 style={{ padding: '6px 12px', fontSize: 13, fontWeight: 600, cursor: 'pointer', border: 'none',
                   borderLeft: i === 0 ? 'none' : '1px solid var(--border-subtle)',
                   background: on ? 'var(--primary-solid)' : 'transparent', color: on ? 'white' : 'var(--text-secondary)' }}>
-                {S.shops.chips[c]}
+                {S.shops.chips[c]} <span style={{ opacity: 0.75, fontWeight: 500 }}>{counts[c]}</span>
               </button>
             );
           })}
