@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useSearchParams, useLocation, useNavigationType } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 import { adminApi, AdminMetrics, AdminMerchantSummary, ApiError } from '../../lib/api';
@@ -76,8 +76,13 @@ export function AdminApp() {
   // The opened store's summary, fetched from the store id in the URL.
   const [selected, setSelected] = useState<AdminMerchantSummary | null>(null);
 
-  const update = (mut: (p: URLSearchParams) => void) =>
+  // Every admin navigation that pushes a new entry (opening a store, switching section or
+  // tab, closing a store) goes through here. We stamp the current scroll position into the
+  // entry we are leaving, right before pushing, so Back restores exactly where we were.
+  const update = (mut: (p: URLSearchParams) => void) => {
+    try { window.history.replaceState({ ...window.history.state, adminScrollY: window.scrollY }, ''); } catch { /* ignore */ }
     setSearchParams((prev) => { const p = new URLSearchParams(prev); mut(p); return p; }, { replace: false });
+  };
   const [notice, setNotice] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [merchantsReload, setMerchantsReload] = useState(0);
@@ -93,7 +98,6 @@ export function AdminApp() {
   // the top; an in-place query change (REPLACE, e.g. opening a drill-down) is left alone.
   const location = useLocation();
   const navType = useNavigationType();
-  const scrollPositions = useRef<Map<string, number>>(new Map());
 
   useEffect(() => {
     if (!('scrollRestoration' in window.history)) return;
@@ -102,22 +106,23 @@ export function AdminApp() {
     return () => { window.history.scrollRestoration = previous; };
   }, []);
 
-  useEffect(() => {
-    const key = location.key;
-    const onScroll = () => { scrollPositions.current.set(key, window.scrollY); };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, [location.key]);
-
-  useEffect(() => {
+  // On Back/forward (POP), re-apply the scroll position that was stamped into this history
+  // entry's state when we navigated away from it (see rememberScroll in update). The value
+  // travels with the exact browser entry, so there is no key bookkeeping and no scroll
+  // listener racing a Back-triggered reflow. Re-apply across a few frames (up to ~3s)
+  // because the dashboard reloads its data and a reopened drill-down asynchronously, so
+  // the page can still be short for several frames after Back; a new screen (PUSH) opens
+  // at the top, and an in-place query change (REPLACE) is left alone.
+  useLayoutEffect(() => {
     let cancelled = false;
     if (navType === 'POP') {
-      const y = scrollPositions.current.get(location.key) ?? 0;
-      let frames = 0;
+      const state = window.history.state as { adminScrollY?: number } | null;
+      const y = state && typeof state.adminScrollY === 'number' ? state.adminScrollY : 0;
+      const start = performance.now();
       const settle = () => {
         if (cancelled) return;
         window.scrollTo(0, y);
-        if (Math.abs(window.scrollY - y) > 2 && frames++ < 60) requestAnimationFrame(settle);
+        if (Math.abs(window.scrollY - y) > 2 && performance.now() - start < 3000) requestAnimationFrame(settle);
       };
       requestAnimationFrame(settle);
     } else if (navType === 'PUSH') {
@@ -247,7 +252,10 @@ export function AdminApp() {
           </nav>
         )}
 
-        <main data-app-content style={{ flex: 1, minWidth: 0, padding: isMobile ? `${PAGE_PAD_PHONE}px` : '20px' }}>
+        {/* overflow-anchor: none stops the browser's scroll anchoring from nudging the
+            viewport when the dashboard's data (and a reopened drill-down) load in above
+            the fold after Back, which would otherwise fight the scroll restoration. */}
+        <main data-app-content style={{ flex: 1, minWidth: 0, overflowAnchor: 'none', padding: isMobile ? `${PAGE_PAD_PHONE}px` : '20px' }}>
           {loading && <p style={{ ...adminText.body, color: 'var(--text-secondary)' }}>Loading…</p>}
           {error && <p style={{ ...adminText.body, color: 'var(--error-color)' }}>{error}</p>}
 
