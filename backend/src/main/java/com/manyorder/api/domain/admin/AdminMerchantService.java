@@ -272,17 +272,47 @@ public class AdminMerchantService {
         AdminMetricsRange.Window window = resolveWindow(range, from, to);
         String needle = q == null ? "" : q.trim().toLowerCase();
         Long orderId = parseOrderId(needle);
-        OrderStatus st = parseStatus(status);
+        String like = likePattern(needle);
+        // No status selected means "any status": pass every status so the query always has
+        // a typed, non-empty set (avoiding an untyped-parameter case on PostgreSQL).
+        java.util.Set<OrderStatus> selected = parseStatuses(status);
+        java.util.Collection<OrderStatus> statuses = selected.isEmpty()
+                ? java.util.EnumSet.allOf(OrderStatus.class) : selected;
 
         org.springframework.data.domain.Page<com.manyorder.api.domain.order.Order> result =
-                orderRepository.adminSearch(window.fromUtc(), window.toUtc(), st, likePattern(needle), orderId,
+                orderRepository.adminSearch(window.fromUtc(), window.toUtc(), statuses, like, orderId,
                         PageRequest.of(Math.max(0, page - 1), pageSize));
 
         List<AdminOrdersPage.Row> rows = result.getContent().stream()
                 .map(o -> new AdminOrdersPage.Row(o.getId(), o.getMerchant().getId(), o.getMerchant().getName(),
                         o.getCreatedAt(), o.getTotalAmount(), o.getMerchant().getCurrency(), o.getStatus().name()))
                 .toList();
-        return new AdminOrdersPage(rows, result.getTotalElements(), result.getTotalPages(), result.getNumber() + 1);
+        return new AdminOrdersPage(rows, result.getTotalElements(), result.getTotalPages(), result.getNumber() + 1,
+                statusCounts(window, like, orderId));
+    }
+
+    /** Count per status within the range and search term, with every status present (0 when
+     *  none), so the filter can show a count beside each option. Ignores the status
+     *  selection, matching how facet counts work. */
+    private Map<String, Long> statusCounts(AdminMetricsRange.Window window, String like, Long orderId) {
+        Map<String, Long> counts = new java.util.LinkedHashMap<>();
+        for (OrderStatus s : OrderStatus.values()) counts.put(s.name(), 0L);
+        for (Object[] row : orderRepository.adminStatusCounts(window.fromUtc(), window.toUtc(), like, orderId)) {
+            counts.put(((OrderStatus) row[0]).name(), (Long) row[1]);
+        }
+        return counts;
+    }
+
+    /** Parse the status filter, which may carry several comma-separated statuses. Unknown
+     *  values are ignored; an empty result means "any status". */
+    private static java.util.Set<OrderStatus> parseStatuses(String status) {
+        java.util.Set<OrderStatus> out = java.util.EnumSet.noneOf(OrderStatus.class);
+        if (status == null || status.isBlank()) return out;
+        for (String part : status.split(",")) {
+            OrderStatus s = parseStatus(part);
+            if (s != null) out.add(s);
+        }
+        return out;
     }
 
     /**

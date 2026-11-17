@@ -93,19 +93,32 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     @Query(value = """
             SELECT o FROM Order o
             WHERE o.createdAt >= :from AND o.createdAt < :to
-              AND (:status IS NULL OR o.status = :status)
+              AND o.status IN :statuses
               AND (:like IS NULL OR LOWER(o.merchant.name) LIKE :like OR o.id = :orderId)
             ORDER BY o.createdAt DESC, o.id DESC
             """,
            countQuery = """
             SELECT COUNT(o) FROM Order o
             WHERE o.createdAt >= :from AND o.createdAt < :to
-              AND (:status IS NULL OR o.status = :status)
+              AND o.status IN :statuses
               AND (:like IS NULL OR LOWER(o.merchant.name) LIKE :like OR o.id = :orderId)
             """)
     Page<Order> adminSearch(@Param("from") LocalDateTime from, @Param("to") LocalDateTime to,
-                            @Param("status") OrderStatus status, @Param("like") String like,
+                            @Param("statuses") Collection<OrderStatus> statuses, @Param("like") String like,
                             @Param("orderId") Long orderId, Pageable pageable);
+
+    /** Per-status order counts for the admin orders list's status filter: how many orders
+     *  each status holds within the date range and search term, ignoring which statuses
+     *  are currently selected (so each option shows what it would yield). The status
+     *  selection is applied separately in {@link #adminSearch}. */
+    @Query("""
+            SELECT o.status, COUNT(o) FROM Order o
+            WHERE o.createdAt >= :from AND o.createdAt < :to
+              AND (:like IS NULL OR LOWER(o.merchant.name) LIKE :like OR o.id = :orderId)
+            GROUP BY o.status
+            """)
+    List<Object[]> adminStatusCounts(@Param("from") LocalDateTime from, @Param("to") LocalDateTime to,
+                                     @Param("like") String like, @Param("orderId") Long orderId);
 
     // Admin cross-store views (Module 12). Customer data itself stays store-scoped.
     List<Order> findByCustomer(Customer customer);

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, waitFor, within } from '@testing-library/react';
 import { mockMatchMedia } from '../../test-utils/matchMedia';
 
 const ordersList = vi.fn();
@@ -17,6 +17,7 @@ const PAGE1 = {
     { id: 199, shopId: 8, shopName: 'Able Diner', at: '2026-07-07T16:00:00', amount: 12, currency: 'SGD', status: 'PENDING' },
   ],
   totalElements: 60, totalPages: 3, page: 1,
+  statusCounts: { PENDING: 10, CONFIRMED: 5, PREPARING: 0, READY: 0, OUT_FOR_DELIVERY: 0, DELIVERED: 0, COMPLETED: 40, CANCELLED: 5 },
 };
 
 beforeEach(() => { cleanup(); mockMatchMedia(false); ordersList.mockReset().mockResolvedValue(PAGE1); });
@@ -32,15 +33,46 @@ describe('AdminOrdersList', () => {
     expect(ordersList).toHaveBeenCalledWith(expect.objectContaining({ range: '30d', page: 1, size: 25 }));
   });
 
-  it('passes the search term and status filter to the server and resets to page 1', async () => {
+  it('passes the search term and a checked status to the server and resets to page 1', async () => {
     render(<AdminOrdersList range="30d" from="" to="" onOpenStore={vi.fn()} />);
     await waitFor(() => expect(screen.getByText('#200')).toBeTruthy());
 
     fireEvent.change(screen.getByLabelText('Search by order number or shop'), { target: { value: 'zed' } });
     await waitFor(() => expect(ordersList).toHaveBeenCalledWith(expect.objectContaining({ q: 'zed', page: 1 })));
 
-    fireEvent.change(screen.getByLabelText('Order status'), { target: { value: 'CONFIRMED' } });
+    // The styled Status button opens a menu of checkable statuses with their counts.
+    fireEvent.click(screen.getByRole('button', { name: /Order status/ }));
+    const menu = screen.getByRole('dialog', { name: 'Order status' });
+    expect(within(menu).getByRole('button', { name: 'Confirmed (5)' })).toBeTruthy();
+    fireEvent.click(within(menu).getByRole('button', { name: /^Confirmed/ }));
     await waitFor(() => expect(ordersList).toHaveBeenCalledWith(expect.objectContaining({ status: 'CONFIRMED', page: 1 })));
+  });
+
+  it('checks several statuses and sends them together', async () => {
+    render(<AdminOrdersList range="30d" from="" to="" onOpenStore={vi.fn()} />);
+    await waitFor(() => expect(screen.getByText('#200')).toBeTruthy());
+
+    fireEvent.click(screen.getByRole('button', { name: /Order status/ }));
+    const menu = screen.getByRole('dialog', { name: 'Order status' });
+    fireEvent.click(within(menu).getByRole('button', { name: /^Pending/ }));
+    fireEvent.click(within(menu).getByRole('button', { name: /^Confirmed/ }));
+    await waitFor(() => expect(ordersList).toHaveBeenCalledWith(expect.objectContaining({ status: 'PENDING,CONFIRMED' })));
+
+    // Clear resets to any status.
+    fireEvent.click(within(menu).getByRole('button', { name: 'Clear' }));
+    await waitFor(() => expect(ordersList).toHaveBeenCalledWith(expect.objectContaining({ status: undefined })));
+  });
+
+  it('opens the status filter as a bottom sheet on phones', async () => {
+    mockMatchMedia(true);
+    render(<AdminOrdersList range="30d" from="" to="" onOpenStore={vi.fn()} />);
+    await screen.findByText('60 orders');
+
+    fireEvent.click(screen.getByRole('button', { name: /Order status/ }));
+    const sheet = screen.getByRole('dialog', { name: 'Order status' });
+    expect(sheet.getAttribute('aria-modal')).toBe('true');
+    fireEvent.click(within(sheet).getByRole('button', { name: /^Pending/ }));
+    await waitFor(() => expect(ordersList).toHaveBeenCalledWith(expect.objectContaining({ status: 'PENDING', page: 1 })));
   });
 
   it('pages forward through the server pages', async () => {

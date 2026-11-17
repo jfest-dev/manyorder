@@ -13,6 +13,7 @@ import { DatePicker } from '../DatePicker';
 import { TagChip } from '../TagChip';
 import type { Store } from '../../App';
 import { useConfirm } from '../ConfirmDialog';
+import { FilterGroup } from '../orders/FilterControls';
 import {
   type OrderFilters, type StatusKey, type PaymentKey, type SourceKey, type FilterChip,
   STATUS_KEYS, PAYMENT_KEYS, TYPE_KEYS, SOURCE_KEYS,
@@ -206,28 +207,6 @@ function RemovableChip({ label, onRemove }: { label: string; onRemove: () => voi
         <X size={12} />
       </button>
     </span>
-  );
-}
-
-/** A labelled group of multi-select option toggles inside the filter panel, each with a count. */
-function FilterGroup({ title, options }: { title: string; options: { key: string; label: string; count: number; active: boolean; onToggle: () => void }[] }) {
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-      <p className="text-xs" style={{ fontWeight: 700, color: 'var(--text-secondary)', letterSpacing: '0.03em', margin: 0 }}>{title}</p>
-      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-        {options.map((o) => (
-          <button key={o.key} type="button" onClick={o.onToggle} aria-pressed={o.active} className="text-small"
-            style={{
-              padding: '7px 12px', borderRadius: 'var(--radius-pill)', cursor: 'pointer', fontWeight: 600,
-              border: o.active ? '1px solid var(--primary-solid)' : '1px solid var(--border-strong)',
-              background: o.active ? 'var(--primary-solid)' : 'var(--bg-card)',
-              color: o.active ? 'var(--text-on-dark)' : 'var(--text-primary)',
-            }}>
-            {o.label}{o.count > 0 ? ` (${o.count})` : ''}
-          </button>
-        ))}
-      </div>
-    </div>
   );
 }
 

@@ -1338,6 +1338,9 @@ export interface AdminOrdersPage {
   totalElements: number;
   totalPages: number;
   page: number;
+  /** Order count per status within the current range and search term (every status
+   *  present, 0 when none), for the status filter's per-option counts. */
+  statusCounts: Record<string, number>;
 }
 
 /** One row of the admin customers list: a shop and its customer count only. */

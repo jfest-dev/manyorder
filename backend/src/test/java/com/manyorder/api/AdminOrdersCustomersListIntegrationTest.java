@@ -84,6 +84,33 @@ class AdminOrdersCustomersListIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
+    void ordersList_returnsPerStatusCountsAndFiltersBySeveralStatusesAtOnce() throws Exception {
+        String admin = loginAndGetToken("admin@manyorder.app", SEED_DEMO_PASSWORD);
+        String owner = registerAndGetToken("ord-facet-owner@test.com", "MERCHANT", null);
+        long storeId = createStore(owner, "Zstatusfacetuniq", "zstatusfacetuniq");
+        long a = createManualOrder(owner, storeId, "Meiuniqcust", "91112222");
+        createManualOrder(owner, storeId, "Samuniqcust", "92223333"); // stays PENDING
+        patchStatus(owner, storeId, a, "CONFIRMED", 200);
+
+        // The per-status counts, scoped to this store, carry every status with one PENDING
+        // and one CONFIRMED and zero for the rest — regardless of any status selection.
+        JsonNode facet = json(getWithToken("/admin/orders/search?" + RANGE + "&q=zstatusfacetuniq", admin, 200));
+        JsonNode counts = facet.get("statusCounts");
+        assertEquals(1, counts.get("PENDING").asLong());
+        assertEquals(1, counts.get("CONFIRMED").asLong());
+        assertEquals(0, counts.get("COMPLETED").asLong());
+
+        // Several statuses can be selected together (comma-separated): both orders come back.
+        JsonNode both = json(getWithToken("/admin/orders/search?" + RANGE + "&q=zstatusfacetuniq&status=PENDING,CONFIRMED", admin, 200));
+        assertEquals(2, both.get("totalElements").asLong());
+
+        // A single status still narrows to just that one.
+        JsonNode onlyPending = json(getWithToken("/admin/orders/search?" + RANGE + "&q=zstatusfacetuniq&status=PENDING", admin, 200));
+        assertEquals(1, onlyPending.get("totalElements").asLong());
+        assertEquals("PENDING", onlyPending.get("content").get(0).get("status").asText());
+    }
+
+    @Test
     void customersList_isPagedShopLevelAndSearchable_withNoPersonalData() throws Exception {
         String admin = loginAndGetToken("admin@manyorder.app", SEED_DEMO_PASSWORD);
         String owner = registerAndGetToken("cust-list-owner@test.com", "MERCHANT", null);
