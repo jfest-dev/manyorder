@@ -75,14 +75,14 @@ describe('Checkout — Order on WhatsApp (synchronous, Safari-safe)', () => {
     expect(text).toContain("Hi Kiri Brew! I'd like to order:");
     expect(text).toContain('2× Latte');
     expect(text).toContain('Total (estimate): S$12.00');
-    expect(text).toMatch(/Ref [A-Z]{2}-[2-9A-HJ-NP-Z]{6}/);
+    expect(text).toMatch(/Ref [2-9A-HJ-NP-Z]{6}/);
     expect(text).not.toMatch(/Order #\d/);
 
     // The background save fired in the same handler, carrying the same ref code.
     expect(beacon).toHaveBeenCalledTimes(1);
     const [slug, payload] = beacon.mock.calls[0] as [string, any];
     expect(slug).toBe('kiri');
-    expect(payload.refCode).toMatch(/^[A-Z]{2}-[2-9A-HJ-NP-Z]{6}$/);
+    expect(payload.refCode).toMatch(/^[2-9A-HJ-NP-Z]{6}$/);
     expect(payload.customerPhone).toBe('91234567');
     expect(payload.items).toEqual([{ productId: 1, quantity: 2, modifierOptionIds: undefined }]);
   });
