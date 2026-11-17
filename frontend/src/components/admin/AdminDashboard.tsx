@@ -15,6 +15,8 @@ import { DatePicker } from '../DatePicker';
 import { waLink } from '../../lib/whatsapp';
 import { AdminShopsList } from './AdminShopsList';
 import { AdminDeletedList } from './AdminDeletedList';
+import { AdminOrdersList } from './AdminOrdersList';
+import { AdminCustomersList } from './AdminCustomersList';
 
 interface Props {
   onOpenStore: (id: number) => void;
@@ -69,8 +71,9 @@ export function AdminDashboard({ onOpenStore, onOpenActivity, metrics, recentAct
     return () => { cancelled = true; };
   }, [range, from, to, isCustom, valid]);
 
-  // Shops data (for the Active shops, Shops, Deleted and Customers drill-downs), loaded once.
-  const needsShops = ['active', 'shops', 'deleted', 'customers'].includes(open ?? '');
+  // Shops data (for the Active shops, Shops and Deleted drill-downs), loaded once. The
+  // Orders and Customers lists page themselves from the server, so they do not need it.
+  const needsShops = ['active', 'shops', 'deleted'].includes(open ?? '');
   useEffect(() => {
     if (!needsShops || shops != null) return;
     let cancelled = false;
@@ -91,8 +94,8 @@ export function AdminDashboard({ onOpenStore, onOpenActivity, metrics, recentAct
       {data && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <TilesRow r={data.rightNow} metrics={metrics} open={open} onToggle={toggle} />
-          <DrillDown open={open} r={data.rightNow} metrics={metrics} shops={shops}
-            latestOrders={data.happened.latestOrders} onOpenStore={onOpenStore} />
+          <DrillDown open={open} r={data.rightNow} shops={shops}
+            range={range} from={from} to={to} onOpenStore={onOpenStore} />
         </div>
       )}
       <Dates range={range} setRange={setRange} from={from} setFrom={setFrom} to={to} setTo={setTo} customMsg={customMsg} />
@@ -236,9 +239,10 @@ function NamesList({ list, total, onOpenStore }: { list: AdminDashboardEntity[];
 }
 
 /** The expanded drill-down for whichever tile is open. */
-function DrillDown({ open, r, metrics, shops, latestOrders, onOpenStore }: {
-  open: string | null; r: DashboardData['rightNow']; metrics?: AdminMetrics | null;
-  shops: AdminMerchantSummary[] | null; latestOrders: DashboardData['happened']['latestOrders']; onOpenStore: (id: number) => void;
+function DrillDown({ open, r, shops, range, from, to, onOpenStore }: {
+  open: string | null; r: DashboardData['rightNow'];
+  shops: AdminMerchantSummary[] | null;
+  range: AdminDashboardRange; from: string; to: string; onOpenStore: (id: number) => void;
 }) {
   if (!open) return null;
   const box: React.CSSProperties = { border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-medium)', background: 'var(--bg-card)', padding: 14 };
@@ -257,29 +261,12 @@ function DrillDown({ open, r, metrics, shops, latestOrders, onOpenStore }: {
     return <div style={box}><AdminDeletedList shops={shops} /></div>;
   }
   if (open === 'customers') {
-    if (shops == null) return <div style={box}>{loading}</div>;
-    const live = shops.filter((s) => s.status !== 'ARCHIVED').sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
-    // Shops only, with a count each: never a customer's name or phone number.
-    return <div style={box}><div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-      {live.map((s) => (
-        <div key={s.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
-          <button type="button" onClick={() => onOpenStore(s.id)} style={linkBtn}>{s.name}</button>
-          <span className="text-xs" style={{ color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>{S.shops.customerCount(s.customerCount)}</span>
-        </div>
-      ))}
-    </div></div>;
+    // Shops with their customer counts, paged from the server: never a customer's name or phone.
+    return <div style={box}><AdminCustomersList onOpenStore={onOpenStore} /></div>;
   }
   if (open === 'orders') {
-    return <div style={box}>{latestOrders.length === 0 ? <div className="text-xs" style={{ color: 'var(--text-muted)' }}>{S.happened.noOrders}</div> : (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        {latestOrders.map((o) => (
-          <div key={o.id} style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 }}>
-            <button type="button" onClick={() => onOpenStore(o.storeId)} style={linkBtn}>{o.storeName}</button>
-            <span className="text-xs" style={{ color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>{formatMoney(o.amount, o.currency)} · {titleCase(o.status)} · {formatDateTime(o.at)}</span>
-          </div>
-        ))}
-      </div>
-    )}{metrics && <div className="text-xs" style={{ color: 'var(--text-muted)', marginTop: 6 }}>Showing the latest for the chosen dates.</div>}</div>;
+    // Every store's orders, server-side paged, filtered by the shared date range.
+    return <div style={box}><AdminOrdersList range={range} from={from} to={to} onOpenStore={onOpenStore} /></div>;
   }
   return null;
 }

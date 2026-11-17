@@ -138,6 +138,25 @@ export const ADMIN_STRINGS = {
     page: (cur: number, total: number) => `Page ${cur} of ${total}`,
   },
 
+  ordersList: {
+    searchPlaceholder: 'Search by order number or shop',
+    statusLabel: 'Order status',
+    anyStatus: 'Any status',
+    colOrder: 'Order',
+    colShop: 'Shop',
+    colAmount: 'Amount',
+    colStatus: 'Status',
+    colWhen: 'Placed',
+    none: 'No orders match.',
+    count: (n: number) => `${n.toLocaleString()} ${n === 1 ? 'order' : 'orders'}`,
+  },
+
+  customersList: {
+    searchPlaceholder: 'Search shops',
+    none: 'No shops match.',
+    count: (n: number) => `${n.toLocaleString()} ${n === 1 ? 'shop' : 'shops'}`,
+  },
+
   recentActions: {
     title: 'Recent actions',
     none: 'No admin activity yet.',

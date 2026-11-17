@@ -1322,6 +1322,48 @@ export interface AdminMerchantSearchParams {
   size?: number;
 }
 
+/** One row of the admin cross-store orders list (no customer details). */
+export interface AdminOrderRow {
+  id: number;
+  shopId: number;
+  shopName: string;
+  at: string;
+  amount: number;
+  currency: string;
+  status: string;
+}
+
+export interface AdminOrdersPage {
+  content: AdminOrderRow[];
+  totalElements: number;
+  totalPages: number;
+  page: number;
+}
+
+/** One row of the admin customers list: a shop and its customer count only. */
+export interface AdminCustomerShopRow {
+  shopId: number;
+  shopName: string;
+  customerCount: number;
+}
+
+export interface AdminCustomersPage {
+  content: AdminCustomerShopRow[];
+  totalElements: number;
+  totalPages: number;
+  page: number;
+}
+
+export interface AdminOrdersSearchParams {
+  range?: AdminDashboardRange;
+  from?: string;
+  to?: string;
+  q?: string;
+  status?: string;
+  page?: number;
+  size?: number;
+}
+
 export interface AdminAuditLogEntry {
   id: number;
   actorEmail: string;
@@ -1525,6 +1567,27 @@ export const adminApi = {
     if (params.size != null) qs.set('size', String(params.size));
     const q = qs.toString();
     return request<AdminMerchantPage>(`/admin/merchants/search${q ? `?${q}` : ''}`);
+  },
+  /** Server-side paged orders across every store (admin Orders list). One page at a time. */
+  ordersList: (params: AdminOrdersSearchParams = {}) => {
+    const qs = new URLSearchParams();
+    if (params.range && params.range !== 'custom') qs.set('range', params.range);
+    if (params.range === 'custom') { if (params.from) qs.set('from', params.from); if (params.to) qs.set('to', params.to); }
+    if (params.q) qs.set('q', params.q);
+    if (params.status) qs.set('status', params.status);
+    if (params.page != null) qs.set('page', String(params.page));
+    if (params.size != null) qs.set('size', String(params.size));
+    const q = qs.toString();
+    return request<AdminOrdersPage>(`/admin/orders/search${q ? `?${q}` : ''}`);
+  },
+  /** Server-side paged shops with their customer counts (admin Customers list). */
+  customersList: (params: { q?: string; page?: number; size?: number } = {}) => {
+    const qs = new URLSearchParams();
+    if (params.q) qs.set('q', params.q);
+    if (params.page != null) qs.set('page', String(params.page));
+    if (params.size != null) qs.set('size', String(params.size));
+    const q = qs.toString();
+    return request<AdminCustomersPage>(`/admin/customers/search${q ? `?${q}` : ''}`);
   },
   getMerchant: (merchantId: number) => request<AdminMerchantSummary>(`/admin/merchants/${merchantId}`),
   storeDetail: (merchantId: number) => request<AdminStoreDetail>(`/admin/merchants/${merchantId}/detail`),

@@ -4,11 +4,13 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import com.manyorder.api.domain.admin.AdminCustomerShopRow;
 import com.manyorder.api.domain.user.User;
 
 public interface MerchantRepository extends JpaRepository<Merchant, Long> {
@@ -151,4 +153,25 @@ public interface MerchantRepository extends JpaRepository<Merchant, Long> {
     /** Distinct non-blank business-type values across all stores, for the admin filter. */
     @Query("SELECT DISTINCT m.businessType FROM Merchant m WHERE m.businessType IS NOT NULL AND m.businessType <> '' ORDER BY m.businessType")
     List<String> findDistinctBusinessTypes();
+
+    /**
+     * One page of still-existing shops (archived ones excluded) with their customer
+     * counts, for the admin customers list. Grouped and paged in the database, by shop
+     * name; {@code q} (already lower-cased, empty for none) matches the shop name. Never
+     * returns any individual customer's details.
+     */
+    @Query(value = """
+            SELECT m.id AS id, m.name AS name, COUNT(c.id) AS customerCount
+            FROM Merchant m LEFT JOIN Customer c ON c.merchant = m
+            WHERE m.archivedAt IS NULL
+              AND (:like IS NULL OR LOWER(m.name) LIKE :like)
+            GROUP BY m.id, m.name
+            ORDER BY LOWER(m.name) ASC
+            """,
+           countQuery = """
+            SELECT COUNT(m) FROM Merchant m
+            WHERE m.archivedAt IS NULL
+              AND (:like IS NULL OR LOWER(m.name) LIKE :like)
+            """)
+    Page<AdminCustomerShopRow> searchShopsWithCustomerCounts(@Param("like") String like, Pageable pageable);
 }

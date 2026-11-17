@@ -254,4 +254,90 @@ public class AdminMerchantService {
     private String statusOf(Merchant m) {
         return m.isSuspended() ? "SUSPENDED" : m.isArchived() ? "ARCHIVED" : "ACTIVE";
     }
+
+    /** Default and maximum page sizes for the admin orders and customers lists. */
+    private static final int LIST_PAGE_SIZE = 25;
+    private static final int LIST_MAX_SIZE = 100;
+
+    /**
+     * One page of orders across every store, newest first, filtered and paged in the
+     * database. The date window is the shared admin range ({@code range}, or an explicit
+     * {@code from}/{@code to} custom span). {@code q} matches the store name or an exact
+     * order number; {@code status} narrows by order status (ignored when blank/unknown).
+     */
+    @Transactional(readOnly = true)
+    public AdminOrdersPage searchOrders(String range, LocalDate from, LocalDate to,
+                                        String q, String status, int page, int size) {
+        int pageSize = size < 1 ? LIST_PAGE_SIZE : Math.min(size, LIST_MAX_SIZE);
+        AdminMetricsRange.Window window = resolveWindow(range, from, to);
+        String needle = q == null ? "" : q.trim().toLowerCase();
+        Long orderId = parseOrderId(needle);
+        OrderStatus st = parseStatus(status);
+
+        org.springframework.data.domain.Page<com.manyorder.api.domain.order.Order> result =
+                orderRepository.adminSearch(window.fromUtc(), window.toUtc(), st, likePattern(needle), orderId,
+                        PageRequest.of(Math.max(0, page - 1), pageSize));
+
+        List<AdminOrdersPage.Row> rows = result.getContent().stream()
+                .map(o -> new AdminOrdersPage.Row(o.getId(), o.getMerchant().getId(), o.getMerchant().getName(),
+                        o.getCreatedAt(), o.getTotalAmount(), o.getMerchant().getCurrency(), o.getStatus().name()))
+                .toList();
+        return new AdminOrdersPage(rows, result.getTotalElements(), result.getTotalPages(), result.getNumber() + 1);
+    }
+
+    /**
+     * One page of still-existing shops with their customer counts, paged in the database.
+     * Shop-level only: never an individual customer's name, phone or email. {@code q}
+     * matches the shop name.
+     */
+    @Transactional(readOnly = true)
+    public AdminCustomersPage searchCustomers(String q, int page, int size) {
+        int pageSize = size < 1 ? LIST_PAGE_SIZE : Math.min(size, LIST_MAX_SIZE);
+        String needle = q == null ? "" : q.trim().toLowerCase();
+        var result = merchantRepository.searchShopsWithCustomerCounts(likePattern(needle),
+                PageRequest.of(Math.max(0, page - 1), pageSize));
+        List<AdminCustomersPage.Row> rows = result.getContent().stream()
+                .map(r -> new AdminCustomersPage.Row(r.getId(), r.getName(), r.getCustomerCount()))
+                .toList();
+        return new AdminCustomersPage(rows, result.getTotalElements(), result.getTotalPages(), result.getNumber() + 1);
+    }
+
+    /** Resolve the shared admin range to a UTC window (same rules as the dashboard). */
+    private AdminMetricsRange.Window resolveWindow(String range, LocalDate from, LocalDate to) {
+        boolean custom = (range != null && range.equalsIgnoreCase("custom"))
+                || (from != null && to != null && (range == null || range.isBlank()));
+        if (custom) {
+            return AdminMetricsRange.resolveCustom(from, to);
+        }
+        String token = (range == null || range.isBlank()) ? "today" : range.trim().toLowerCase();
+        return AdminMetricsRange.resolve(AdminMetricsRange.parse(token), java.time.Instant.now());
+    }
+
+    /** A case-folded LIKE pattern for a search term, or null when there is no term (so the
+     *  query's {@code :like IS NULL} branch matches everything). The needle is already
+     *  lower-cased; LIKE special characters are escaped so they match literally. */
+    private static String likePattern(String needle) {
+        if (needle == null || needle.isEmpty()) return null;
+        String escaped = needle.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+        return "%" + escaped + "%";
+    }
+
+    private static Long parseOrderId(String needle) {
+        if (needle.isEmpty()) return null;
+        String digits = needle.startsWith("#") ? needle.substring(1) : needle;
+        try {
+            return Long.parseLong(digits.trim());
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private static OrderStatus parseStatus(String status) {
+        if (status == null || status.isBlank()) return null;
+        try {
+            return OrderStatus.valueOf(status.trim().toUpperCase());
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
 }

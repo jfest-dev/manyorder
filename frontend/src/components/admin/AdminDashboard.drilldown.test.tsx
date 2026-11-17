@@ -6,9 +6,10 @@ import { mockMatchMedia } from '../../test-utils/matchMedia';
 
 const dashboard = vi.fn();
 const listMerchants = vi.fn();
+const customersList = vi.fn();
 vi.mock('../../lib/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../lib/api')>();
-  return { ...actual, adminApi: { ...actual.adminApi, dashboard: () => dashboard(), listMerchants: () => listMerchants() } };
+  return { ...actual, adminApi: { ...actual.adminApi, dashboard: () => dashboard(), listMerchants: () => listMerchants(), customersList: () => customersList() } };
 });
 
 import { AdminDashboard } from './AdminDashboard';
@@ -28,7 +29,17 @@ const shop = (o: Partial<AdminMerchantSummary>): AdminMerchantSummary => ({
   createdAt: '', productCount: 0, orderCount: 0, customerCount: 0, ordersLast30Days: 0, lastOrderAt: null, archivedAt: null, protectedFromDeletion: false, ...o });
 const MERCHANTS = [shop({ id: 1, name: 'Alpha', customerCount: 3 }), shop({ id: 2, name: 'Beta', customerCount: 4 })];
 
-beforeEach(() => { cleanup(); mockMatchMedia(false); dashboard.mockReset().mockResolvedValue(DASHBOARD); listMerchants.mockReset().mockResolvedValue(MERCHANTS); });
+const CUSTOMERS_PAGE = {
+  content: [{ shopId: 1, shopName: 'Alpha', customerCount: 3 }, { shopId: 2, shopName: 'Beta', customerCount: 4 }],
+  totalElements: 2, totalPages: 1, page: 1,
+};
+
+beforeEach(() => {
+  cleanup(); mockMatchMedia(false);
+  dashboard.mockReset().mockResolvedValue(DASHBOARD);
+  listMerchants.mockReset().mockResolvedValue(MERCHANTS);
+  customersList.mockReset().mockResolvedValue(CUSTOMERS_PAGE);
+});
 
 describe('AdminDashboard tile drill-downs', () => {
   it('the Customers tile lists shops with a customer count and no personal data', async () => {

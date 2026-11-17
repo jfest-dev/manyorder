@@ -6,6 +6,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -80,6 +81,35 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
         """)
     List<CustomerOrderStats> aggregateCustomerStats(@Param("merchant") Merchant merchant,
                                                      @Param("excludedStatus") OrderStatus excludedStatus);
+
+    /**
+     * One page of orders across every store for the admin orders list, newest first.
+     * All filtering, ordering and the LIMIT/OFFSET happen in the database, so the list
+     * never loads more than one page even with very many orders. The window is the
+     * half-open [from, to) UTC range; {@code status} narrows by order status; {@code q}
+     * (already lower-cased, empty for none) matches the store name, and {@code orderId}
+     * matches an exact order number when the search term was a number.
+     */
+    @Query(value = """
+            SELECT o FROM Order o
+            WHERE (:from IS NULL OR o.createdAt >= :from)
+              AND (:to IS NULL OR o.createdAt < :to)
+              AND (:status IS NULL OR o.status = :status)
+              AND (:like IS NULL OR LOWER(o.merchant.name) LIKE :like
+                           OR (:orderId IS NOT NULL AND o.id = :orderId))
+            ORDER BY o.createdAt DESC, o.id DESC
+            """,
+           countQuery = """
+            SELECT COUNT(o) FROM Order o
+            WHERE (:from IS NULL OR o.createdAt >= :from)
+              AND (:to IS NULL OR o.createdAt < :to)
+              AND (:status IS NULL OR o.status = :status)
+              AND (:like IS NULL OR LOWER(o.merchant.name) LIKE :like
+                           OR (:orderId IS NOT NULL AND o.id = :orderId))
+            """)
+    Page<Order> adminSearch(@Param("from") LocalDateTime from, @Param("to") LocalDateTime to,
+                            @Param("status") OrderStatus status, @Param("like") String like,
+                            @Param("orderId") Long orderId, Pageable pageable);
 
     // Admin cross-store views (Module 12). Customer data itself stays store-scoped.
     List<Order> findByCustomer(Customer customer);
