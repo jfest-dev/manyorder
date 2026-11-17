@@ -39,7 +39,7 @@ describe('CreateStore slug availability', () => {
     renderCreate();
 
     await user.type(screen.getByPlaceholderText('your-store-name'), 'taken');
-    expect(await screen.findByText("That link isn't available, try another", {}, { timeout: 2000 })).toBeTruthy();
+    expect(await screen.findByText("That address isn't available. Try another.", {}, { timeout: 2000 })).toBeTruthy();
     // One or two client-side alternatives are offered.
     expect(screen.getByRole('button', { name: 'taken-2' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'taken-sg' })).toBeTruthy();

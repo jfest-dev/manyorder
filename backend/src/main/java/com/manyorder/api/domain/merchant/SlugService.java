@@ -77,20 +77,21 @@ public class SlugService {
         return hasValidFormat(slug) && !isReserved(slug) && !isTaken(slug);
     }
 
+    /** The one neutral answer for a store address that is taken, reserved or invalid,
+     *  so reserved names are never revealed. Used by create, rename and the server
+     *  responses alike. */
+    public static final String UNAVAILABLE_MESSAGE = "That address isn't available. Try another.";
+    public static final HttpStatus UNAVAILABLE_STATUS = HttpStatus.CONFLICT;
+
     /**
-     * Validate a requested slug for create/rename. Throws 400 for a bad format,
-     * an over-length value, or a reserved name. The caller checks "taken" itself
-     * (409) so it can allow a store to keep its own current slug.
+     * Validate a requested slug for create/rename. A bad format or a reserved name
+     * gets the same neutral answer as a taken one (the caller checks "taken" itself so
+     * it can allow a store to keep its own current slug), so none of the three cases is
+     * distinguishable and reserved names stay hidden.
      */
     public void requireAssignableFormat(String slug) {
-        if (!hasValidFormat(slug)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Store link must be 1 to " + MAX_LENGTH
-                            + " characters: lowercase letters, numbers and hyphens.");
-        }
-        if (isReserved(slug)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "That store link is reserved. Please choose another.");
+        if (!hasValidFormat(slug) || isReserved(slug)) {
+            throw new ResponseStatusException(UNAVAILABLE_STATUS, UNAVAILABLE_MESSAGE);
         }
     }
 

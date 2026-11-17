@@ -12,7 +12,7 @@ export interface SlugAvailability {
 
 const DEBOUNCE_MS = 350;
 const AVAILABLE = 'This link is available';
-const UNAVAILABLE = "That link isn't available, try another";
+const UNAVAILABLE = "That address isn't available. Try another.";
 
 /**
  * Debounced store-slug availability for the Create Store and Settings forms.

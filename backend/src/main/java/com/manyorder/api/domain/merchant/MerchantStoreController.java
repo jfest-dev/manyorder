@@ -124,8 +124,7 @@ public class MerchantStoreController {
             String slug = slugService.normalize(request.getSlug());
             slugService.requireAssignableFormat(slug);
             if (!slug.equals(merchant.getSlug()) && slugService.isTaken(slug)) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT,
-                        "Store link already taken. Please choose another.");
+                throw new ResponseStatusException(SlugService.UNAVAILABLE_STATUS, SlugService.UNAVAILABLE_MESSAGE);
             }
             merchant.setSlug(slug);
         }
@@ -262,8 +261,7 @@ public class MerchantStoreController {
             String base = slugService.normalize(requested);
             slugService.requireAssignableFormat(base);
             if (slugService.isTaken(base)) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT,
-                        "Store link already taken. Please choose another.");
+                throw new ResponseStatusException(SlugService.UNAVAILABLE_STATUS, SlugService.UNAVAILABLE_MESSAGE);
             }
             return base;
         }

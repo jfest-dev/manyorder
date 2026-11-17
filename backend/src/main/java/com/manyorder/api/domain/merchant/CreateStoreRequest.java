@@ -3,7 +3,6 @@ package com.manyorder.api.domain.merchant;
 import java.math.BigDecimal;
 
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 
@@ -12,10 +11,13 @@ public class CreateStoreRequest {
     @NotBlank
     private String storeName;
 
-    /** Optional; derived from the name when blank. Lowercase letters, digits, hyphens. */
-    @Pattern(regexp = "^$|^[a-z0-9]+(-[a-z0-9]+)*$",
-             message = "may only contain lowercase letters, numbers and hyphens")
-    @Size(max = 50, message = "Store link must be 50 characters or fewer")
+    /**
+     * Optional; derived from the name when blank. Format, length and the reserved
+     * list are all checked server-side by SlugService, which returns the one neutral
+     * "unavailable" answer for a bad format, an over-length, a reserved or a taken
+     * slug alike, so a reserved name is never revealed. No bean-validation here, so
+     * those cases do not short-circuit to a different 400 message.
+     */
     private String slug;
 
     private String storeEmail;
