@@ -49,15 +49,17 @@ beforeEach(() => {
 });
 
 describe('Orders — WhatsApp request ref', () => {
-  it('shows a WhatsApp badge with the reference on the converted order row, and none for a plain order', async () => {
+  it('shows a plain WhatsApp tag (no reference code) on the converted order row, and none for a plain order', async () => {
     renderOrders();
     await screen.findByText('Mei');
-    // The ref shows as a badge on the WhatsApp order's row.
-    const badge = screen.getByText('KB-7Q4F2M');
-    expect(badge).toBeTruthy();
-    expect(badge.getAttribute('title')).toContain('WhatsApp request KB-7Q4F2M');
-    // The plain order carries no ref anywhere.
+    // The row carries a small "WhatsApp" tag that names only the channel.
+    const tag = screen.getByTitle('From WhatsApp request');
+    expect(tag.textContent).toBe('WhatsApp');
+    // The reference code is NOT on the row (it lives in the order detail).
+    expect(screen.queryByText('KB-7Q4F2M')).toBeNull();
+    // The plain order carries no channel tag.
     expect(screen.getByText('Sam')).toBeTruthy();
+    expect(screen.getAllByTitle('From WhatsApp request')).toHaveLength(1);
   });
 
   it('searching the ref code filters to the converted order only', async () => {
@@ -71,15 +73,15 @@ describe('Orders — WhatsApp request ref', () => {
     expect(screen.queryByText('Sam')).toBeNull();
   });
 
-  it('shows the WhatsApp ref in the expanded detail too (row badge + detail row)', async () => {
+  it('shows the WhatsApp ref only in the expanded detail (never on the row)', async () => {
     const user = userEvent.setup();
     renderOrders();
     await screen.findByText('Mei');
 
     await user.click(screen.getByText('Mei'));
     expect(screen.getByText('WhatsApp ref')).toBeTruthy();
-    // Now the ref is present twice: the row badge and the detail value.
-    expect(screen.getAllByText('KB-7Q4F2M')).toHaveLength(2);
+    // The ref appears once: in the detail value only, not on the collapsed row.
+    expect(screen.getAllByText('KB-7Q4F2M')).toHaveLength(1);
 
     await user.click(screen.getByText('Sam'));
     // The plain order has no ref row.

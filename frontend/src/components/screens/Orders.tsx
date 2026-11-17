@@ -162,20 +162,31 @@ function StatCard({ icon, tint, label, value }: { icon: ReactNode; tint: string;
   );
 }
 
-/** Marks an order that came from a WhatsApp request, showing its reference code.
- *  Shown on the order row and in the order detail. */
-function WhatsappBadge({ reference }: { reference: string }) {
+/** The label for the small channel tag on an order row, keyed by the order's source so
+ *  that another channel (for example Instagram) is a one-line addition here. Only the
+ *  channels listed get a tag; app and manual orders show none. Nothing beyond the label
+ *  is built for other channels yet. */
+const SOURCE_TAG_LABEL: Partial<Record<SourceKey, string>> = {
+  WHATSAPP: 'WhatsApp',
+};
+
+/** A small tag marking the channel an order came from (WhatsApp today). It names only the
+ *  channel; the request's reference code is shown in the order detail, not on the row.
+ *  Renders nothing for a source that has no tag (a normal app or manual order). */
+function OrderSourceTag({ source }: { source: SourceKey }) {
+  const label = SOURCE_TAG_LABEL[source];
+  if (!label) return null;
   return (
     <span
-      title={`From WhatsApp request ${reference}`}
+      title={`From ${label} request`}
       style={{
         display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '10px', fontWeight: 700,
-        letterSpacing: '0.02em', padding: '1px 7px 1px 5px', borderRadius: '999px',
-        background: '#DCFCE7', color: '#15803D', lineHeight: 1.6, whiteSpace: 'nowrap',
+        letterSpacing: '0.02em', padding: '2px 8px', borderRadius: '999px',
+        background: '#DCFCE7', color: '#15803D', lineHeight: 1.5, whiteSpace: 'nowrap',
       }}
     >
       <MessageCircle size={11} />
-      {reference}
+      {label}
     </span>
   );
 }
@@ -783,7 +794,7 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
                         color: '#FFFFFF', lineHeight: 1.5,
                       }}>New</span>
                     )}
-                    {o.whatsappRef && <WhatsappBadge reference={o.whatsappRef} />}
+                    <OrderSourceTag source={sourceOf(o)} />
                   </span>
                   <span className="text-small" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}><span className="m-label">Customer</span>{o.contactName || o.customerName || '-'}
                     {o.customerTags.map((t) => <TagChip key={t.name} tag={t} size="xs" />)}

@@ -68,12 +68,11 @@ describe('buildWhatsappRequestMessage', () => {
 });
 
 describe('generateRefCode', () => {
-  it('is two letters from the shop name plus four digits', () => {
-    expect(generateRefCode('Kiri Brew')).toMatch(/^KI-[2-9A-HJ-NP-Z]{6}$/);
-    expect(generateRefCode('seoul & sakura')).toMatch(/^SE-[2-9A-HJ-NP-Z]{6}$/);
+  it('is six characters from the unambiguous alphabet', () => {
+    expect(generateRefCode()).toMatch(/^[2-9A-HJ-NP-Z]{6}$/);
+    expect(generateRefCode()).toMatch(/^[2-9A-HJ-NP-Z]{6}$/);
   });
-  it('falls back to WR when the name has no letters', () => {
-    expect(generateRefCode('123 !!!')).toMatch(/^WR-[2-9A-HJ-NP-Z]{6}$/);
-    expect(generateRefCode('')).toMatch(/^WR-[2-9A-HJ-NP-Z]{6}$/);
+  it('never contains the look-alike characters 0, O, 1 or I', () => {
+    for (let i = 0; i < 300; i++) expect(generateRefCode()).not.toMatch(/[01OI]/);
   });
 });

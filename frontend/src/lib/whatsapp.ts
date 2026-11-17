@@ -169,16 +169,16 @@ export function buildWhatsappRequestMessage(p: WhatsappRequestMessageParams): st
 const REF_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 
 /**
- * A short, readable, client-generated reference like "KB-7Q4F2M": up to two letters
- * from the shop name plus six characters from an unambiguous alphabet. Six characters
- * of a 32-symbol alphabet give ~1.07 billion codes per store, so two customers
- * colliding on one code is vanishingly rare; the server still handles a collision by
- * saving under a fresh code, and keys retry-idempotency on the full request, not the
- * code alone.
+ * A short, readable, client-generated reference like "7Q4F2M": six characters from an
+ * unambiguous alphabet (letters and digits with the look-alikes 0/O and 1/I removed, so
+ * a spoken or copied code can't be misread). Six characters of a 32-symbol alphabet give
+ * ~1.07 billion codes, so two customers colliding on one code is vanishingly rare; the
+ * server still handles a collision by saving under a fresh code, and keys
+ * retry-idempotency on the full request, not the code alone. Older, longer codes already
+ * saved stay valid; only newly generated ones use this shorter form.
  */
-export function generateRefCode(shopName: string): string {
-  const letters = (shopName || '').replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperCase() || 'WR';
-  let rand = '';
-  for (let i = 0; i < 6; i++) rand += REF_ALPHABET[Math.floor(Math.random() * REF_ALPHABET.length)];
-  return `${letters}-${rand}`;
+export function generateRefCode(): string {
+  let code = '';
+  for (let i = 0; i < 6; i++) code += REF_ALPHABET[Math.floor(Math.random() * REF_ALPHABET.length)];
+  return code;
 }

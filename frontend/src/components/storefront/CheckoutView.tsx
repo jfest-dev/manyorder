@@ -261,7 +261,7 @@ export function CheckoutView({ store, items, onBack, onPlaced, offers = [] }: Ch
     if (fulfilment === 'DELIVERY' && !address.trim()) { setError('Please enter a delivery address.'); return; }
     if (precheck && !precheck.ok) { setError(precheck.reasons[0] ?? "This order can't be placed right now."); return; }
 
-    const refCode = generateRefCode(store.name);
+    const refCode = generateRefCode();
     const waItems: WaRequestItem[] = items.map((l) => ({
       quantity: l.quantity,
       productName: l.product.name,
