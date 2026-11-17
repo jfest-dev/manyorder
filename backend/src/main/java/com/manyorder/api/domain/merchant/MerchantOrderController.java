@@ -1,8 +1,6 @@
 package com.manyorder.api.domain.merchant;
 
 import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
@@ -25,7 +23,7 @@ import com.manyorder.api.domain.order.UpdateMerchantOrderRequest;
 import com.manyorder.api.domain.order.UpdateOrderStatusRequest;
 import com.manyorder.api.domain.order.UpdatePaymentStatusRequest;
 import com.manyorder.api.domain.user.User;
-import com.manyorder.api.domain.whatsapprequest.WhatsappRequestRepository;
+import com.manyorder.api.domain.whatsapprequest.WhatsappRequestService;
 import com.manyorder.api.security.CurrentUserService;
 import com.manyorder.api.security.StoreAccessService;
 
@@ -45,16 +43,16 @@ public class MerchantOrderController {
     private final OrderService orderService;
     private final CurrentUserService currentUserService;
     private final StoreAccessService storeAccessService;
-    private final WhatsappRequestRepository whatsappRequestRepository;
+    private final WhatsappRequestService whatsappRequestService;
 
     public MerchantOrderController(OrderService orderService,
                                    CurrentUserService currentUserService,
                                    StoreAccessService storeAccessService,
-                                   WhatsappRequestRepository whatsappRequestRepository) {
+                                   WhatsappRequestService whatsappRequestService) {
         this.orderService = orderService;
         this.currentUserService = currentUserService;
         this.storeAccessService = storeAccessService;
-        this.whatsappRequestRepository = whatsappRequestRepository;
+        this.whatsappRequestService = whatsappRequestService;
     }
 
     @GetMapping
@@ -67,7 +65,7 @@ public class MerchantOrderController {
                 .stream()
                 .map(orderService::toResponse)
                 .toList();
-        attachWhatsappRefs(merchant, responses);
+        whatsappRequestService.attachRefs(merchant, responses);
         return responses;
     }
 
@@ -78,25 +76,8 @@ public class MerchantOrderController {
         User user = currentUserService.require(authentication);
         Merchant merchant = storeAccessService.requireStoreMembership(user, storeId);
         OrderResponse response = orderService.toResponse(orderService.getOrder(merchant, orderId));
-        whatsappRequestRepository.findByMerchantAndConvertedOrderId(merchant, response.getId())
-                .ifPresent(r -> response.setWhatsappRef(r.getRefCode()));
+        whatsappRequestService.attachRef(merchant, response);
         return response;
-    }
-
-    /** Fill in each converted order's originating WhatsApp request ref in one query,
-     *  so the Orders list can show and search it. Orders not made from a request are
-     *  left with a null ref. */
-    private void attachWhatsappRefs(Merchant merchant, List<OrderResponse> responses) {
-        if (responses.isEmpty()) return;
-        List<Long> orderIds = responses.stream().map(OrderResponse::getId).toList();
-        Map<Long, String> refByOrderId = whatsappRequestRepository
-                .findRefCodesByConvertedOrderIds(merchant, orderIds).stream()
-                .filter(row -> row[0] != null && row[1] != null)
-                .collect(Collectors.toMap(row -> (Long) row[0], row -> (String) row[1], (a, b) -> a));
-        for (OrderResponse r : responses) {
-            String ref = refByOrderId.get(r.getId());
-            if (ref != null) r.setWhatsappRef(ref);
-        }
     }
 
     @PostMapping

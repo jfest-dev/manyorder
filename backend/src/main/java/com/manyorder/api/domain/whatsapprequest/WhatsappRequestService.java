@@ -167,6 +167,31 @@ public class WhatsappRequestService {
         return ref + REF_SUFFIX_ALPHABET.charAt(REF_RNG.nextInt(REF_SUFFIX_ALPHABET.length()));
     }
 
+    // ---- Order enrichment (shared by the merchant and admin order views) ---
+
+    /** Fill in each order's originating WhatsApp request ref in one query, so an Orders
+     *  list can show and search it. Orders not made from a request keep a null ref. */
+    @Transactional(readOnly = true)
+    public void attachRefs(Merchant merchant, List<OrderResponse> responses) {
+        if (responses.isEmpty()) return;
+        List<Long> orderIds = responses.stream().map(OrderResponse::getId).toList();
+        java.util.Map<Long, String> refByOrderId = requestRepository
+                .findRefCodesByConvertedOrderIds(merchant, orderIds).stream()
+                .filter(row -> row[0] != null && row[1] != null)
+                .collect(java.util.stream.Collectors.toMap(row -> (Long) row[0], row -> (String) row[1], (a, b) -> a));
+        for (OrderResponse r : responses) {
+            String ref = refByOrderId.get(r.getId());
+            if (ref != null) r.setWhatsappRef(ref);
+        }
+    }
+
+    /** Fill in one order's originating WhatsApp request ref, if it came from a request. */
+    @Transactional(readOnly = true)
+    public void attachRef(Merchant merchant, OrderResponse response) {
+        requestRepository.findByMerchantAndConvertedOrderId(merchant, response.getId())
+                .ifPresent(r -> response.setWhatsappRef(r.getRefCode()));
+    }
+
     // ---- Seller side -------------------------------------------------------
 
     @Transactional(readOnly = true)

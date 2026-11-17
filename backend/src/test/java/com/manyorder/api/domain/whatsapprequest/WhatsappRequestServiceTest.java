@@ -162,6 +162,27 @@ class WhatsappRequestServiceTest {
     }
 
     @Test
+    void attachRefs_fillsConvertedOrdersAndLeavesOthersNull() {
+        Merchant m = store(CheckoutMode.BOTH, "6591234567");
+        Product p = product(m, 10, true);
+        WhatsappRequestService s = svc();
+        WhatsappRequestResponse req = s.create(m.getSlug(), createReq("AT-1", m, p.getId(), 1));
+        OrderResponse fromRequest = s.convert(m, req.id(), manualOrder("Mei", p.getId()));
+        OrderResponse plain = orderService.createMerchantOrder(m, manualOrder("Sam", p.getId()));
+
+        // Batch: the converted order gets its originating ref; a normal order stays null.
+        java.util.List<OrderResponse> list = new java.util.ArrayList<>(java.util.List.of(fromRequest, plain));
+        s.attachRefs(m, list);
+        assertThat(fromRequest.getWhatsappRef()).isEqualTo("AT-1");
+        assertThat(plain.getWhatsappRef()).isNull();
+
+        // Single: the same for one order fetched fresh.
+        OrderResponse one = orderService.toResponse(orderService.getOrder(m, fromRequest.getId()));
+        s.attachRef(m, one);
+        assertThat(one.getWhatsappRef()).isEqualTo("AT-1");
+    }
+
+    @Test
     void convert_fails_cleanly_and_keeps_request_when_stock_is_gone() {
         Merchant m = store(CheckoutMode.BOTH, "6591234567");
         Product p = product(m, 1, true);
