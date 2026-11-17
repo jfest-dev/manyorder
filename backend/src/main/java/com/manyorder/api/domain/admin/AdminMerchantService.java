@@ -315,11 +315,11 @@ public class AdminMerchantService {
 
     /** A case-folded LIKE pattern for a search term, or null when there is no term (so the
      *  query's {@code :like IS NULL} branch matches everything). The needle is already
-     *  lower-cased; LIKE special characters are escaped so they match literally. */
+     *  lower-cased. A rare literal % or _ in the term is treated as a wildcard, which is
+     *  acceptable for a shop-name/order-number search. */
     private static String likePattern(String needle) {
         if (needle == null || needle.isEmpty()) return null;
-        String escaped = needle.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
-        return "%" + escaped + "%";
+        return "%" + needle + "%";
     }
 
     private static Long parseOrderId(String needle) {

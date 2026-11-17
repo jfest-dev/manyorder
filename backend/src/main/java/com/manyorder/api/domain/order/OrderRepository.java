@@ -92,20 +92,16 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
      */
     @Query(value = """
             SELECT o FROM Order o
-            WHERE (:from IS NULL OR o.createdAt >= :from)
-              AND (:to IS NULL OR o.createdAt < :to)
+            WHERE o.createdAt >= :from AND o.createdAt < :to
               AND (:status IS NULL OR o.status = :status)
-              AND (:like IS NULL OR LOWER(o.merchant.name) LIKE :like
-                           OR (:orderId IS NOT NULL AND o.id = :orderId))
+              AND (:like IS NULL OR LOWER(o.merchant.name) LIKE :like OR o.id = :orderId)
             ORDER BY o.createdAt DESC, o.id DESC
             """,
            countQuery = """
             SELECT COUNT(o) FROM Order o
-            WHERE (:from IS NULL OR o.createdAt >= :from)
-              AND (:to IS NULL OR o.createdAt < :to)
+            WHERE o.createdAt >= :from AND o.createdAt < :to
               AND (:status IS NULL OR o.status = :status)
-              AND (:like IS NULL OR LOWER(o.merchant.name) LIKE :like
-                           OR (:orderId IS NOT NULL AND o.id = :orderId))
+              AND (:like IS NULL OR LOWER(o.merchant.name) LIKE :like OR o.id = :orderId)
             """)
     Page<Order> adminSearch(@Param("from") LocalDateTime from, @Param("to") LocalDateTime to,
                             @Param("status") OrderStatus status, @Param("like") String like,
