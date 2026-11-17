@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { SlidersHorizontal } from 'lucide-react';
 import { adminApi, AdminMerchantPage, AdminMerchantSummary, ApiError } from '../../lib/api';
 import { Select, SelectOption } from '../Select';
@@ -85,8 +85,12 @@ export function MerchantsList({ onView, onToggleSuspend, busyId, reloadToken }: 
     return () => { cancelled = true; };
   }, []);
 
-  // Debounce the search box so we don't fire a request per keystroke.
+  // Debounce the search box so we don't fire a request per keystroke. The first render is
+  // skipped: without that, the mount-time run would reset the page to 1 a moment after
+  // load, snapping the list back to page 1 if Next was clicked within the debounce window.
+  const searchMounted = useRef(false);
   useEffect(() => {
+    if (!searchMounted.current) { searchMounted.current = true; return; }
     const id = window.setTimeout(() => { setQ(searchInput.trim()); setPage(1); }, 300);
     return () => window.clearTimeout(id);
   }, [searchInput]);
