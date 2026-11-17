@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
 
 const listMock = vi.fn();
 
@@ -48,7 +49,7 @@ beforeEach(() => {
 describe('Orders admin read-only vs editable', () => {
   it('read-only: no Add Order, and the expanded order has no status or payment change buttons', async () => {
     const user = userEvent.setup();
-    render(<Orders store={STORE} onNavigate={() => {}} adminMerchantId={1} readOnly />);
+    render(<MemoryRouter><Orders store={STORE} onNavigate={() => {}} adminMerchantId={1} readOnly /></MemoryRouter>);
     await screen.findByText('Buyer');
     expect(screen.queryByRole('button', { name: /Add Order/i })).toBeNull();
 
@@ -59,7 +60,7 @@ describe('Orders admin read-only vs editable', () => {
 
   it('editable: Add Order and the status/payment change buttons are present', async () => {
     const user = userEvent.setup();
-    render(<Orders store={STORE} onNavigate={() => {}} adminMerchantId={1} />);
+    render(<MemoryRouter><Orders store={STORE} onNavigate={() => {}} adminMerchantId={1} /></MemoryRouter>);
     await screen.findByText('Buyer');
     expect(screen.getByRole('button', { name: /Add Order/i })).toBeTruthy();
 
