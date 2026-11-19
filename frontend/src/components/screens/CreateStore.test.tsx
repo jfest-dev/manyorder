@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, cleanup, waitFor } from '@testing-library/react';
+import { render, screen, cleanup, waitFor, fireEvent, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
+vi.mock('../../lib/api', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../lib/api')>();
+  return { ...actual, checkStoreSlugAvailable: () => Promise.resolve(true) };
+});
+
 import { CreateStore } from './CreateStore';
 
 function renderCreate(onComplete = vi.fn()) {
@@ -9,7 +15,7 @@ function renderCreate(onComplete = vi.fn()) {
   return onComplete;
 }
 
-beforeEach(() => cleanup());
+beforeEach(() => { cleanup(); try { sessionStorage.clear(); localStorage.clear(); } catch { /* ignore */ } });
 
 describe('CreateStore shared fields', () => {
   it('uses the shared currency label and the six business types (defaults shown)', () => {
@@ -36,5 +42,28 @@ describe('CreateStore shared fields', () => {
     expect(onComplete).toHaveBeenCalledWith(expect.objectContaining({
       name: 'Kiri Brew', category: 'food', currency: 'SGD', phone: '+6598887777',
     }));
+  });
+});
+
+describe('CreateStore live preview', () => {
+  it('shows the shop fallback name and empty state before anything is typed', () => {
+    renderCreate();
+    const preview = screen.getByTestId('store-preview');
+    expect(within(preview).getByText('My Store')).toBeTruthy(); // the shop view's own empty fallback
+    expect(within(preview).getByText('No products yet.')).toBeTruthy();
+  });
+
+  it('reflects the business name in the preview as it is typed', () => {
+    renderCreate();
+    fireEvent.change(screen.getByPlaceholderText('e.g., Noodle House Delights'), { target: { value: 'Demo Cafe' } });
+    const preview = screen.getByTestId('store-preview');
+    expect(within(preview).getByText('Demo Cafe')).toBeTruthy();
+  });
+
+  it('reflects the address in the preview as it is typed', () => {
+    renderCreate();
+    fireEvent.change(screen.getByPlaceholderText('123 Main Street'), { target: { value: '1 Market St' } });
+    const preview = screen.getByTestId('store-preview');
+    expect(within(preview).getByText('1 Market St')).toBeTruthy();
   });
 });

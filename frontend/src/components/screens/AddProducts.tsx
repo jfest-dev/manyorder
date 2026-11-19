@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Plus, Upload, X, Check, Package } from 'lucide-react';
+import { Plus, Upload, X, Check } from 'lucide-react';
 import { FieldInput } from '../Field';
 import { MoneyField } from '../MoneyField';
 import { DatePicker } from '../DatePicker';
@@ -9,11 +9,12 @@ import { Button } from '../Button';
 import { Card } from '../Card';
 import { CategorySelect } from '../CategorySelect';
 import { ModifierGroupsEditor } from '../ModifierGroupsEditor';
+import { StorePreview } from '../StorePreview';
+import { toPreviewProduct } from '../../lib/previewProduct';
 import { formatMoney, priceLimits } from '../../lib/currency';
-import { formatPreorderReady } from '../../lib/datetime';
 import { validatePickedImage, IMAGE_RULE_TEXT, ALLOWED_IMAGE_ACCEPT } from '../../lib/image';
 import { editorGroupsToInputs, validateEditorGroups, type EditorGroup } from '../../lib/modifiers';
-import { productsApi, CreateProductPayload, ApiError } from '../../lib/api';
+import { productsApi, categoriesApi, CreateProductPayload, CategoryResponse, ApiError } from '../../lib/api';
 import { useConfirm } from '../ConfirmDialog';
 
 interface Product {
@@ -95,6 +96,17 @@ export function AddProducts({
   const [formError, setFormError] = useState<Record<string, string>>({});
 
   const limits = priceLimits(currency);
+
+  // Category names (id -> name), resolved once, so the preview can show a product's
+  // category the way the real shop does. Fetched here rather than through each row's
+  // CategorySelect to keep the preview mapping a pure, render-stable lookup.
+  const [categories, setCategories] = useState<CategoryResponse[]>([]);
+  useEffect(() => { categoriesApi.list(storeId).then(setCategories).catch(() => setCategories([])); }, [storeId]);
+  const categoryNameById = useMemo(() => {
+    const m = new Map<string, string>();
+    categories.forEach((c) => m.set(String(c.id), c.name));
+    return m;
+  }, [categories]);
 
   const addProduct = () => setProducts((prev) => [...prev, blank(Date.now().toString())]);
 
@@ -415,43 +427,19 @@ export function AddProducts({
           </div>
         </div>
 
-        {/* Right: live preview */}
+        {/* Right: live preview (the real shop view, driven by the current values) */}
         <div style={{ position: 'sticky', top: '24px', alignSelf: 'start' }}>
-          <div style={{ marginBottom: '12px', textAlign: 'center' }}>
-            <h3 className="text-small" style={{ color: 'var(--text-secondary)' }}>
-              Live preview {previewList.length > 0 && `(${previewList.length} ${previewList.length === 1 ? 'product' : 'products'})`}
-            </h3>
-          </div>
-          <div style={{ width: '280px', margin: '0 auto', background: 'white', borderRadius: '28px', overflow: 'hidden', border: '1px solid var(--border-strong)' }}>
-            <div style={{ height: '560px', display: 'flex', flexDirection: 'column', background: '#F3F4F6' }}>
-              <div style={{ background: storeColor, color: 'white', padding: '16px', textAlign: 'center' }}>
-                <div style={{ width: '48px', height: '48px', borderRadius: '50%', background: 'rgba(255,255,255,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 10px', fontSize: '16px', fontWeight: 600, border: '2px solid rgba(255,255,255,0.3)' }}>
-                  {storeName.substring(0, 2).toUpperCase() || 'MS'}
-                </div>
-                <h2 style={{ fontSize: '16px', fontWeight: 600 }}>{storeName}</h2>
-              </div>
-              <div style={{ flex: 1, background: 'white', padding: '12px', overflowY: 'auto' }}>
-                {previewList.length === 0 ? (
-                  <div style={{ padding: '24px 16px', textAlign: 'center', color: '#9CA3AF', fontSize: '11px' }}>
-                    Products will appear here as you add them.
-                  </div>
-                ) : (
-                  previewList.map((p) => (
-                    <div key={p.id} style={{ padding: '10px', background: '#F9FAFB', borderRadius: '6px', marginBottom: '6px', display: 'flex', gap: '10px', alignItems: 'center' }}>
-                      <div style={{ width: '44px', height: '44px', borderRadius: '4px', flexShrink: 0, overflow: 'hidden', background: '#E5E7EB', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        {p.photoPreview ? <img src={p.photoPreview} alt={p.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <Package size={16} style={{ color: '#9CA3AF' }} />}
-                      </div>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontSize: '13px', fontWeight: 500, color: p.name.trim() ? '#111827' : '#9CA3AF', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'anywhere' }}>{p.name.trim() || 'New product'}</div>
-                        {p.preOrder && (() => { const r = formatPreorderReady(p.readyDate, p.readyTimeStart, p.readyTimeEnd); return <div style={{ fontSize: '9px', color: '#92400E' }}>Pre-order{r ? ` · ${r}` : ''}</div>; })()}
-                      </div>
-                      <div style={{ fontSize: '13px', fontWeight: 600, color: '#111827', flexShrink: 0 }}>{formatMoney(p.price ?? 0, currency)}</div>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
-          </div>
+          <StorePreview
+            store={{ name: storeName, themeColor: storeColor, currency, storeDescription: null, logoUrl: null, phoneNumber: null, address: null, operatingHours: null }}
+            products={previewList.map((p, i) => toPreviewProduct({
+              name: p.name, description: p.description, price: p.price, salePrice: p.salePrice,
+              saleStart: p.saleStart, saleEnd: p.saleEnd, photoPreview: p.photoPreview,
+              categoryName: categoryNameById.get(p.categoryId) ?? null,
+              quantity: p.quantity, preOrder: p.preOrder, readyDate: p.readyDate,
+              readyTimeStart: p.readyTimeStart, readyTimeEnd: p.readyTimeEnd, modifierGroupCount: p.modifierGroups.length,
+            }, i))}
+            label={`Live preview${previewList.length > 0 ? ` (${previewList.length} ${previewList.length === 1 ? 'product' : 'products'})` : ''}`}
+          />
         </div>
       </div>
 

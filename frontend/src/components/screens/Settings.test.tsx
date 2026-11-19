@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, cleanup, waitFor } from '@testing-library/react';
+import { render, screen, cleanup, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 const getStore = vi.fn();
@@ -19,6 +19,7 @@ vi.mock('../../lib/api', async (importOriginal) => {
       sendEmailConfirmation: (id: number) => sendConfirmation(id),
     },
     ordersApi: { ...actual.ordersApi, list: (id: number) => listOrders(id) },
+    productsApi: { ...actual.productsApi, list: () => Promise.resolve([]) },
   };
 });
 
@@ -45,6 +46,20 @@ beforeEach(() => {
   updateStore.mockReset().mockResolvedValue(STORE);
   listOrders.mockReset().mockResolvedValue([]); // no orders by default
   sendConfirmation.mockReset().mockResolvedValue(undefined);
+});
+
+describe('Settings live preview', () => {
+  it('shows the store in the live preview and updates it as a field is typed', async () => {
+    const user = userEvent.setup();
+    renderSettings();
+    const preview = await screen.findByTestId('store-preview');
+    // The preview reflects the loaded store, then updates live as the name is typed.
+    expect(within(preview).getByText('Kiri Brew')).toBeTruthy();
+    const nameInput = screen.getByDisplayValue('Kiri Brew');
+    await user.clear(nameInput);
+    await user.type(nameInput, 'Kiri Cafe');
+    expect(within(preview).getByText('Kiri Cafe')).toBeTruthy();
+  });
 });
 
 describe('Settings store fields', () => {

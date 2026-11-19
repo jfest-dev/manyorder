@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { FieldInput, FieldSelect } from '../Field';
 import { Button } from '../Button';
 import { Card } from '../Card';
+import { StorePreview } from '../StorePreview';
 import { Upload, LogOut, Store, X, Loader2 } from 'lucide-react';
 import { storeInitials } from '../../lib/initials';
 import { PhoneField } from '../PhoneField';
@@ -439,74 +440,22 @@ export function CreateStore({ onComplete, onNavigate, onSignOut, initialLogoFile
           </Card>
         </div>
 
-        {/* Right Column - Live Preview */}
+        {/* Right Column - Live Preview (the real shop view, driven by current values) */}
         <div style={{ position: 'sticky', top: '24px', alignSelf: 'start' }}>
-          <div style={{ marginBottom: '12px', textAlign: 'center' }}>
-            <h3 className="text-small" style={{ color: 'var(--text-secondary)' }}>Live preview</h3>
-          </div>
-
-          <div style={{ display: 'flex', justifyContent: 'center' }}>
-            <div style={{ width: '280px', background: '#FFFFFF', borderRadius: '24px', overflow: 'hidden', border: '1px solid #D1D5DB' }}>
-              <div style={{ height: '560px', display: 'flex', flexDirection: 'column', background: '#F3F4F6' }}>
-                <div style={{ background: selectedColor, color: 'white', padding: '16px', textAlign: 'center' }}>
-                  <div
-                    style={{
-                      width: '48px',
-                      height: '48px',
-                      borderRadius: '50%',
-                      background: 'rgba(255, 255, 255, 0.2)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      margin: '0 auto 10px',
-                      fontSize: '16px',
-                      fontWeight: 600,
-                      overflow: 'hidden',
-                      border: '2px solid rgba(255, 255, 255, 0.3)',
-                    }}
-                  >
-                    {logoPreview ? (
-                      <img src={logoPreview} alt="Store logo" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                    ) : storeInitials(storeName) ? (
-                      storeInitials(storeName)
-                    ) : (
-                      <Store size={20} color="white" />
-                    )}
-                  </div>
-
-                  <h2 style={{ fontSize: '16px', fontWeight: 600, marginBottom: '2px' }}>{storeName || 'Your Store Name'}</h2>
-                  <p style={{ fontSize: '11px', opacity: 0.9 }}>manyorder.app/{storeLink || 'your-store-name'}</p>
-                </div>
-
-                <div style={{ flex: 1, background: 'white', padding: '12px', overflowY: 'auto' }}>
-                  <div style={{ marginTop: '12px', padding: '24px 16px', textAlign: 'center', color: '#9CA3AF', fontSize: '11px' }}>
-                    Your products will appear here.
-                  </div>
-                </div>
-
-                <div style={{ background: 'white', padding: '12px', borderTop: '1px solid #E5E7EB' }}>
-                  <button
-                    style={{
-                      width: '100%',
-                      padding: '10px',
-                      background: '#000000',
-                      color: 'white',
-                      border: 'none',
-                      borderRadius: '6px',
-                      fontSize: '13px',
-                      fontWeight: 600,
-                      cursor: 'default',
-                    }}
-                  >
-                    Order now
-                  </button>
-                  <div style={{ fontSize: '9px', textAlign: 'center', color: '#9CA3AF', marginTop: '6px' }}>
-                    This is how your store link will look to customers.
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+          <StorePreview
+            store={{
+              name: storeName,
+              storeDescription: null,
+              logoUrl: logoPreview || null,
+              themeColor: selectedColor,
+              currency,
+              phoneNumber: phone || null,
+              address: [streetAddress, city, postalCode].map((s) => s.trim()).filter(Boolean).join(', ') || null,
+              operatingHours: operatingHours || null,
+            }}
+            products={[]}
+            caption={`manyorder.app/${storeLink || 'your-store-name'}`}
+          />
         </div>
       </div>
 

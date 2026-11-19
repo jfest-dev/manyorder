@@ -4,7 +4,8 @@ import { Button } from '../Button';
 import { FieldInput, FieldSelect } from '../Field';
 import { Checkbox } from '../Checkbox';
 import { PasswordField } from '../PasswordField';
-import { storesApi, uploadsApi, ordersApi, accountApi, StoreResponse, UpdateStorePayload, ApiError } from '../../lib/api';
+import { storesApi, uploadsApi, ordersApi, accountApi, productsApi, StoreResponse, ProductResponse, UpdateStorePayload, ApiError } from '../../lib/api';
+import { StorePreview } from '../StorePreview';
 import { cloudinaryImage, cloudinarySrcSet } from '../../lib/cloudinary';
 import { validatePickedImage, IMAGE_RULE_TEXT, ALLOWED_IMAGE_ACCEPT } from '../../lib/image';
 import { useConfirm } from '../ConfirmDialog';
@@ -155,6 +156,11 @@ export function Settings({ storeId, onSaved, onArchived }: SettingsProps) {
   const [logoPreview, setLogoPreview] = useState<string>('');
   const [logoError, setLogoError] = useState<string | null>(null);
   const logoInputRef = useRef<HTMLInputElement>(null);
+
+  // The store's real products, for the live preview's product cards (the preview shows
+  // the real shop with the store fields updated live as they're typed).
+  const [storeProducts, setStoreProducts] = useState<ProductResponse[]>([]);
+  useEffect(() => { productsApi.list(storeId).then(setStoreProducts).catch(() => setStoreProducts([])); }, [storeId]);
 
   // Danger Zone (delete store).
   const [showArchive, setShowArchive] = useState(false);
@@ -398,6 +404,18 @@ export function Settings({ storeId, onSaved, onArchived }: SettingsProps) {
     return <p className="text-small" style={{ color: 'var(--text-secondary)' }}>Loading settings…</p>;
   }
 
+  // The store as the live preview should show it, from the form's CURRENT values.
+  const previewStore = {
+    name: form.storeName || '',
+    storeDescription: form.storeDescription || null,
+    logoUrl: logoPreview || form.logoUrl || null,
+    themeColor: form.themeColor || null,
+    currency: form.currency || 'SGD',
+    phoneNumber: form.storePhone || null,
+    address: [form.streetAddress, form.city, form.postalCode].map((s) => (s || '').trim()).filter(Boolean).join(', ') || null,
+    operatingHours: form.operatingHours || null,
+  };
+
   return (
     <div>
       <div style={{ marginBottom: '20px' }}>
@@ -421,7 +439,8 @@ export function Settings({ storeId, onSaved, onArchived }: SettingsProps) {
       {tab === 'account' && <AccountSettings />}
 
       {tab === 'store' && (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', maxWidth: '820px' }}>
+      <div style={{ display: 'flex', gap: '32px', alignItems: 'flex-start', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', flex: '1 1 480px', minWidth: 0, maxWidth: '820px' }}>
         {/* Store details */}
         <div style={sectionCard}>
           <h3 style={{ marginBottom: '20px' }}>Store Details</h3>
@@ -748,6 +767,10 @@ export function Settings({ storeId, onSaved, onArchived }: SettingsProps) {
               <span style={{ color: 'var(--error-color)', fontWeight: 600 }}>Delete this store</span>
             </Button>
           )}
+        </div>
+        </div>
+        <div style={{ position: 'sticky', top: '24px', margin: '0 auto' }}>
+          <StorePreview store={previewStore} products={storeProducts} />
         </div>
       </div>
       )}
