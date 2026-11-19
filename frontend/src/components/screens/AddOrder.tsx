@@ -68,7 +68,7 @@ export function AddOrder({ store, onNavigate }: AddOrderProps) {
     productsApi
       .list(storeId, true)
       .then(setProducts)
-      .catch((e) => alert(e?.message || 'Could not load products'));
+      .catch((e) => { void notify({ message: e?.message || 'Could not load products' }); });
   }, [storeId]);
 
   // Once products are loaded, build the lines for a "Make order" prefill. Items whose
@@ -105,7 +105,7 @@ export function AddOrder({ store, onNavigate }: AddOrderProps) {
 
   const submit = async () => {
     if (!customerName.trim()) {
-      alert('Customer name is required');
+      await notify({ message: 'Customer name is required' });
       return;
     }
     setBusy(true);
@@ -144,7 +144,7 @@ export function AddOrder({ store, onNavigate }: AddOrderProps) {
       });
       onNavigate('orders-all');
     } catch (e: any) {
-      alert(e?.message || 'Could not create order');
+      await notify({ message: e?.message || 'Could not create order' });
     } finally {
       setBusy(false);
     }

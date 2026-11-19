@@ -77,4 +77,17 @@ describe('AddOrder — the order-created popup is the app styled dialog, not a n
     fireEvent.click(screen.getByRole('button', { name: 'View order' }));
     await waitFor(() => expect(onNavigate).toHaveBeenCalledWith('orders-all'));
   });
+
+  it('out-of-stock: shows the server error in the styled dialog, not a native alert', async () => {
+    create.mockRejectedValueOnce(new Error('"Cappuccino" is out of stock.'));
+    render(<ConfirmProvider><AddOrder store={STORE} onNavigate={vi.fn()} /></ConfirmProvider>);
+    await screen.findByPlaceholderText('Enter customer name');
+
+    fireEvent.change(screen.getByPlaceholderText('Enter customer name'), { target: { value: 'Alice' } });
+    fireEvent.click(screen.getByRole('button', { name: /Create Order/ }));
+
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog.textContent).toContain('"Cappuccino" is out of stock.');
+    expect(window.alert).not.toHaveBeenCalled();
+  });
 });
