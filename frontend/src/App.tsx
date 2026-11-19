@@ -224,7 +224,7 @@ function MerchantApp() {
   );
 
   const [stores, setStores] = useState<Store[]>([]);
-  const [storeLimit, setStoreLimit] = useState(3);
+  const [storeLimit, setStoreLimit] = useState(5); // fallback until the server reports the real limit
   // Support address for the suspended-store message; the list endpoint reports it
   // from backend config, with a safe default until the first load returns.
   const [supportEmail, setSupportEmail] = useState('support@manyorder.app');

@@ -19,13 +19,13 @@ import jakarta.persistence.Table;
 
 /**
  * A Merchant row is a single store. One User (role MERCHANT) can own up to
- * three stores; the limit is enforced in MerchantStoreController.
+ * five stores; the limit is enforced in MerchantStoreController.
  */
 @Entity
 @Table(name = "merchants")
 public class Merchant {
 
-    public static final int MAX_STORES_PER_OWNER = 3;
+    public static final int MAX_STORES_PER_OWNER = 5;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

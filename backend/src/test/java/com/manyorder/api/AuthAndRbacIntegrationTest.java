@@ -142,16 +142,19 @@ class AuthAndRbacIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
-    void storeLimit_isThree_andSlugsAreUnique() throws Exception {
+    void storeLimit_isFive_andSlugsAreUnique() throws Exception {
         String token = registerAndGetToken("rbac-limit@test.com", "MERCHANT", null);
         createStore(token, "Limit One", "limit-one");
         createStore(token, "Limit Two", "limit-two");
         createStore(token, "Limit Three", "limit-three");
+        createStore(token, "Limit Four", "limit-four");
+        createStore(token, "Limit Five", "limit-five"); // the fifth is allowed
 
+        // The sixth is refused with the existing plain message.
         mockMvc.perform(post("/merchant/stores")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(Map.of("storeName", "Limit Four"))))
+                        .content(objectMapper.writeValueAsString(Map.of("storeName", "Limit Six"))))
                 .andExpect(status().isConflict());
 
         String other = registerAndGetToken("rbac-limit2@test.com", "MERCHANT", null);

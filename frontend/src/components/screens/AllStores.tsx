@@ -18,7 +18,7 @@ interface AllStoresProps {
   storeLimit?: number;
 }
 
-export function AllStores({ stores, activeStoreId, onStoreChange, onNavigate, storeLimit = 3 }: AllStoresProps) {
+export function AllStores({ stores, activeStoreId, onStoreChange, onNavigate, storeLimit = 5 }: AllStoresProps) {
   const atLimit = stores.length >= storeLimit;
   const getInitials = (name: string) => {
     return name
