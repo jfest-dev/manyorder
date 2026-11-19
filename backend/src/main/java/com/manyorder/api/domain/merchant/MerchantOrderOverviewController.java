@@ -11,6 +11,7 @@ import com.manyorder.api.domain.order.OrderService;
 import com.manyorder.api.domain.order.StoreUnseenCountResponse;
 import com.manyorder.api.domain.user.User;
 import com.manyorder.api.domain.user.UserRole;
+import com.manyorder.api.domain.whatsapprequest.WhatsappRequestService;
 import com.manyorder.api.security.CurrentUserService;
 
 /**
@@ -25,21 +26,27 @@ public class MerchantOrderOverviewController {
     private final OrderService orderService;
     private final CurrentUserService currentUserService;
     private final MerchantRepository merchantRepository;
+    private final WhatsappRequestService whatsappRequestService;
 
     public MerchantOrderOverviewController(OrderService orderService,
                                            CurrentUserService currentUserService,
-                                           MerchantRepository merchantRepository) {
+                                           MerchantRepository merchantRepository,
+                                           WhatsappRequestService whatsappRequestService) {
         this.orderService = orderService;
         this.currentUserService = currentUserService;
         this.merchantRepository = merchantRepository;
+        this.whatsappRequestService = whatsappRequestService;
     }
 
-    /** Unseen new-order count per accessible store. */
+    /** The "new" count per accessible store: unseen storefront orders plus new WhatsApp
+     *  requests, both measured since Orders was last opened, so the sidebar dot appears for
+     *  either and clears when the seller opens Orders. */
     @GetMapping("/unseen-counts")
     public List<StoreUnseenCountResponse> unseenCounts(Authentication authentication) {
         User user = currentUserService.require(authentication);
         return accessibleStores(user).stream()
-                .map(store -> new StoreUnseenCountResponse(store.getId(), orderService.unseenOrderCount(store)))
+                .map(store -> new StoreUnseenCountResponse(store.getId(),
+                        orderService.unseenOrderCount(store) + whatsappRequestService.unseenRequestCount(store)))
                 .toList();
     }
 

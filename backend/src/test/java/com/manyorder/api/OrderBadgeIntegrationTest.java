@@ -76,6 +76,25 @@ class OrderBadgeIntegrationTest extends IntegrationTestBase {
                 .andExpect(status().isOk());
     }
 
+    /** Set this store's checkout mode and WhatsApp number (so it can take requests). */
+    private void setCheckout(String token, long storeId, String mode, String phone) throws Exception {
+        mockMvc.perform(patch("/merchant/stores/" + storeId)
+                        .header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("checkoutMode", mode, "storePhone", phone))))
+                .andExpect(status().isOk());
+    }
+
+    /** A customer sends a WhatsApp order request (a lead, never an order). */
+    private void createWhatsappRequest(String slug, long productId, String refCode) throws Exception {
+        mockMvc.perform(post("/public/stores/" + slug + "/whatsapp-requests")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "refCode", refCode, "customerName", "Req Buyer", "customerPhone", "90000001",
+                                "fulfilmentMethod", "PICKUP",
+                                "items", List.of(Map.of("productId", productId, "quantity", 1))))))
+                .andExpect(status().isCreated());
+    }
+
     // ---------- tests ----------
 
     @Test
@@ -171,6 +190,52 @@ class OrderBadgeIntegrationTest extends IntegrationTestBase {
         // The frontend "New" tag = source STOREFRONT && status PENDING; manual orders never tag.
         assertTrue(storefrontPending, "storefront order exposes source=STOREFRONT and is PENDING (New)");
         assertTrue(manualPresent, "manual order exposes source=MANUAL");
+    }
+
+    @Test
+    void unseenCount_includesNewWhatsappRequests_andClearsOnMarkSeen() throws Exception {
+        String token = registerAndGetToken("badge-wa@test.com", "MERCHANT", null);
+        long storeId = createStore(token, "WA", "badge-wa-store");
+        long productId = createProduct(token, storeId, 100);
+        setCheckout(token, storeId, "BOTH", "6591234567");
+
+        assertEquals(0, unseenCount(token, storeId), "nothing new yet");
+        createWhatsappRequest("badge-wa-store", productId, "WAREQ1");
+        assertEquals(1, unseenCount(token, storeId), "a new WhatsApp request lights the dot");
+
+        markSeen(token, storeId, 200);
+        assertEquals(0, unseenCount(token, storeId), "opening Orders clears the request dot");
+    }
+
+    @Test
+    void appOnlyStore_doesNotCountWhatsappRequests() throws Exception {
+        String token = registerAndGetToken("badge-apponly@test.com", "MERCHANT", null);
+        long storeId = createStore(token, "AppOnly", "badge-apponly-store");
+        long productId = createProduct(token, storeId, 100);
+
+        // Receive a request while the store takes WhatsApp orders...
+        setCheckout(token, storeId, "BOTH", "6591234567");
+        createWhatsappRequest("badge-apponly-store", productId, "WAREQ2");
+        assertEquals(1, unseenCount(token, storeId));
+
+        // ...then switch to App only: the request no longer lights the dot.
+        setCheckout(token, storeId, "APP_ONLY", "6591234567");
+        assertEquals(0, unseenCount(token, storeId), "App-only stores never show the request dot");
+    }
+
+    @Test
+    void whatsappRequest_doesNotCountInOrdersOrCustomers() throws Exception {
+        String token = registerAndGetToken("badge-noleak@test.com", "MERCHANT", null);
+        long storeId = createStore(token, "NoLeak", "badge-noleak-store");
+        long productId = createProduct(token, storeId, 100);
+        setCheckout(token, storeId, "BOTH", "6591234567");
+        createWhatsappRequest("badge-noleak-store", productId, "WAREQ3");
+
+        // A request is a lead, not an order: the dashboard's orders and customers are untouched.
+        JsonNode orders = json(getWithToken("/merchant/stores/" + storeId + "/orders", token, 200));
+        assertEquals(0, orders.size(), "a request creates no order");
+        JsonNode customers = json(getWithToken("/merchant/stores/" + storeId + "/customers", token, 200));
+        assertEquals(0, customers.size(), "a request creates no customer");
     }
 
     @Test

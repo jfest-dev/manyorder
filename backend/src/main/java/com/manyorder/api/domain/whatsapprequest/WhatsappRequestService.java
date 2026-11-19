@@ -205,6 +205,26 @@ public class WhatsappRequestService {
         return requestRepository.countByMerchantAndStatus(merchant, WhatsappRequestStatus.NEW);
     }
 
+    /** "Never opened Orders" (null) → everything since counts; a far-past stand-in keeps
+     *  the query parameter typed, matching the new-orders badge. */
+    private static final LocalDateTime NEVER_VIEWED = LocalDateTime.of(1970, 1, 1, 0, 0);
+
+    /**
+     * How many NEW WhatsApp requests arrived since the seller last opened this store's
+     * Orders screen — for the sidebar "new" dot, alongside the unseen-orders count. Uses
+     * the same "last opened Orders" moment as the orders badge, so opening Orders clears
+     * both. Returns 0 for a store that does not take WhatsApp orders, so an App-only store
+     * never shows the dot for requests.
+     */
+    @Transactional(readOnly = true)
+    public long unseenRequestCount(Merchant merchant) {
+        if (!checkoutModeOf(merchant).allowsWhatsapp()) return 0;
+        LocalDateTime since = merchant.getLastOrdersViewedAt() != null
+                ? merchant.getLastOrdersViewedAt()
+                : NEVER_VIEWED;
+        return requestRepository.countByMerchantAndStatusAndCreatedAtAfter(merchant, WhatsappRequestStatus.NEW, since);
+    }
+
     @Transactional
     public void dismiss(Merchant merchant, Long id) {
         WhatsappRequest wr = requireNew(merchant, id);
