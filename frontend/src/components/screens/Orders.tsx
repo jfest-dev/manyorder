@@ -12,7 +12,7 @@ import { computeOrderStats, ordersWithinRange, ordersInDateRange, ordersToday, t
 import { DatePicker } from '../DatePicker';
 import { TagChip } from '../TagChip';
 import type { Store } from '../../App';
-import { useConfirm } from '../ConfirmDialog';
+import { useConfirm, useAlert } from '../ConfirmDialog';
 import { FilterGroup } from '../orders/FilterControls';
 import {
   type OrderFilters, type StatusKey, type PaymentKey, type SourceKey, type FilterChip,
@@ -336,6 +336,7 @@ function FilterPanel(p: FilterPanelProps) {
 
 export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = false, onEditOrder, adminMerchantId, readOnly = false }: OrdersProps) {
   const confirm = useConfirm();
+  const notify = useAlert();
   const storeId = Number(store.id);
   const isAdmin = adminMerchantId != null;
   const api = useMemo(() => (isAdmin
@@ -423,7 +424,7 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
     try {
       setOrders(await api.list());
     } catch (e: any) {
-      alert(e?.message || 'Could not load orders');
+      await notify({ message: e?.message || 'Could not load orders' });
     } finally {
       setLoading(false);
     }
@@ -499,7 +500,7 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
     try {
       applyUpdated(await api.updateStatus(order.id, status));
     } catch (e: any) {
-      alert(e?.message || 'Status update failed');
+      await notify({ message: e?.message || 'Status update failed' });
     } finally {
       setBusyOrderId(null);
     }
@@ -511,7 +512,7 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
     try {
       applyUpdated(await api.updatePaymentStatus(order.id, paymentStatus));
     } catch (e: any) {
-      alert(e?.message || 'Payment update failed');
+      await notify({ message: e?.message || 'Payment update failed' });
     } finally {
       setBusyOrderId(null);
     }
