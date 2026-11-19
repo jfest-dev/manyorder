@@ -48,6 +48,29 @@ beforeEach(() => {
   } as unknown as MediaQueryList));
 });
 
+describe('Orders — table column layout', () => {
+  it('lays the header and rows on one shared template, with an Order column wide enough for its tags', async () => {
+    renderOrders();
+    await screen.findByText('Mei');
+
+    const head = document.querySelector('.orders-head') as HTMLElement;
+    const row = document.querySelector('.orders-row') as HTMLElement;
+    expect(head).toBeTruthy();
+    expect(row).toBeTruthy();
+
+    // Header and rows use the exact same column template, so columns can never drift apart.
+    const headCols = head.style.gridTemplateColumns;
+    expect(row.style.gridTemplateColumns).toBe(headCols);
+
+    // The first (Order) column is wide enough to hold the order number together with its
+    // small tags (the "New" marker and the ~86px channel tag), so a tag is laid out inside
+    // the column instead of spilling into the Customer column. The old 78px only fit the
+    // bare number.
+    const firstTrack = parseInt(headCols.split(/\s+/)[0], 10);
+    expect(firstTrack).toBeGreaterThanOrEqual(90);
+  });
+});
+
 describe('Orders — WhatsApp request ref', () => {
   it('shows a plain WhatsApp tag (no reference code) on the converted order row, and none for a plain order', async () => {
     renderOrders();

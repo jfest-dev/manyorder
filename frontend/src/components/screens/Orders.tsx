@@ -133,6 +133,13 @@ function CopyValue({ text, muted = false }: { text: string; muted?: boolean }) {
   );
 }
 
+// One shared column template for the orders table header and its rows, so the two can
+// never drift apart. The first (Order) column is wide enough to hold the order number
+// alongside its small tags (the "New" marker and the channel tag), so a tag is laid out
+// inside the column and never spills across the gap into the Customer column. The old
+// width only fit the bare number, which let a tag overflow and touch the next column.
+const ORDERS_GRID_COLUMNS = '96px 1.2fr 96px 92px 90px 96px 52px 120px 0.9fr 36px';
+
 // Time-range scope for the whole screen: 'today', rolling presets, custom range.
 type TileRange = RangeKey | 'today' | 'custom';
 const RANGE_OPTIONS: { key: TileRange; label: string }[] = [
@@ -726,7 +733,7 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
         <div
           className="text-xs orders-head"
           style={{
-            display: 'grid', gridTemplateColumns: '78px 1.2fr 96px 92px 90px 96px 52px 120px 0.9fr 36px',
+            display: 'grid', gridTemplateColumns: ORDERS_GRID_COLUMNS,
             gap: '12px', padding: '14px 20px', background: 'var(--bg-card-subtle)',
             color: 'var(--text-secondary)', fontWeight: 600,
           }}
@@ -759,7 +766,7 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
                   onClick={() => toggleExpanded(o.id)}
                   className="orders-row"
                   style={{
-                    display: 'grid', gridTemplateColumns: '78px 1.2fr 96px 92px 90px 96px 52px 120px 0.9fr 36px',
+                    display: 'grid', gridTemplateColumns: ORDERS_GRID_COLUMNS,
                     gap: '12px', padding: '16px 20px', alignItems: 'center', cursor: 'pointer',
                     opacity: busy ? 0.6 : 1,
                   }}
