@@ -30,11 +30,11 @@ const RESTORING: ConfirmReasonOptions = {
 };
 
 function AlertHarness() {
-  const alert = useAlert();
+  const notify = useAlert();
   const [done, setDone] = useState('pending');
   return (
     <>
-      <button onClick={async () => { await alert({ title: 'Order created', message: 'Order #7 is created for Mei.', buttonLabel: 'View order' }); setDone('acknowledged'); }}>open-alert</button>
+      <button onClick={async () => { await notify({ title: 'Order created', message: 'Order #7 is created for Mei.', buttonLabel: 'View order' }); setDone('acknowledged'); }}>open-alert</button>
       <div data-testid="alert-result">{done}</div>
     </>
   );
@@ -42,7 +42,7 @@ function AlertHarness() {
 
 beforeEach(() => cleanup());
 
-describe('alert (one-button styled dialog)', () => {
+describe('the one-button styled dialog', () => {
   it('shows a single-button dialog and resolves when the button is pressed', async () => {
     const user = userEvent.setup();
     render(<ConfirmProvider><AlertHarness /></ConfirmProvider>);
