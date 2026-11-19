@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { Navigate, Route, Routes, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { AppShell } from './components/AppShell';
+import { useAlert } from './components/ConfirmDialog';
 import { Toast } from './components/Toast';
 // Small, common entry pages stay eager so /signin and the token links paint at once.
 import { SignIn } from './components/screens/SignIn';
@@ -206,6 +207,7 @@ function RedirectIfAuthed({ children }: { children: React.ReactNode }) {
 /** The authenticated merchant/staff dashboard (legacy screen-switcher, now JWT + REST). */
 function MerchantApp() {
   const { user, logout } = useAuth();
+  const notify = useAlert();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const isStaff = user?.role === 'STAFF';
@@ -506,7 +508,7 @@ function MerchantApp() {
       setActiveScreen('onboarding-2');
     } catch (e: any) {
       // Stay on step 1 and surface the error (e.g. 409 slug already taken).
-      alert(e instanceof ApiError ? e.message : 'Store create failed. Check console.');
+      await notify({ message: e instanceof ApiError ? e.message : 'Store create failed. Check console.' });
     }
   };
 
@@ -522,7 +524,7 @@ function MerchantApp() {
   // In-dashboard Create Store (stores 2-3) -> no products step, create directly.
   const handleDirectStoreCreate = async (data: DraftStore & { logoFile?: File | null }) => {
     if (stores.length >= storeLimit) {
-      alert(`Store limit reached (${stores.length} of ${storeLimit}).`);
+      await notify({ message: `Store limit reached (${stores.length} of ${storeLimit}).` });
       setActiveScreen('stores-all');
       return;
     }
@@ -533,7 +535,7 @@ function MerchantApp() {
       setActiveStoreId(newStore.id);
       setActiveScreen('dashboard');
     } catch (e: any) {
-      alert(e instanceof ApiError ? e.message : 'Store create failed. Check console.');
+      await notify({ message: e instanceof ApiError ? e.message : 'Store create failed. Check console.' });
     }
   };
 
@@ -550,7 +552,7 @@ function MerchantApp() {
 
   const navigateScreen = (screen: string) => {
     if (isStaff && STAFF_BLOCKED_SCREENS.includes(screen as Screen)) {
-      alert('Staff accounts can view orders and products only.');
+      void notify({ message: 'Staff accounts can view orders and products only.' });
       return;
     }
     const apply = () => {
