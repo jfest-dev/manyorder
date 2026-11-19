@@ -9,6 +9,7 @@ import { ordersApi, productsApi, ProductResponse, OrderType, OrderStatus } from 
 import { formatMoney } from '../../lib/currency';
 import { lineSignature } from '../../lib/cart';
 import { resolveSelectedOptions, type ResolvedOption } from '../../lib/modifiers';
+import { useAlert } from '../ConfirmDialog';
 import type { Store } from '../../App';
 
 interface EditOrderProps {
@@ -47,6 +48,7 @@ const ITEMS_EDITABLE: OrderStatus[] = ['PENDING', 'CONFIRMED'];
 
 export function EditOrder({ store, orderId, onNavigate }: EditOrderProps) {
   const storeId = Number(store.id);
+  const notify = useAlert();
 
   const [products, setProducts] = useState<ProductResponse[]>([]);
   const [loading, setLoading] = useState(true);
@@ -108,7 +110,7 @@ export function EditOrder({ store, orderId, onNavigate }: EditOrderProps) {
           }),
         );
       })
-      .catch((e) => alert(e?.message || 'Could not load order'))
+      .catch((e) => { void notify({ message: e?.message || 'Could not load order' }); })
       .finally(() => active && setLoading(false));
     return () => {
       active = false;
@@ -137,7 +139,7 @@ export function EditOrder({ store, orderId, onNavigate }: EditOrderProps) {
 
   const submit = async () => {
     if (!customerName.trim()) {
-      alert('Customer name is required');
+      await notify({ message: 'Customer name is required' });
       return;
     }
     setBusy(true);
@@ -163,10 +165,10 @@ export function EditOrder({ store, orderId, onNavigate }: EditOrderProps) {
             })) }
           : {}),
       });
-      alert(`Order #${updated.id} updated`);
+      await notify({ title: 'Order updated', message: `Order #${updated.id} updated`, buttonLabel: 'View order' });
       onNavigate('orders-all');
     } catch (e: any) {
-      alert(e?.message || 'Could not update order');
+      await notify({ message: e?.message || 'Could not update order' });
     } finally {
       setBusy(false);
     }
