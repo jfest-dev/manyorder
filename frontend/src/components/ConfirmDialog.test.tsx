@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { useState } from 'react';
 import { render, screen, cleanup, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { ConfirmProvider, useConfirmReason, type ConfirmReasonOptions, type ConfirmReasonResult } from './ConfirmDialog';
+import { ConfirmProvider, useConfirmReason, useAlert, type ConfirmReasonOptions, type ConfirmReasonResult } from './ConfirmDialog';
 
 function Harness({ opts }: { opts: ConfirmReasonOptions }) {
   const confirmReason = useConfirmReason();
@@ -29,7 +29,37 @@ const RESTORING: ConfirmReasonOptions = {
   reasonOptional: true, emailOwnerDefault: true,
 };
 
+function AlertHarness() {
+  const alert = useAlert();
+  const [done, setDone] = useState('pending');
+  return (
+    <>
+      <button onClick={async () => { await alert({ title: 'Order created', message: 'Order #7 is created for Mei.', buttonLabel: 'View order' }); setDone('acknowledged'); }}>open-alert</button>
+      <div data-testid="alert-result">{done}</div>
+    </>
+  );
+}
+
 beforeEach(() => cleanup());
+
+describe('alert (one-button styled dialog)', () => {
+  it('shows a single-button dialog and resolves when the button is pressed', async () => {
+    const user = userEvent.setup();
+    render(<ConfirmProvider><AlertHarness /></ConfirmProvider>);
+
+    await user.click(screen.getByRole('button', { name: 'open-alert' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog.textContent).toContain('Order created');
+    expect(dialog.textContent).toContain('Order #7 is created for Mei.');
+    // Exactly one action button, labelled as given.
+    const viewBtn = screen.getByRole('button', { name: 'View order' });
+    expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
+
+    await user.click(viewBtn);
+    await waitFor(() => expect(screen.getByTestId('alert-result').textContent).toBe('acknowledged'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+});
 
 describe('confirmReason dialog', () => {
   it('requires a reason before confirming, then resolves with it (emailOwner defaults true)', async () => {

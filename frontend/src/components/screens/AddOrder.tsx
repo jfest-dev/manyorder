@@ -9,6 +9,7 @@ import { formatMoney } from '../../lib/currency';
 import { lineSignature } from '../../lib/cart';
 import { resolveSelectedOptions, type ResolvedOption } from '../../lib/modifiers';
 import { takePendingConvert } from '../../lib/whatsappConvert';
+import { useAlert } from '../ConfirmDialog';
 import type { Store } from '../../App';
 
 interface AddOrderProps {
@@ -41,6 +42,7 @@ const textareaStyle: React.CSSProperties = {
 
 export function AddOrder({ store, onNavigate }: AddOrderProps) {
   const storeId = Number(store.id);
+  const notify = useAlert();
 
   // "Make order" handoff: taken once on mount. When present, this screen pre-fills from
   // the request and its save converts the request into an order instead of creating one.
@@ -132,7 +134,14 @@ export function AddOrder({ store, onNavigate }: AddOrderProps) {
       const order = prefill
         ? await whatsappRequestsApi.convert(storeId, prefill.requestId, payload)
         : await ordersApi.create(storeId, payload);
-      alert(prefill ? `Order #${order.id} created from request ${prefill.refCode}` : `Order #${order.id} created`);
+      const who = customerName.trim();
+      await notify({
+        title: 'Order created',
+        message: prefill
+          ? `Request ${prefill.refCode} is now order #${order.id} for ${who}.`
+          : `Order #${order.id} is created for ${who}.`,
+        buttonLabel: 'View order',
+      });
       onNavigate('orders-all');
     } catch (e: any) {
       alert(e?.message || 'Could not create order');
