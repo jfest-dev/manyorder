@@ -42,8 +42,10 @@ class StoreArchiveIntegrationTest extends IntegrationTestBase {
         createStore(token, "Slot One", "arch-slot-1");
         long second = createStore(token, "Slot Two", "arch-slot-2");
         createStore(token, "Slot Three", "arch-slot-3");
+        createStore(token, "Slot Four", "arch-slot-4");
+        createStore(token, "Slot Five", "arch-slot-5");
 
-        // At the 3-store limit, a 4th create is rejected...
+        // At the 5-store limit, a 6th create is rejected...
         mockMvc.perform(post("/merchant/stores")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -54,9 +56,9 @@ class StoreArchiveIntegrationTest extends IntegrationTestBase {
         archive(token, second, "password123", 204);
 
         MvcResult stores = getWithToken("/merchant/stores", token, 200);
-        org.junit.jupiter.api.Assertions.assertEquals(2, json(stores).get("stores").size());
+        org.junit.jupiter.api.Assertions.assertEquals(4, json(stores).get("stores").size());
 
-        createStore(token, "New Fourth", "arch-slot-4");
+        createStore(token, "New Sixth", "arch-slot-6");
     }
 
     @Test
