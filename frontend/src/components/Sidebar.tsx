@@ -1,6 +1,7 @@
-import { Store, Package, LayoutDashboard, Settings, ShoppingCart, Users, ChevronDown, LogOut, Megaphone, Crown, Check, Truck } from 'lucide-react';
+import { ChevronDown, LogOut, Check } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import { NavItem } from './NavItem';
+import { MENU } from './merchantMenu';
 import { cloudinaryImage, cloudinarySrcSet } from '../lib/cloudinary';
 import { useConfirm } from './ConfirmDialog';
 import { useAuth } from '../context/AuthContext';
@@ -81,19 +82,21 @@ export function Sidebar({
       .slice(0, 2);
   };
 
+  // Sub-item destinations are sourced from the shared MENU where they overlap with
+  // the bottom bar, so the two navigations can't drift apart.
   const productSubItems = [
-    { label: 'All Products', id: 'products-all' },
+    { label: 'All Products', id: MENU.products.screen },
     { label: 'Add Product', id: 'products-add' },
-    { label: 'Categories', id: 'products-categories' },
+    { label: 'Categories', id: MENU.categories.screen },
   ];
 
   const storeSubItems = [
-    { label: 'All Stores', id: 'stores-all' },
+    { label: 'All Stores', id: MENU.stores.screen },
     { label: 'Create Store', id: 'stores-create' },
   ];
 
   const orderSubItems = [
-    { label: 'All Orders', id: 'orders-all' },
+    { label: 'All Orders', id: MENU.orders.screen },
     { label: 'Add Order', id: 'orders-add' },
   ];
 
@@ -376,14 +379,14 @@ export function Sidebar({
           {/* Navigation */}
           <nav style={{ flex: 1, padding: '12px 8px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
             <NavItem
-              icon={LayoutDashboard}
+              icon={MENU.dashboard.icon}
               label="Dashboard"
-              active={activeItem === 'dashboard'}
-              onClick={() => onNavigate('dashboard')}
+              active={activeItem === MENU.dashboard.screen}
+              onClick={() => onNavigate(MENU.dashboard.screen)}
             />
 
             <NavItem
-              icon={ShoppingCart}
+              icon={MENU.orders.icon}
               label="Orders"
               active={activeItem.startsWith('orders-')}
               onClick={() => {}}
@@ -396,7 +399,7 @@ export function Sidebar({
             />
 
             <NavItem
-              icon={Package}
+              icon={MENU.products.icon}
               label="Products"
               active={activeItem.startsWith('products-')}
               onClick={() => {}}
@@ -408,28 +411,28 @@ export function Sidebar({
             />
 
             <NavItem
-              icon={Users}
+              icon={MENU.customers.icon}
               label="Customers"
-              active={activeItem === 'customers'}
-              onClick={() => onNavigate('customers')}
+              active={activeItem === MENU.customers.screen}
+              onClick={() => onNavigate(MENU.customers.screen)}
             />
 
             <NavItem
-              icon={Megaphone}
+              icon={MENU.marketing.icon}
               label="Marketing"
-              active={activeItem === 'marketing'}
-              onClick={() => onNavigate('marketing')}
+              active={activeItem === MENU.marketing.screen}
+              onClick={() => onNavigate(MENU.marketing.screen)}
             />
 
             <NavItem
-              icon={Truck}
+              icon={MENU.delivery.icon}
               label="Delivery"
-              active={activeItem === 'delivery'}
-              onClick={() => onNavigate('delivery')}
+              active={activeItem === MENU.delivery.screen}
+              onClick={() => onNavigate(MENU.delivery.screen)}
             />
 
             <NavItem
-              icon={Store}
+              icon={MENU.stores.icon}
               label="Stores"
               active={activeItem.startsWith('stores-')}
               onClick={() => {}}
@@ -443,10 +446,10 @@ export function Sidebar({
             <div style={{ margin: '16px 0', borderTop: '1px solid var(--border-subtle)' }} />
 
             <NavItem
-              icon={Settings}
+              icon={MENU.settings.icon}
               label="Settings"
-              active={activeItem === 'settings'}
-              onClick={() => onNavigate('settings')}
+              active={activeItem === MENU.settings.screen}
+              onClick={() => onNavigate(MENU.settings.screen)}
             />
           </nav>
 
