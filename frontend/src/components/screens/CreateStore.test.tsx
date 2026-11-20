@@ -24,8 +24,8 @@ describe('CreateStore shared fields', () => {
     expect(screen.getByText('SGD - Singapore dollar')).toBeTruthy();
     // Business type default (code "food") shows its shared label.
     expect(screen.getByText('Food & Beverage')).toBeTruthy();
-    // Shared phone input (country code + number).
-    expect(screen.getByLabelText('Country code')).toBeTruthy();
+    // Shared phone input (country picker + number).
+    expect(screen.getByRole('button', { name: /Country Singapore \+65/ })).toBeTruthy();
     expect(screen.getByLabelText('Phone number')).toBeTruthy();
   });
 

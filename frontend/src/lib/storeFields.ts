@@ -38,6 +38,18 @@ export const CURRENCIES: Option[] = [
 /** Country codes offered by the shared phone input. */
 export const PHONE_COUNTRY_CODES = ['+65', '+62'];
 
+/** A country offered by the phone field: dial code, display name, and flag id. */
+export interface PhoneCountry { code: string; name: string; iso: string; }
+
+/** The single list that drives the phone field's closed value and open list. */
+export const PHONE_COUNTRIES: PhoneCountry[] = [
+  { code: '+65', name: 'Singapore', iso: 'sg' },
+  { code: '+62', name: 'Indonesia', iso: 'id' },
+];
+
+export const phoneCountryByCode = (code: string): PhoneCountry | undefined =>
+  PHONE_COUNTRIES.find((c) => c.code === code);
+
 /** Full names shown in the open dropdown list. */
 export const PHONE_COUNTRY_OPTIONS: Option[] = [
   { value: '+65', label: 'Singapore +65' },
