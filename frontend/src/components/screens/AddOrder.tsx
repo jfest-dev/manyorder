@@ -3,6 +3,7 @@ import { Trash2 } from 'lucide-react';
 import { Button } from '../Button';
 import { FieldInput, FieldSelect } from '../Field';
 import { OrderTypeToggle } from '../OrderTypeToggle';
+import { AutoTextarea } from '../AutoTextarea';
 import {
   ManualLineComposer,
   type ComposedLine,
@@ -230,15 +231,14 @@ export function AddOrder({ store, onNavigate }: AddOrderProps) {
               {orderType === 'DELIVERY' && (
                 <div>
                   <p className="text-small" style={{ fontWeight: 500, marginBottom: '6px' }}>Delivery Address</p>
-                  <textarea
-                    style={textareaStyle}
-                    placeholder="Address can be added later if you don't have it yet"
+                  <AutoTextarea
                     value={deliveryAddress}
-                    onChange={(e) => setDeliveryAddress(e.target.value)}
+                    onChange={setDeliveryAddress}
+                    maxLength={255}
+                    ariaLabel="Delivery Address"
+                    placeholder="Address can be added later if you don't have it yet"
+                    helperText="Optional. You can fill this in later via Edit Order."
                   />
-                  <p className="text-xs" style={{ color: 'var(--text-muted)', marginTop: '4px' }}>
-                    Optional. You can fill this in later via Edit Order.
-                  </p>
                 </div>
               )}
             </div>
@@ -332,11 +332,12 @@ export function AddOrder({ store, onNavigate }: AddOrderProps) {
               </div>
               <div>
                 <p className="text-small" style={{ fontWeight: 500, marginBottom: '6px' }}>Notes</p>
-                <textarea
-                  style={textareaStyle}
-                  placeholder="Anything to remember about this order"
+                <AutoTextarea
                   value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
+                  onChange={setNotes}
+                  maxLength={255}
+                  ariaLabel="Notes"
+                  placeholder="Anything to remember about this order"
                 />
               </div>
             </div>

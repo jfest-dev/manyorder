@@ -3,6 +3,7 @@ package com.manyorder.api.domain.merchant;
 import java.math.BigDecimal;
 
 import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
 
 /**
  * Full delivery configuration for a store — absolute semantics (the Delivery
@@ -21,6 +22,7 @@ public class DeliverySettingsRequest {
     private BigDecimal freeDeliveryThreshold;
 
     /** Custom customer-facing wording for the to-be-confirmed case; null/blank → storefront default. */
+    @Size(max = 500, message = "Message must be 500 characters or fewer")
     private String deliveryToBeConfirmedMessage;
 
     /** BOTH | PICKUP_ONLY | DELIVERY_ONLY. Null leaves the current mode unchanged. */

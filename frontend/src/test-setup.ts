@@ -7,4 +7,19 @@ if (typeof window !== 'undefined') {
   if (!proto.setPointerCapture) proto.setPointerCapture = () => {};
   if (!proto.releasePointerCapture) proto.releasePointerCapture = () => {};
   if (!proto.scrollIntoView) proto.scrollIntoView = () => {};
+
+  // jsdom has no matchMedia; default to the desktop breakpoint so components using
+  // useMediaQuery render. Tests that need a phone call mockMatchMedia(true).
+  if (!window.matchMedia) {
+    window.matchMedia = ((query: string) => ({
+      matches: /min-width/.test(query),
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia;
+  }
 }

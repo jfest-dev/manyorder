@@ -3,6 +3,7 @@ import { Truck, MessageCircle, Check } from 'lucide-react';
 import { Button } from '../Button';
 import { Checkbox } from '../Checkbox';
 import { FieldInput } from '../Field';
+import { AutoTextarea } from '../AutoTextarea';
 import { MoneyField } from '../MoneyField';
 import { storesApi, StoreResponse, ApiError, type FulfilmentMode, type CheckoutMode } from '../../lib/api';
 import { formatMoney } from '../../lib/currency';
@@ -294,12 +295,14 @@ export function Delivery({ storeId, currency, onSaved }: DeliveryProps) {
               title="Confirm the fee later (to be confirmed)"
               desc="Checkout shows an estimated total; you confirm the delivery fee with the customer over WhatsApp, then edit the order to add it."
             >
-              <FieldInput
+              <AutoTextarea
                 label="Message shown to customers"
-                multiline
-                rows={3}
                 value={tbcMessage}
                 onChange={setTbcMessage}
+                maxLength={500}
+                ariaLabel="Message shown to customers"
+                writeMore
+                editorTitle="Delivery message"
                 placeholder={DEFAULT_DELIVERY_TBC_MESSAGE}
                 helperText="Optional. Leave blank to use the default wording. e.g. “Delivery fee depends on your location; we’ll confirm on WhatsApp.”"
               />

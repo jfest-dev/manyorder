@@ -30,6 +30,7 @@ public class UpdateStoreRequest {
     @Size(max = 200, message = "Store description must be 200 characters or fewer")
     private String storeDescription;
     private String operatingHours;
+    @Size(max = 1000, message = "Payment instruction must be 1000 characters or fewer")
     private String paymentInstruction;
 
     /** Flat delivery fee. Null leaves it unchanged; 0 means no fee (free delivery). */

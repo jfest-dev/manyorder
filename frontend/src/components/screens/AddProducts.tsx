@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Plus, Upload, X, Check } from 'lucide-react';
 import { FieldInput } from '../Field';
+import { AutoTextarea } from '../AutoTextarea';
 import { MoneyField } from '../MoneyField';
 import { DatePicker } from '../DatePicker';
 import { PreorderScheduleFields } from '../PreorderScheduleFields';
@@ -324,7 +325,7 @@ export function AddProducts({
                     </div>
 
                     <FieldInput label="Product Name" placeholder="Iced White" value={product.name} onChange={(v) => update(product.id, 'name', v)} maxLength={255} error={errors[product.id]?.name} />
-                    <FieldInput label="Description" placeholder="250ml - Signature" value={product.description} onChange={(v) => update(product.id, 'description', v)} helperText="Brief description or variant info" maxLength={5000} multiline />
+                    <AutoTextarea label="Description" placeholder="250ml - Signature" value={product.description} onChange={(v) => update(product.id, 'description', v)} helperText="Brief description or variant info" maxLength={5000} ariaLabel="Description" writeMore editorTitle="Product description" />
                     <CategorySelect
                       storeId={storeId}
                       value={product.categoryId}

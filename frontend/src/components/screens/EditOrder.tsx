@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { Button } from '../Button';
 import { FieldInput } from '../Field';
+import { AutoTextarea } from '../AutoTextarea';
 import { OrderTypeToggle } from '../OrderTypeToggle';
 import { MoneyField } from '../MoneyField';
 import { ManualLineComposer, type ComposedLine } from '../ManualLineComposer';
@@ -204,11 +205,12 @@ export function EditOrder({ store, orderId, onNavigate }: EditOrderProps) {
               {orderType === 'DELIVERY' && (
                 <div>
                   <p className="text-small" style={{ fontWeight: 500, marginBottom: '6px' }}>Delivery Address</p>
-                  <textarea
-                    style={textareaStyle}
-                    placeholder="Address can be added later if you don't have it yet"
+                  <AutoTextarea
                     value={deliveryAddress}
-                    onChange={(e) => setDeliveryAddress(e.target.value)}
+                    onChange={setDeliveryAddress}
+                    maxLength={255}
+                    ariaLabel="Delivery Address"
+                    placeholder="Address can be added later if you don't have it yet"
                   />
                   <p className="text-xs" style={{ color: 'var(--text-muted)', marginTop: '4px' }}>
                     Switching to Pickup clears the address.
@@ -290,11 +292,12 @@ export function EditOrder({ store, orderId, onNavigate }: EditOrderProps) {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
           <div style={sectionCard}>
             <h3 style={{ marginBottom: '20px' }}>Notes</h3>
-            <textarea
-              style={textareaStyle}
-              placeholder="Anything to remember about this order"
+            <AutoTextarea
               value={notes}
-              onChange={(e) => setNotes(e.target.value)}
+              onChange={setNotes}
+              maxLength={255}
+              ariaLabel="Notes"
+              placeholder="Anything to remember about this order"
             />
           </div>
 

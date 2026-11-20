@@ -6,6 +6,7 @@ import { Checkbox } from '../Checkbox';
 import { PasswordField } from '../PasswordField';
 import { storesApi, uploadsApi, ordersApi, accountApi, productsApi, StoreResponse, ProductResponse, UpdateStorePayload, ApiError } from '../../lib/api';
 import { StorePreview } from '../StorePreview';
+import { AutoTextarea } from '../AutoTextarea';
 import { cloudinaryImage, cloudinarySrcSet } from '../../lib/cloudinary';
 import { validatePickedImage, IMAGE_RULE_TEXT, ALLOWED_IMAGE_ACCEPT } from '../../lib/image';
 import { useConfirm } from '../ConfirmDialog';
@@ -648,15 +649,14 @@ export function Settings({ storeId, onSaved, onArchived }: SettingsProps) {
             </div>
             <div>
               <p className="text-small" style={{ fontWeight: 500, marginBottom: '6px' }}>Store Description</p>
-              <textarea
-                style={textareaStyle}
-                maxLength={200}
+              <AutoTextarea
                 value={form.storeDescription || ''}
-                onChange={(e) => set('storeDescription', e.target.value.slice(0, 200))}
+                onChange={(v) => set('storeDescription', v)}
+                maxLength={200}
+                ariaLabel="Store Description"
+                writeMore
+                editorTitle="Store description"
               />
-              <p className="text-xs" style={{ color: (form.storeDescription || '').length >= 200 ? '#B91C1C' : 'var(--text-muted)', marginTop: '4px', textAlign: 'right' }}>
-                {(form.storeDescription || '').length}/200
-              </p>
             </div>
           </div>
 
@@ -676,11 +676,14 @@ export function Settings({ storeId, onSaved, onArchived }: SettingsProps) {
           <p className="text-small" style={{ color: 'var(--text-secondary)', marginBottom: '16px' }}>
             Shown to customers at checkout.
           </p>
-          <textarea
-            style={textareaStyle}
-            placeholder="e.g. PayNow to +65 8123 4567 and upload the receipt, or pay cash on pickup."
+          <AutoTextarea
             value={form.paymentInstruction || ''}
-            onChange={(e) => set('paymentInstruction', e.target.value)}
+            onChange={(v) => set('paymentInstruction', v)}
+            maxLength={1000}
+            placeholder="e.g. PayNow to +65 8123 4567 and upload the receipt, or pay cash on pickup."
+            ariaLabel="Payment Instruction"
+            writeMore
+            editorTitle="Payment instruction"
           />
           <SaveRow
             label="Save"

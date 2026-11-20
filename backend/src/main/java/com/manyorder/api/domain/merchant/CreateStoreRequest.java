@@ -39,6 +39,7 @@ public class CreateStoreRequest {
     private String streetAddress;
     private String city;
     private String postalCode;
+    @Size(max = 1000, message = "Payment instruction must be 1000 characters or fewer")
     private String paymentInstruction;
 
     /** Optional flat delivery fee. Null = to-be-confirmed; 0 = free. */

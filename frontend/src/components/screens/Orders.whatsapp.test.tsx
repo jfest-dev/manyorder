@@ -41,7 +41,7 @@ const renderOrders = () => render(<MemoryRouter><Orders store={STORE} onNavigate
 beforeEach(() => {
   cleanup();
   listMock.mockReset().mockResolvedValue([FROM_REQUEST, PLAIN]);
-  window.matchMedia = window.matchMedia || ((q: string) => ({
+  window.matchMedia = ((q: string) => ({
     matches: false, media: q, onchange: null,
     addEventListener: () => {}, removeEventListener: () => {},
     addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false,
