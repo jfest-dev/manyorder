@@ -25,6 +25,10 @@ public abstract class IntegrationTestBase {
     @Autowired protected MockMvc mockMvc;
     protected final ObjectMapper objectMapper = new ObjectMapper();
 
+    /** Per-store placeholder product, so helper-created orders carry one line
+     *  (the server now rejects item-less orders). */
+    private final Map<Long, Long> placeholderProductByStore = new HashMap<>();
+
     /**
      * Password for the seeded demo accounts (admin, merchant, staff). Must match
      * app.demo.password in src/test/resources/application.yml. Test-only fixture, not
@@ -77,14 +81,34 @@ public abstract class IntegrationTestBase {
     }
 
     protected long createManualOrder(String token, long storeId, String customerName, String phone) throws Exception {
+        long productId = placeholderProduct(token, storeId);
         MvcResult result = mockMvc.perform(post("/merchant/stores/" + storeId + "/orders")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(
-                                Map.of("customerName", customerName, "phoneNumber", phone))))
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "customerName", customerName,
+                                "phoneNumber", phone,
+                                "items", java.util.List.of(Map.of("productId", productId, "quantity", 1))))))
                 .andExpect(status().isCreated())
                 .andReturn();
         return json(result).get("id").asLong();
+    }
+
+    /** Lazily create (once per store) a free placeholder product used to give
+     *  helper orders a line without changing their total. */
+    private long placeholderProduct(String token, long storeId) throws Exception {
+        Long cached = placeholderProductByStore.get(storeId);
+        if (cached != null) return cached;
+        long id = json(mockMvc.perform(post("/merchant/stores/" + storeId + "/products")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                Map.of("name", "Order item", "description", "placeholder",
+                                        "price", 1, "stock", 1_000_000))))
+                .andExpect(status().isCreated())
+                .andReturn()).get("id").asLong();
+        placeholderProductByStore.put(storeId, id);
+        return id;
     }
 
     protected void patchStatus(String token, long storeId, long orderId, String status, int expected) throws Exception {

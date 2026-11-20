@@ -88,6 +88,13 @@ class OrderEditIntegrationTest extends IntegrationTestBase {
     void orderType_pickupClearsAddress_deliveryWithoutAddressSaves() throws Exception {
         String token = registerAndGetToken("edit-type@test.com", "MERCHANT", null);
         long storeId = createStore(token, "Type Store", "type-store");
+        long productId = json(mockMvc.perform(post("/merchant/stores/" + storeId + "/products")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                Map.of("name", "Latte", "description", "x", "price", 5, "stock", 100))))
+                .andExpect(status().isCreated())
+                .andReturn()).get("id").asLong();
 
         // Create a DELIVERY order that has an address.
         Map<String, Object> createBody = new HashMap<>();
@@ -95,6 +102,7 @@ class OrderEditIntegrationTest extends IntegrationTestBase {
         createBody.put("phoneNumber", "+6555550000");
         createBody.put("orderType", "DELIVERY");
         createBody.put("deliveryAddress", "1 Orchard Rd");
+        createBody.put("items", List.of(Map.of("productId", productId, "quantity", 1)));
         MvcResult created = mockMvc.perform(post("/merchant/stores/" + storeId + "/orders")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)

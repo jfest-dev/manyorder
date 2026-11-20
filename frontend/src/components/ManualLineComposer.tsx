@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { Button } from './Button';
 import { FieldInput, FieldSelect } from './Field';
@@ -13,10 +13,26 @@ export interface ComposedLine {
   notes?: string;
 }
 
+/** What the parent needs to know about an unsaved, in-progress line. */
+export interface ComposerPending {
+  productName: string;
+  /** True once every required modifier group is satisfied (ready for "Add item"). */
+  addable: boolean;
+}
+
+/** Imperative handle so the parent can flush the in-progress line on save. */
+export interface ManualLineComposerHandle {
+  /** Adds the currently picked line if it is complete, resets the form, and returns
+   *  the composed line; returns null when nothing is picked or a required option is missing. */
+  commitPending: () => ComposedLine | null;
+}
+
 interface ManualLineComposerProps {
   products: ProductResponse[];
   currency: string;
   onAdd: (line: ComposedLine) => void;
+  /** Reports the in-progress selection (or null) so the parent can guard the final save. */
+  onPendingChange?: (pending: ComposerPending | null) => void;
 }
 
 const BRAND = 'var(--primary-solid)';
@@ -29,7 +45,8 @@ const BRAND = 'var(--primary-solid)';
  * different choices = a separate line) and totals. Prices are re-derived by the
  * server at save - shown here only as a running preview.
  */
-export function ManualLineComposer({ products, currency, onAdd }: ManualLineComposerProps) {
+export const ManualLineComposer = forwardRef<ManualLineComposerHandle, ManualLineComposerProps>(
+  function ManualLineComposer({ products, currency, onAdd, onPendingChange }, ref) {
   const [productId, setProductId] = useState('');
   const [qty, setQty] = useState('1');
   const [selected, setSelected] = useState<number[]>([]);
@@ -67,6 +84,25 @@ export function ManualLineComposer({ products, currency, onAdd }: ManualLineComp
     onAdd({ product, quantity, modifierOptionIds: selected, notes: notes.trim() || undefined });
     reset();
   };
+
+  // Keep the parent informed of the in-progress selection so the final save can
+  // warn rather than silently dropping a product the seller picked but never added.
+  useEffect(() => {
+    onPendingChange?.(product ? { productName: product.name, addable: complete } : null);
+  }, [product, complete, onPendingChange]);
+
+  // Let the parent flush this line on save ("Add and save"). Returns the composed
+  // line (so the parent can include it immediately) or null when it can't be added.
+  useImperativeHandle(ref, () => ({
+    commitPending: () => {
+      if (!product || !complete) return null;
+      const line: ComposedLine = {
+        product, quantity, modifierOptionIds: selected, notes: notes.trim() || undefined,
+      };
+      reset();
+      return line;
+    },
+  }), [product, complete, quantity, selected, notes]);
 
   return (
     <div style={{ border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-medium)', padding: '14px', marginBottom: '16px', background: 'var(--bg-card-subtle)' }}>
@@ -141,4 +177,4 @@ export function ManualLineComposer({ products, currency, onAdd }: ManualLineComp
       </div>
     </div>
   );
-}
+});

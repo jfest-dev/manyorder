@@ -1,15 +1,20 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { Button } from '../Button';
 import { FieldInput, FieldSelect } from '../Field';
 import { OrderTypeToggle } from '../OrderTypeToggle';
-import { ManualLineComposer, type ComposedLine } from '../ManualLineComposer';
+import {
+  ManualLineComposer,
+  type ComposedLine,
+  type ComposerPending,
+  type ManualLineComposerHandle,
+} from '../ManualLineComposer';
 import { ordersApi, productsApi, whatsappRequestsApi, ProductResponse, PaymentStatus, OrderType } from '../../lib/api';
 import { formatMoney } from '../../lib/currency';
 import { lineSignature } from '../../lib/cart';
 import { resolveSelectedOptions, type ResolvedOption } from '../../lib/modifiers';
 import { takePendingConvert } from '../../lib/whatsappConvert';
-import { useAlert } from '../ConfirmDialog';
+import { useAlert, useConfirm } from '../ConfirmDialog';
 import type { Store } from '../../App';
 
 interface AddOrderProps {
@@ -43,6 +48,9 @@ const textareaStyle: React.CSSProperties = {
 export function AddOrder({ store, onNavigate }: AddOrderProps) {
   const storeId = Number(store.id);
   const notify = useAlert();
+  const confirm = useConfirm();
+  const composerRef = useRef<ManualLineComposerHandle>(null);
+  const [pending, setPending] = useState<ComposerPending | null>(null);
 
   // "Make order" handoff: taken once on mount. When present, this screen pre-fills from
   // the request and its save converts the request into an order instead of creating one.
@@ -92,22 +100,56 @@ export function AddOrder({ store, onNavigate }: AddOrderProps) {
   );
 
   // Same product with different modifiers / note is a separate line (by signature).
-  const addComposedLine = (c: ComposedLine) => {
+  const mergeLine = (prev: Line[], c: ComposedLine): Line[] => {
     const key = lineSignature({ productId: c.product.id, modifierOptionIds: c.modifierOptionIds, notes: c.notes });
     const { selectedOptions, modifiersTotal } = resolveSelectedOptions(c.product, c.modifierOptionIds);
     const unitPrice = c.product.price + modifiersTotal;
-    setLines((prev) => {
-      const existing = prev.find((l) => l.key === key);
-      if (existing) return prev.map((l) => (l.key === key ? { ...l, quantity: l.quantity + c.quantity } : l));
-      return [...prev, { key, product: c.product, quantity: c.quantity, modifierOptionIds: c.modifierOptionIds, notes: c.notes, selectedOptions, unitPrice }];
-    });
+    const existing = prev.find((l) => l.key === key);
+    if (existing) return prev.map((l) => (l.key === key ? { ...l, quantity: l.quantity + c.quantity } : l));
+    return [...prev, { key, product: c.product, quantity: c.quantity, modifierOptionIds: c.modifierOptionIds, notes: c.notes, selectedOptions, unitPrice }];
   };
+
+  const addComposedLine = (c: ComposedLine) => setLines((prev) => mergeLine(prev, c));
 
   const submit = async () => {
     if (!customerName.trim()) {
       await notify({ message: 'Customer name is required' });
       return;
     }
+    // Delivery needs a way to reach the customer; pickup/walk-in does not.
+    if (orderType === 'DELIVERY' && !phone.trim()) {
+      await notify({ message: 'A phone number is required for delivery orders.' });
+      return;
+    }
+
+    // A product picked in the composer but never added must not be lost silently.
+    let finalLines = lines;
+    if (pending) {
+      if (pending.addable) {
+        const addIt = await confirm({
+          title: 'Unsaved item',
+          message: `You picked ${pending.productName} but haven't added it. Add it now?`,
+          confirmLabel: 'Add and save',
+          cancelLabel: 'Go back',
+        });
+        if (!addIt) return;
+        const committed = composerRef.current?.commitPending() ?? null;
+        if (committed) {
+          finalLines = mergeLine(lines, committed);
+          setLines(finalLines);
+        }
+      } else {
+        // A required option is still unchosen, so the item can't be added yet.
+        await notify({ message: `Choose the required options for ${pending.productName} before it can be added.` });
+        return;
+      }
+    }
+
+    if (finalLines.length === 0) {
+      await notify({ message: 'Add at least one item to the order.' });
+      return;
+    }
+
     setBusy(true);
     const payload = {
       customerName: customerName.trim(),
@@ -116,7 +158,7 @@ export function AddOrder({ store, onNavigate }: AddOrderProps) {
       orderType,
       deliveryAddress:
         orderType === 'DELIVERY' && deliveryAddress.trim() ? deliveryAddress.trim() : undefined,
-      items: lines.map((l) => ({
+      items: finalLines.map((l) => ({
         productId: l.product.id,
         quantity: l.quantity,
         modifierOptionIds: l.modifierOptionIds.length ? l.modifierOptionIds : undefined,
@@ -174,7 +216,16 @@ export function AddOrder({ store, onNavigate }: AddOrderProps) {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <FieldInput label="Customer Name" placeholder="Enter customer name" value={customerName} onChange={setCustomerName} required />
               <FieldInput label="Email Address" type="email" placeholder="customer@example.com" value={email} onChange={setEmail} />
-              <FieldInput label="Phone Number" placeholder="+65 8123 4567" value={phone} onChange={setPhone} />
+              <FieldInput
+                label="Phone Number"
+                type="tel"
+                inputMode="tel"
+                placeholder="+65 8123 4567"
+                value={phone}
+                onChange={setPhone}
+                required={orderType === 'DELIVERY'}
+                helperText={orderType === 'DELIVERY' ? 'Required for delivery orders.' : 'Optional for pickup orders.'}
+              />
               <OrderTypeToggle value={orderType} onChange={setOrderType} />
               {orderType === 'DELIVERY' && (
                 <div>
@@ -195,7 +246,7 @@ export function AddOrder({ store, onNavigate }: AddOrderProps) {
 
           <div style={sectionCard}>
             <h3 style={{ marginBottom: '20px' }}>Order Items</h3>
-            <ManualLineComposer products={products} currency={store.currency} onAdd={addComposedLine} />
+            <ManualLineComposer ref={composerRef} products={products} currency={store.currency} onAdd={addComposedLine} onPendingChange={setPending} />
 
             {lines.length === 0 ? (
               <div
@@ -302,9 +353,19 @@ export function AddOrder({ store, onNavigate }: AddOrderProps) {
               <h3>{formatMoney(total, store.currency)}</h3>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <Button variant="primary" fullWidth disabled={busy || !customerName.trim()} onClick={submit}>
+              <Button
+                variant="primary"
+                fullWidth
+                disabled={busy || !customerName.trim() || (lines.length === 0 && !pending)}
+                onClick={submit}
+              >
                 {busy ? 'Creating…' : 'Create Order'}
               </Button>
+              {lines.length === 0 && !pending && (
+                <p className="text-xs" style={{ color: 'var(--text-muted)', textAlign: 'center', margin: 0 }}>
+                  Add at least one item.
+                </p>
+              )}
               <Button variant="secondary" fullWidth onClick={() => onNavigate('orders-all')}>
                 Cancel
               </Button>

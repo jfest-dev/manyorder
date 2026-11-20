@@ -83,6 +83,9 @@ public class OrderService {
 
     @Transactional
     public OrderResponse createMerchantOrder(Merchant merchant, CreateMerchantOrderRequest request) {
+        if (request.getItems() == null || request.getItems().isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Add at least one item to the order.");
+        }
         Customer customer = findOrCreateCustomer(
                 merchant, request.getCustomerName(), request.getEmail(), request.getPhoneNumber());
 
