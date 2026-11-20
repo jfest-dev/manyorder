@@ -58,7 +58,7 @@ export function SignIn() {
     return (
       <AuthLayout title="You're already signed in" subtitle={`You're signed in as ${user.email}`}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          <Button variant="primary" fullWidth onClick={() => navigate('/app')}>Continue</Button>
+          <Button variant="primary" fullWidth onClick={() => navigate('/app', { replace: true })}>Continue</Button>
           <Button variant="secondary" fullWidth onClick={logout}>Log out</Button>
         </div>
       </AuthLayout>
@@ -75,7 +75,7 @@ export function SignIn() {
     setBusy(true);
     try {
       await login(trimmedEmail, password.trim(), remember);
-      navigate('/app');
+      navigate('/app', { replace: true });
     } catch (e: any) {
       // Two fixed sign-in messages: 429 once the email is throttled, 401 for a wrong
       // password or unknown email. Other errors (e.g. a suspended account) keep the
@@ -97,7 +97,7 @@ export function SignIn() {
   const handleGoogleCredential = useCallback(async (idToken: string) => {
     try {
       await loginWithGoogle(idToken);
-      navigate('/app');
+      navigate('/app', { replace: true });
     } catch (e: any) {
       setError(e?.message || 'Google sign-in failed');
     }

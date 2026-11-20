@@ -151,7 +151,9 @@ export function AppShell({
 
   return (
     <BottomNavVisibilityProvider>
-      <div style={{ display: 'flex', height: '100vh', overflow: 'hidden', position: 'relative' }}>
+      {/* Dynamic viewport height so the shell matches the visible area as the
+          Safari toolbar shows/hides, instead of 100vh cutting off the edges. */}
+      <div style={{ display: 'flex', height: '100dvh', overflow: 'hidden', position: 'relative' }}>
         {/* Desktop Sidebar (unchanged). On phones the bottom bar replaces it. */}
         {isDesktop && (
           <Sidebar

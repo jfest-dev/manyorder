@@ -2,8 +2,18 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-    <link rel="icon" type="image/png" href="/src/assets/manyorder-logo.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+
+    <!-- Home-screen and browser icons. Static files in /public with stable names,
+         served from the site root. No web app manifest on purpose: a manifest's
+         start_url would make a saved shop page (e.g. /my-shop) relaunch the wrong
+         page, so each saved page keeps its own URL as the start point instead. -->
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#FFFFFF" />
+    <meta name="apple-mobile-web-app-title" content="ManyOrder" />
 
     <title>ManyOrder</title>
     <meta name="description" content="ManyOrder is online ordering for small shops. Create a storefront, share a link, and take orders." />

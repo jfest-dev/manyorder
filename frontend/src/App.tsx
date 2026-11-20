@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Navigate, Route, Routes, useNavigate, useSearchParams } from 'react-router-dom';
+import { Navigate, Route, Routes, useSearchParams } from 'react-router-dom';
 
 import { AppShell } from './components/AppShell';
 import { useAlert } from './components/ConfirmDialog';
@@ -208,13 +208,12 @@ function RedirectIfAuthed({ children }: { children: React.ReactNode }) {
 function MerchantApp() {
   const { user, logout } = useAuth();
   const notify = useAlert();
-  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const isStaff = user?.role === 'STAFF';
 
   const handleSignOut = () => {
+    // logout() clears the session and replaces the page with /signin.
     logout();
-    navigate('/signin');
   };
 
   // The active screen is mirrored into `?screen=` so a refresh/Back restores it
@@ -866,7 +865,11 @@ export default function App() {
     <Routes>
       <Route
         path="/signin"
-        element={<SignIn />}
+        element={
+          <RedirectIfAuthed>
+            <SignIn />
+          </RedirectIfAuthed>
+        }
       />
       <Route
         path="/register"

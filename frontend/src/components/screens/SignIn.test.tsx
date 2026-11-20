@@ -9,6 +9,20 @@ const logout = vi.fn();
 const loginWithGoogle = vi.fn(); // stable across renders (module-level)
 let authUser: { email: string } | null = null;
 
+// Wrap react-router's useNavigate to capture its args (keeping MemoryRouter real),
+// so we can assert sign-in navigates with { replace: true } — no /signin left behind.
+const { navigateSpy } = vi.hoisted(() => ({ navigateSpy: vi.fn() }));
+vi.mock('react-router-dom', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react-router-dom')>();
+  return {
+    ...actual,
+    useNavigate: () => {
+      const real = actual.useNavigate();
+      return (...args: any[]) => { navigateSpy(...args); return (real as any)(...args); };
+    },
+  };
+});
+
 vi.mock('../../context/AuthContext', () => ({
   useAuth: () => ({ user: authUser, login, loginWithGoogle, logout }),
 }));
@@ -29,7 +43,7 @@ function renderSignIn() {
 
 beforeEach(() => {
   cleanup();
-  login.mockReset(); logout.mockReset(); loginWithGoogle.mockReset();
+  login.mockReset(); logout.mockReset(); loginWithGoogle.mockReset(); navigateSpy.mockReset();
   configMock.mockReset().mockResolvedValue({ googleClientId: '' });
   authUser = null; sessionStorage.clear();
 });
@@ -146,5 +160,24 @@ describe('SignIn', () => {
     const email = await screen.findByPlaceholderText('you@example.com');
     expect(email.getAttribute('autocomplete')).toBe('email');
     expect(screen.getByPlaceholderText('Enter your password').getAttribute('autocomplete')).toBe('current-password');
+  });
+
+  it('replaces /signin with /app after a successful sign in, so Back cannot return here', async () => {
+    const user = userEvent.setup();
+    login.mockResolvedValue({ id: 1 });
+    renderSignIn();
+    await user.type(screen.getByPlaceholderText('you@example.com'), 'owner@store.test');
+    await user.type(screen.getByPlaceholderText('Enter your password'), 'password123');
+    await user.click(screen.getByRole('button', { name: /Sign In/i }));
+    await waitFor(() => expect(login).toHaveBeenCalled());
+    expect(navigateSpy).toHaveBeenCalledWith('/app', { replace: true });
+  });
+
+  it('the already-signed-in Continue also replaces', async () => {
+    const user = userEvent.setup();
+    authUser = { email: 'owner@store.test' };
+    renderSignIn();
+    await user.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(navigateSpy).toHaveBeenCalledWith('/app', { replace: true });
   });
 });

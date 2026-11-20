@@ -66,7 +66,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setAuthNotice(reason);
     clearSession();
     setUser(null);
-    if (window.location.pathname !== '/signin') window.location.href = '/signin';
+    // Replace so the distrusted session's page is not left in history behind /signin.
+    if (window.location.pathname !== '/signin') window.location.replace('/signin');
   }, []);
 
   // Rebuild the signed-in user from /auth/me using the token, so the role is always
@@ -107,8 +108,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const logout = useCallback(() => {
     clearSession();
     setUser(null);
-    // Screens live under /app; a hard redirect keeps legacy screens simple.
-    window.location.href = '/signin';
+    // Screens live under /app; a hard redirect keeps legacy screens simple. Replace
+    // (not push) so Back after signing out never lands back in the app.
+    window.location.replace('/signin');
   }, []);
 
   const value = useMemo<AuthContextValue>(

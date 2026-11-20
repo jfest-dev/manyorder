@@ -353,8 +353,8 @@ function PdpRoute({ products, store, cart, onAddToCart, onUpdateLine, onBack }: 
 /** Centered, mobile-width frame the whole storefront lives in. */
 function Frame({ children, rootStyle }: { children: React.ReactNode; rootStyle?: React.CSSProperties }) {
   return (
-    <div style={{ minHeight: '100vh', background: '#E5E7EB', display: 'flex', justifyContent: 'center' }}>
-      <div style={{ width: '100%', maxWidth: '480px', minHeight: '100vh', background: 'white', boxShadow: '0 0 40px rgba(0,0,0,0.06)', display: 'flex', flexDirection: 'column', ...rootStyle }}>
+    <div style={{ minHeight: '100dvh', background: '#E5E7EB', display: 'flex', justifyContent: 'center' }}>
+      <div style={{ width: '100%', maxWidth: '480px', minHeight: '100dvh', background: 'white', boxShadow: '0 0 40px rgba(0,0,0,0.06)', display: 'flex', flexDirection: 'column', ...rootStyle }}>
         {children}
       </div>
     </div>

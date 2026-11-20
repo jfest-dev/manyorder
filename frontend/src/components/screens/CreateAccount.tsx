@@ -49,7 +49,7 @@ export function CreateAccount() {
         password: trimmedPassword,
         role: 'MERCHANT',
       });
-      navigate('/app');
+      navigate('/app', { replace: true });
     } catch (e: any) {
       setError(e?.message || 'Registration failed');
     } finally {
@@ -83,7 +83,7 @@ export function CreateAccount() {
           onCredential={async (idToken) => {
             try {
               await loginWithGoogle(idToken);
-              navigate('/app');
+              navigate('/app', { replace: true });
             } catch (e: any) {
               setError(e?.message || 'Google sign-in failed');
             }
