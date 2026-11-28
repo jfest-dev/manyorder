@@ -1,0 +1,42 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, cleanup } from '@testing-library/react';
+import { mockMatchMedia } from '../test-utils/matchMedia';
+import { AppShell } from './AppShell';
+
+// AppShell reads the signed-in user; a verified user keeps the verify-nag hidden.
+vi.mock('../context/AuthContext', () => ({
+  useAuth: () => ({ user: { userId: 1, fullName: 'Alex', email: 'a@x.com', role: 'MERCHANT', staffStoreId: null, verified: true } }),
+}));
+
+const stores = [{ id: '1', name: 'Kiri Brew', slug: 'kiri-brew', color: '#000000' }];
+
+function renderShell() {
+  return render(
+    <AppShell activeItem="dashboard" onNavigate={() => {}} stores={stores} activeStoreId="1" onStoreChange={() => {}}>
+      <div>content</div>
+    </AppShell>,
+  );
+}
+
+beforeEach(() => cleanup());
+afterEach(() => cleanup());
+
+describe('AppShell header — phone vs desktop logo', () => {
+  it('on phones, hides the ManyOrder logo and puts the store switcher in the header', () => {
+    mockMatchMedia(true); // phone
+    renderShell();
+    // The header logo (img alt="ManyOrder") is gone on phones.
+    expect(screen.queryByAltText('ManyOrder')).toBeNull();
+    // The store switcher carries the row instead.
+    expect(screen.getByRole('button', { name: /Switch store/i })).toBeTruthy();
+  });
+
+  it('on desktop, shows the ManyOrder logo and wordmark in the header', () => {
+    mockMatchMedia(false); // desktop
+    renderShell();
+    expect(screen.getByAltText('ManyOrder')).toBeTruthy();
+    // The wordmark text is present on desktop.
+    expect(screen.getAllByText('ManyOrder').length).toBeGreaterThanOrEqual(1);
+  });
+});

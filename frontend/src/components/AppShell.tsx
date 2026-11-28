@@ -177,22 +177,24 @@ export function AppShell({
               borderBottom: '1px solid var(--border-subtle)',
               display: 'flex',
               alignItems: 'center',
-              padding: '0 16px',
+              // Phone: trim the left pad by the switcher button's own 8px inset so the
+              // shop picture lines up with the page's 16px side margin.
+              padding: isDesktop ? '0 16px' : '0 16px 0 8px',
               gap: '12px',
             }}
           >
-            {/* ManyOrder logo. The wordmark is desktop-only; on phones the store
-                switcher carries the row instead. */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flexShrink: 0 }}>
-              <img
-                src={logoImage}
-                alt="ManyOrder"
-                style={{ width: '32px', height: '32px', borderRadius: '6px', flexShrink: 0 }}
-              />
-              {isDesktop && (
+            {/* ManyOrder logo + wordmark — desktop only. On phones the store switcher
+                takes the far-left slot instead, so the logo is not shown there. */}
+            {isDesktop && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flexShrink: 0 }}>
+                <img
+                  src={logoImage}
+                  alt="ManyOrder"
+                  style={{ width: '32px', height: '32px', borderRadius: '6px', flexShrink: 0 }}
+                />
                 <span style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-primary)' }}>ManyOrder</span>
-              )}
-            </div>
+              </div>
+            )}
 
             {/* Phone: store switcher where the store name belongs. */}
             {!isDesktop && hasStores && (
