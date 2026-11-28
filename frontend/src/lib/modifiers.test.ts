@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { ModifierGroupView, ProductResponse } from './api';
 import {
-  editorGroupsFromViews, editorGroupsToInputs, validateEditorGroups,
+  editorGroupsFromViews, editorGroupsToInputs, editorGroupsToViews, validateEditorGroups,
   resolveSelectedOptions, hasRequiredGroup, blankEditorGroup, type EditorGroup,
 } from './modifiers';
 
@@ -134,5 +134,38 @@ describe('blankEditorGroup', () => {
     const g = blankEditorGroup();
     expect(g).toMatchObject({ required: false, multiple: false, maxSelect: null });
     expect(g.options).toHaveLength(2);
+  });
+});
+
+describe('editorGroupsToViews (live product-page preview)', () => {
+  it('maps the editor model to the storefront view shape, dropping blank options', () => {
+    const groups: EditorGroup[] = [
+      { name: 'Size', required: true, multiple: false, maxSelect: null, options: [
+        { name: 'Small', priceDelta: 0 }, { name: 'Large', priceDelta: 1.5 }, { name: '', priceDelta: null },
+      ] },
+      { name: 'Add-ons', required: false, multiple: true, maxSelect: 2, options: [
+        { name: 'Pearls', priceDelta: 0.8 },
+      ] },
+    ];
+    const views = editorGroupsToViews(groups);
+    expect(views).toHaveLength(2);
+    // Choose-one required group -> minSelect 1, maxSelect 1.
+    expect(views[0]).toMatchObject({ name: 'Size', minSelect: 1, maxSelect: 1, required: true, sortOrder: 0 });
+    expect(views[0].options.map((o) => o.name)).toEqual(['Small', 'Large']); // blank dropped
+    expect(views[0].options[1]).toMatchObject({ name: 'Large', priceDelta: 1.5 });
+    // Choose-many optional group -> minSelect 0, maxSelect kept.
+    expect(views[1]).toMatchObject({ name: 'Add-ons', minSelect: 0, maxSelect: 2, required: false });
+    // Ids are positive and unique so React keys are stable.
+    const ids = [views[0].id, views[1].id, ...views[0].options.map((o) => o.id), ...views[1].options.map((o) => o.id)];
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids.every((n) => n > 0)).toBe(true);
+  });
+
+  it('falls back to an "Options" label when a group is unnamed, and null priceDelta becomes 0', () => {
+    const views = editorGroupsToViews([
+      { name: '', required: false, multiple: false, maxSelect: null, options: [{ name: 'Plain', priceDelta: null }] },
+    ]);
+    expect(views[0].name).toBe('Options');
+    expect(views[0].options[0].priceDelta).toBe(0);
   });
 });

@@ -85,6 +85,23 @@ export function editorGroupsToInputs(groups: EditorGroup[]): ModifierGroupInput[
   }));
 }
 
+/** Editor model → server view shape, for the live Add/Edit product-page preview
+ *  (display only, never saved). Blank-named option rows are dropped so the preview
+ *  matches what the shop would show; synthetic positive ids keep React keys stable. */
+export function editorGroupsToViews(groups: EditorGroup[]): ModifierGroupView[] {
+  return groups.map((g, gi) => ({
+    id: gi + 1,
+    name: g.name.trim() || 'Options',
+    minSelect: g.required ? 1 : 0,
+    maxSelect: g.multiple ? g.maxSelect : 1,
+    required: g.required,
+    sortOrder: gi,
+    options: g.options
+      .filter((o) => o.name.trim())
+      .map((o, oi) => ({ id: (gi + 1) * 1000 + oi, name: o.name.trim(), priceDelta: o.priceDelta ?? 0, sortOrder: oi })),
+  }));
+}
+
 /**
  * Validate the editor model before save. Returns the first human-readable error,
  * or null when valid. Mirrors the backend's rules so the merchant sees a clean

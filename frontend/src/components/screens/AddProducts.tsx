@@ -10,11 +10,12 @@ import { Button } from '../Button';
 import { Card } from '../Card';
 import { CategorySelect } from '../CategorySelect';
 import { ModifierGroupsEditor } from '../ModifierGroupsEditor';
-import { StorePreview } from '../StorePreview';
+import { ProductDetailView } from '../storefront/ProductDetailView';
+import { storefrontTheme } from '../storefront/storefrontTheme';
 import { toPreviewProduct } from '../../lib/previewProduct';
 import { formatMoney, priceLimits } from '../../lib/currency';
 import { validatePickedImage, IMAGE_RULE_TEXT, ALLOWED_IMAGE_ACCEPT } from '../../lib/image';
-import { editorGroupsToInputs, validateEditorGroups, type EditorGroup } from '../../lib/modifiers';
+import { editorGroupsToInputs, editorGroupsToViews, validateEditorGroups, type EditorGroup } from '../../lib/modifiers';
 import { productsApi, categoriesApi, CreateProductPayload, CategoryResponse, ApiError } from '../../lib/api';
 import { useConfirm } from '../ConfirmDialog';
 
@@ -92,6 +93,9 @@ export function AddProducts({
     return d?.products && d.products.length > 0 ? d.products : [blank('1')];
   });
   const [saved, setSaved] = useState<Record<string, boolean>>({}); // form id -> created this session (not persisted)
+  // Which product row the preview follows: the one being edited (last focused),
+  // falling back to the first row with any content, then the first row.
+  const [focusedId, setFocusedId] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, FieldErrors>>({});
   const [formError, setFormError] = useState<Record<string, string>>({});
@@ -268,10 +272,26 @@ export function AddProducts({
   }, [dirty]);
   // The preview mirrors what you're typing: every row with any content, saved or
   // not - so pre-order times, price, name etc. update live, not only after Save.
-  const previewList = useMemo(
-    () => products.filter((p) => p.name.trim() !== '' || p.price !== null),
-    [products],
-  );
+  // The product whose page the preview shows: the row being edited, else the first
+  // row with content, else the first row. Built into the shop's ProductResponse shape
+  // (including live option groups) so the preview is the real product page.
+  const previewProduct = useMemo(() => {
+    const target =
+      products.find((p) => p.id === focusedId) ??
+      products.find((p) => p.name.trim() !== '' || p.price !== null) ??
+      products[0];
+    if (!target) return null;
+    const base = toPreviewProduct({
+      name: target.name, description: target.description, price: target.price, salePrice: target.salePrice,
+      saleStart: target.saleStart, saleEnd: target.saleEnd, photoPreview: target.photoPreview,
+      categoryName: categoryNameById.get(target.categoryId) ?? null,
+      quantity: target.quantity, preOrder: target.preOrder, readyDate: target.readyDate,
+      readyTimeStart: target.readyTimeStart, readyTimeEnd: target.readyTimeEnd,
+      modifierGroupCount: target.modifierGroups.length,
+    }, 0);
+    // Replace the count-only option shells with the real groups so options render live.
+    return { ...base, modifierGroups: editorGroupsToViews(target.modifierGroups) };
+  }, [products, focusedId, categoryNameById]);
 
   return (
     <div>
@@ -290,7 +310,8 @@ export function AddProducts({
               const isSaved = !!saved[product.id];
               const isSaving = savingId === product.id;
               return (
-                <Card key={product.id} title={`Product ${index + 1}`}>
+                <div key={product.id} onFocusCapture={() => setFocusedId(product.id)}>
+                <Card title={`Product ${index + 1}`}>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', opacity: isSaved ? 0.65 : 1 }}>
                     {/* Photo */}
                     <div>
@@ -405,6 +426,7 @@ export function AddProducts({
                     </div>
                   </div>
                 </Card>
+                </div>
               );
             })}
 
@@ -428,19 +450,25 @@ export function AddProducts({
           </div>
         </div>
 
-        {/* Right: live preview (the real shop view, driven by the current values) */}
+        {/* Right: live preview of the REAL product page (the storefront product view,
+            without the shop logo header), driven by the current values. */}
         <div style={{ position: 'sticky', top: '24px', alignSelf: 'start' }}>
-          <StorePreview
-            store={{ name: storeName, themeColor: storeColor, currency, storeDescription: null, logoUrl: null, phoneNumber: null, address: null, operatingHours: null }}
-            products={previewList.map((p, i) => toPreviewProduct({
-              name: p.name, description: p.description, price: p.price, salePrice: p.salePrice,
-              saleStart: p.saleStart, saleEnd: p.saleEnd, photoPreview: p.photoPreview,
-              categoryName: categoryNameById.get(p.categoryId) ?? null,
-              quantity: p.quantity, preOrder: p.preOrder, readyDate: p.readyDate,
-              readyTimeStart: p.readyTimeStart, readyTimeEnd: p.readyTimeEnd, modifierGroupCount: p.modifierGroups.length,
-            }, i))}
-            label={`Live preview${previewList.length > 0 ? ` (${previewList.length} ${previewList.length === 1 ? 'product' : 'products'})` : ''}`}
-          />
+          <div style={{ marginBottom: 12, textAlign: 'center' }}>
+            <h3 className="text-small" style={{ color: 'var(--text-secondary)' }}>Live preview</h3>
+          </div>
+          <div
+            data-testid="product-page-preview"
+            style={{
+              ...(storefrontTheme(storeColor) as React.CSSProperties),
+              width: 320, maxWidth: '100%', height: 620, margin: '0 auto',
+              borderRadius: 28, overflow: 'hidden', border: '1px solid var(--border-strong)',
+              background: 'white', display: 'flex', flexDirection: 'column',
+            }}
+          >
+            <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', background: 'white' }}>
+              {previewProduct && <ProductDetailView preview product={previewProduct} currency={currency} />}
+            </div>
+          </div>
         </div>
       </div>
 

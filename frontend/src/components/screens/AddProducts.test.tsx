@@ -17,26 +17,25 @@ function renderAdd() {
 
 beforeEach(() => { cleanup(); mockMatchMedia(false); try { sessionStorage.clear(); } catch { /* ignore */ } });
 
-describe('AddProducts live preview', () => {
-  it('shows the store and the empty shop state until a product has content', () => {
+describe('AddProducts live preview (the real product page)', () => {
+  it('shows the product page, not the shop view with a logo header', () => {
     renderAdd();
-    const preview = screen.getByTestId('store-preview');
-    expect(within(preview).getByText('Kiri Brew')).toBeTruthy();
-    expect(within(preview).getByText('No products yet.')).toBeTruthy();
+    const preview = screen.getByTestId('product-page-preview');
+    // Empty row -> the product page shows its placeholder name.
+    expect(within(preview).getByText('New product')).toBeTruthy();
+    // It is the product page, so the shop name / grid header does not appear in it.
+    expect(within(preview).queryByText('Kiri Brew')).toBeNull();
+    expect(within(preview).queryByText('No products yet.')).toBeNull();
+    // The old shop-grid preview is gone.
+    expect(screen.queryByTestId('store-preview')).toBeNull();
   });
 
-  it('reflects a product in the preview as its name is typed', () => {
-    renderAdd();
-    fireEvent.change(screen.getByPlaceholderText('Iced White'), { target: { value: 'Iced Latte' } });
-    const preview = screen.getByTestId('store-preview');
-    expect(within(preview).getByText('Iced Latte')).toBeTruthy();
-  });
-
-  it('reflects the typed description in the preview too', () => {
+  it('reflects the typed name and description live on the product page', () => {
     renderAdd();
     fireEvent.change(screen.getByPlaceholderText('Iced White'), { target: { value: 'Iced Latte' } });
     fireEvent.change(screen.getByPlaceholderText('250ml - Signature'), { target: { value: 'Cold and smooth' } });
-    const preview = screen.getByTestId('store-preview');
+    const preview = screen.getByTestId('product-page-preview');
+    expect(within(preview).getByText('Iced Latte')).toBeTruthy();
     expect(within(preview).getByText('Cold and smooth')).toBeTruthy();
   });
 });
