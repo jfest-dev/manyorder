@@ -34,11 +34,20 @@ export function ReorderableList<T>({ items, getKey, onReorder, renderRow, disabl
   const nodes = useRef(new Map<string | number, HTMLElement>());
   const orderRef = useRef(order);
   orderRef.current = order;
+  const prevItems = useRef(items);
 
-  // Mirror the source list whenever it changes (add/remove/edit/external), but
-  // never mid-drag so a live reorder isn't clobbered by a stale prop.
+  // Mirror the source list only when it ACTUALLY changes (add/remove/edit/refetch),
+  // and never mid-drag. Crucially, do not re-sync merely because a drag ended: on
+  // release an async consumer has persisted the new order but may not have fed it
+  // back as `items` yet, so resetting to the still-stale prop would snap the list
+  // back to the old order — the "reorder only works after a refresh" bug. By gating
+  // on an actual change of `items`, the just-committed order is kept until the source
+  // genuinely changes.
   useEffect(() => {
-    if (draggingKey == null) setOrder(items);
+    if (prevItems.current !== items) {
+      prevItems.current = items;
+      if (draggingKey == null) setOrder(items);
+    }
   }, [items, draggingKey]);
 
   const beginDrag = (key: string | number) => (e: React.PointerEvent) => {
