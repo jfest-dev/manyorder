@@ -59,6 +59,21 @@ describe('BottomNav', () => {
     expect(onNavigate).toHaveBeenCalledWith('products-categories');
   });
 
+  it('shows the ManyOrder logo as a non-tappable brand lockup at the top of the More sheet', async () => {
+    const user = userEvent.setup();
+    mount();
+    await user.click(screen.getByRole('button', { name: 'More menu' }));
+    await screen.findByRole('dialog', { name: 'More menu' });
+
+    const logo = screen.getByAltText('ManyOrder');
+    expect(logo).toBeTruthy();
+    expect(screen.getByText('ManyOrder')).toBeTruthy();
+    // It is a brand lockup, not a menu row: no button is named "ManyOrder",
+    // and the logo is not inside a button (not tappable).
+    expect(screen.queryByRole('button', { name: /ManyOrder/i })).toBeNull();
+    expect(logo.closest('button')).toBeNull();
+  });
+
   it('Log out asks for confirmation before signing out', async () => {
     const user = userEvent.setup();
     mount();

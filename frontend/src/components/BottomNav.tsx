@@ -3,6 +3,7 @@ import { MoreHorizontal, LogOut, type LucideIcon } from 'lucide-react';
 import { BOTTOM_TABS, MORE_ITEMS, activeBottomTab } from './merchantMenu';
 import { useConfirm } from './ConfirmDialog';
 import { useAuth } from '../context/AuthContext';
+import logoImage from '../assets/manyorder-logo.png';
 
 interface Props {
   activeItem: string;
@@ -126,6 +127,18 @@ export function BottomNav({ activeItem, onNavigate, unseenCount = 0 }: Props) {
           >
             <div style={{ display: 'flex', justifyContent: 'center', padding: '6px 0 10px' }}>
               <span style={{ width: '36px', height: '4px', borderRadius: '2px', background: 'var(--border-strong)' }} />
+            </div>
+            {/* Company logo header — the ManyOrder mark + wordmark exactly as the app
+                shows them, presented as a brand lockup, not a menu row: a plain div
+                (not tappable, no arrow, no pressed highlight, no icon box), with extra
+                space around it and a thin divider below before the menu rows start. */}
+            <div style={{
+              display: 'flex', alignItems: 'center', gap: '10px',
+              padding: '4px 12px 14px', marginBottom: '6px',
+              borderBottom: '1px solid var(--border-subtle)',
+            }}>
+              <img src={logoImage} alt="ManyOrder" style={{ width: '32px', height: '32px', borderRadius: '6px', flexShrink: 0 }} />
+              <span style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-primary)' }}>ManyOrder</span>
             </div>
             {MORE_ITEMS.map((m) => {
               const Icon = m.icon;
