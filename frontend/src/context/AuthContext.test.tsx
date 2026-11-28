@@ -35,7 +35,7 @@ beforeEach(() => {
   login.mockReset();
   localStorage.clear();
   sessionStorage.clear();
-  Object.defineProperty(window, 'location', { configurable: true, value: { pathname: '/', href: '' } });
+  Object.defineProperty(window, 'location', { configurable: true, value: { pathname: '/', href: '', replace: () => {} } });
 });
 
 function seed(storage: Storage, user: Record<string, unknown>, token: string) {
