@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { mockMatchMedia } from '../test-utils/matchMedia';
 import { AppShell } from './AppShell';
 
@@ -38,5 +39,18 @@ describe('AppShell header — phone vs desktop logo', () => {
     expect(screen.getByAltText('ManyOrder')).toBeTruthy();
     // The wordmark text is present on desktop.
     expect(screen.getAllByText('ManyOrder').length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('Preview store page opens the shop on the current host, not a fixed manyorder.app', async () => {
+    mockMatchMedia(false);
+    const user = userEvent.setup();
+    const openSpy = vi.spyOn(window, 'open').mockReturnValue(null);
+    try {
+      renderShell();
+      await user.click(screen.getByRole('button', { name: 'Preview store page' }));
+      expect(openSpy).toHaveBeenCalledWith(`${window.location.origin}/kiri-brew`, '_blank');
+    } finally {
+      openSpy.mockRestore();
+    }
   });
 });

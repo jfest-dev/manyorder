@@ -11,6 +11,7 @@ import { useMediaQuery } from '../hooks/useMediaQuery';
 import { pagePadding } from '../lib/layout';
 import { useAuth } from '../context/AuthContext';
 import { authApi } from '../lib/api';
+import { shopUrl } from '../lib/shopUrl';
 import logoImage from '../assets/manyorder-logo.png';
 
 interface Store {
@@ -97,7 +98,7 @@ export function AppShell({
   const openStorePreview = () => {
     const s = stores.find((x) => x.id === activeStoreId);
     if (!s) return;
-    window.open(`https://manyorder.app/${s.slug}`, '_blank');
+    window.open(shopUrl(s.slug), '_blank');
   };
 
   // Shared-Toast confirmation for the copy-link action (replaces native alert()).
@@ -110,7 +111,7 @@ export function AppShell({
   const copyStoreLink = () => {
     const s = stores.find((x) => x.id === activeStoreId);
     if (!s) return;
-    const url = `https://manyorder.app/${s.slug}`;
+    const url = shopUrl(s.slug);
 
     if (navigator.clipboard?.writeText) {
       navigator.clipboard

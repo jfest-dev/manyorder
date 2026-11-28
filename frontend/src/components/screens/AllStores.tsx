@@ -1,5 +1,6 @@
 import { Button } from '../Button';
 import { cloudinaryImage, cloudinarySrcSet } from '../../lib/cloudinary';
+import { shopUrl } from '../../lib/shopUrl';
 import { Plus, ExternalLink, Check } from 'lucide-react';
 
 interface Store {
@@ -152,7 +153,7 @@ export function AllStores({ stores, activeStoreId, onStoreChange, onNavigate, st
               <button
                 onClick={(e) => {
                   e.stopPropagation();
-                  window.open(`https://manyorder.app/${store.slug}`, '_blank');
+                  window.open(shopUrl(store.slug), '_blank');
                 }}
                 style={{
                   padding: '8px 16px',
