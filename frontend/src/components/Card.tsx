@@ -13,6 +13,7 @@ export function Card({ children, title, className = '', style }: CardProps) {
         borderRadius: 'var(--radius-medium)',
         border: '1px solid var(--border-subtle)',
         background: 'var(--bg-card)',
+        boxShadow: 'var(--shadow-card)',
         padding: '16px',
         ...style,
       }}
