@@ -455,27 +455,30 @@
 }
 
 :root {
-  --bg-app: #f8fafc;
-  --bg-card: #fff;
-  --bg-card-subtle: #f1f5f9;
-  --border-subtle: #e2e8f0;
-  --border-strong: #cbd5e1;
-  --text-primary: #0f172a;
-  --text-secondary: #64748b;
-  --text-muted: #94a3b8;
-  --text-on-dark: #fff;
+  /* Neutral palette: black, white and three greys. Old token names are kept so no
+     screen breaks; only their values change. Blue-tinted (slate) greys are gone. */
+  --bg-app: #f5f5f5;
+  --bg-card: #ffffff;
+  --bg-card-subtle: #f5f5f5;
+  --border-subtle: #dddddd;
+  --border-strong: #dddddd;
+  --text-primary: #000000;
+  --text-secondary: #666666;
+  --text-muted: #666666;
+  --text-on-dark: #ffffff;
   --primary-solid: #000000;
-  --primary-solid-hover: #1a1a1a;
-  --tag-neutral: #e2e8f0;
+  --primary-solid-hover: #333333;
+  --tag-neutral: #f5f5f5;
   --theme-store-color: #000;
   --radius-card: 24px;
   --radius-medium: 16px;
   --radius-field: 8px;
   --radius-pill: 999px;
   --error-color: #dc2626;
-  /* One clean, modern elevation for every floating overlay (dialogs, dropdowns,
-     the store switcher, date picker, toast) - keep them all pointing here. */
-  --shadow-overlay: 0 12px 32px rgba(0, 0, 0, 0.18);
+  /* Elevation: a soft resting shadow for cards, and one stronger shadow for
+     floating overlays (dialogs, dropdown panels, toasts) only. */
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-overlay: 0 8px 24px rgba(0, 0, 0, 0.12);
 }
 
 body {
@@ -732,4 +735,27 @@ html, body { touch-action: pan-x pan-y; }
 @media (max-width: 767px) {
   input, select, textarea,
   input[class], select[class], textarea[class] { font-size: 16px; }
+}
+
+/* Shared buttons (components/Button.tsx) are at least 44px tall on phones for a
+   comfortable tap target. The inline height is the desktop size; min-height only
+   raises it on small screens. */
+@media (max-width: 767px) {
+  .mo-btn { min-height: 44px; }
+}
+
+/* One shared keyboard-focus ring, drawn outside the element and shown ONLY when the
+   user is navigating by keyboard (`:focus-visible`), never on mouse or touch. It uses
+   !important so it is not hidden by the many inline `outline: none` on interactive
+   controls. Text fields and textareas are excluded on purpose: they already show
+   focus with a black 1px border. */
+button:focus-visible,
+[role="button"]:focus-visible,
+a[href]:focus-visible,
+input[type="checkbox"]:focus-visible,
+input[type="radio"]:focus-visible,
+.mo-checkbox:focus-visible {
+  outline: 2px solid #000000 !important;
+  outline-offset: 2px !important;
+  box-shadow: none !important;
 }

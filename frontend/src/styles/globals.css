@@ -1,32 +1,35 @@
 @import "tailwindcss";
 
-/* DESIGN TOKENS */
+/* DESIGN TOKENS
+   Source copy of the tokens. The app imports the compiled index.css at runtime, so
+   these values are kept in step with index.css by hand. Neutral palette: black,
+   white and three greys; old token names kept, only values changed. */
 :root {
   /* Backgrounds */
-  --bg-app: #F8FAFC;
+  --bg-app: #F5F5F5;
   --bg-card: #FFFFFF;
-  --bg-card-subtle: #F1F5F9;
-  
+  --bg-card-subtle: #F5F5F5;
+
   /* Borders */
-  --border-subtle: #E2E8F0;
-  --border-strong: #CBD5E1;
-  
+  --border-subtle: #DDDDDD;
+  --border-strong: #DDDDDD;
+
   /* Text */
-  --text-primary: #0F172A;
-  --text-secondary: #64748B;
-  --text-muted: #94A3B8;
+  --text-primary: #000000;
+  --text-secondary: #666666;
+  --text-muted: #666666;
   --text-on-dark: #FFFFFF;
-  
+
   /* Primary Action */
   --primary-solid: #000000;
-  --primary-solid-hover: #1A1A1A;
-  
+  --primary-solid-hover: #333333;
+
   /* Tags */
-  --tag-neutral: #E2E8F0;
-  
+  --tag-neutral: #F5F5F5;
+
   /* Dynamic Theme */
   --theme-store-color: #000000;
-  
+
   /* Radii */
   --radius-card: 24px;
   --radius-medium: 16px;
@@ -35,6 +38,11 @@
 
   /* Error */
   --error-color: #DC2626;
+
+  /* Elevation: soft resting shadow for cards; stronger shadow for floating
+     overlays (dialogs, dropdown panels, toasts) only. */
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-overlay: 0 8px 24px rgba(0, 0, 0, 0.12);
 }
 
 /* Typography Styles */
