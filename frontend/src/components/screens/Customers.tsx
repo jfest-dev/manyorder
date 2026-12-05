@@ -375,14 +375,14 @@ export function Customers({ storeId, currency, adminMerchantId, readOnly = false
           />
         </div>
         <Button variant="secondary" onClick={() => setShowFilters((v) => !v)}>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}><Filter size={16} /> Filters</span>
+          <Filter size={16} /> Filters
         </Button>
         <Button variant="secondary" onClick={handleExport}>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}><Download size={16} /> Export</span>
+          <Download size={16} /> Export
         </Button>
         {!readOnly && (
           <Button variant="primary" onClick={() => { setAddError(null); setShowAddForm(true); }}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}><Plus size={16} /> Add Customer</span>
+            <Plus size={16} /> Add Customer
           </Button>
         )}
       </div>

@@ -598,43 +598,11 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
             Manage and track all customer orders
           </p>
         </div>
-        {!readOnly && (isDesktop ? (
+        {!readOnly && (
           <Button variant="primary" onClick={() => onNavigate('orders-add')}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Plus size={16} />
-              Add Order
-            </div>
+            <Plus size={16} /> Add Order
           </Button>
-        ) : (
-          /* Mobile: compact "+ Add" pill, mirroring the top-bar buttons' responsive
-             collapse. aria-label carries the full action since the label is shortened. */
-          <button
-            onClick={() => onNavigate('orders-add')}
-            aria-label="Add order"
-            title="Add order"
-            style={{
-              flexShrink: 0,
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '8px 12px',
-              borderRadius: '8px',
-              border: 'none',
-              background: 'var(--primary-solid)',
-              color: 'var(--text-on-dark)',
-              fontSize: '13px',
-              fontWeight: 500,
-              cursor: 'pointer',
-              whiteSpace: 'nowrap',
-              transition: 'all 0.15s ease',
-            }}
-            onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--primary-solid-hover)'; }}
-            onMouseLeave={(e) => { e.currentTarget.style.background = 'var(--primary-solid)'; }}
-          >
-            <Plus size={16} />
-            Add
-          </button>
-        ))}
+        )}
       </div>
 
       {/* Summary stats (same pattern as the Products/Marketing screens). */}
@@ -663,30 +631,19 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
             }}
           />
         </div>
-        <button
-          type="button"
+        <Button
+          variant="secondary"
           onClick={() => setFilterPanelOpen((v) => !v)}
           aria-expanded={filterPanelOpen}
           aria-label={`Filters${filterCount > 0 ? `, ${filterCount} active` : ''}`}
-          className="text-small"
-          style={{
-            display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '9px 14px',
-            borderRadius: 'var(--radius-field)', cursor: 'pointer', fontWeight: 600,
-            border: filterCount > 0 ? '1px solid var(--primary-solid)' : '1px solid var(--border-strong)',
-            background: 'var(--bg-card)', color: 'var(--text-primary)',
-          }}
         >
-          <SlidersHorizontal size={15} />
-          Filters
+          <SlidersHorizontal size={16} /> Filters
           {filterCount > 0 && (
             <span style={{ background: 'var(--primary-solid)', color: 'var(--text-on-dark)', borderRadius: '999px', fontSize: '11px', fontWeight: 700, padding: '1px 7px', lineHeight: 1.6 }}>{filterCount}</span>
           )}
-        </button>
+        </Button>
         <Button variant="secondary" onClick={exportCsv}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Download size={15} />
-            Export
-          </div>
+          <Download size={16} /> Export
         </Button>
       </div>
 

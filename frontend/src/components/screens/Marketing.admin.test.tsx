@@ -50,11 +50,11 @@ beforeEach(() => {
 });
 
 describe('Marketing admin read-only vs editable', () => {
-  it('read-only: only an Active toggle; no New Discount, Edit or Delete', async () => {
+  it('read-only: only an Active toggle; no Add Discount, Edit or Delete', async () => {
     renderAdmin();
     await screen.findAllByText('SAVE10');
 
-    expect(screen.queryByRole('button', { name: /New Discount/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Add Discount/i })).toBeNull();
     expect(screen.queryByLabelText('Edit SAVE10')).toBeNull();
     expect(screen.queryByLabelText('Delete SAVE10')).toBeNull();
     expect(screen.getByRole('switch', { name: 'Active' })).toBeTruthy();
@@ -74,11 +74,11 @@ describe('Marketing admin read-only vs editable', () => {
     await waitFor(() => expect(deactivateMock).toHaveBeenCalledWith(21, 'Expired promo'));
   });
 
-  it('editable: New Discount, Edit and Delete are present (no toggle)', async () => {
+  it('editable: Add Discount, Edit and Delete are present (no toggle)', async () => {
     render(<Marketing storeId={3} currency="SGD" adminMerchantId={3} />);
     await screen.findAllByText('SAVE10');
 
-    expect(screen.getByRole('button', { name: /New Discount/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Add Discount/i })).toBeTruthy();
     expect(screen.getByLabelText('Edit SAVE10')).toBeTruthy();
     expect(screen.getByLabelText('Delete SAVE10')).toBeTruthy();
     expect(screen.queryByRole('switch', { name: 'Active' })).toBeNull();

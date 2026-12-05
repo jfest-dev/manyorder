@@ -426,7 +426,7 @@ export function Marketing({ storeId, currency = 'sgd', adminMerchantId, readOnly
         </div>
         {!readOnly && (
           <Button variant="primary" onClick={openAdd}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}><Plus size={16} /> New Discount</span>
+            <Plus size={16} /> Add Discount
           </Button>
         )}
       </div>

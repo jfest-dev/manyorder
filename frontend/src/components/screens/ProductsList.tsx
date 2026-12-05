@@ -361,19 +361,13 @@ export function ProductsList({ storeId, currency, onNavigate, onEditProduct, adm
         </div>
 
         {!readOnly && (
-          <Button onClick={() => onNavigate?.('products-add')}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Plus size={16} />
-              Add Product
-            </div>
+          <Button variant="primary" onClick={() => onNavigate?.('products-add')}>
+            <Plus size={16} /> Add Product
           </Button>
         )}
 
         <Button variant="secondary" onClick={handleExportProducts}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Download size={16} />
-            Export Products
-          </div>
+          <Download size={16} /> Export Products
         </Button>
       </div>
 
