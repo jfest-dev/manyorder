@@ -446,7 +446,7 @@ export function Settings({ storeId, onSaved, onArchived }: SettingsProps) {
         <div style={sectionCard}>
           <h3 style={{ marginBottom: '20px' }}>Store Details</h3>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '20px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '20px', flexWrap: 'wrap' }}>
             <div
               style={{
                 position: 'relative',
@@ -475,17 +475,13 @@ export function Settings({ storeId, onSaved, onArchived }: SettingsProps) {
                 onChange={handleLogoSelect}
                 style={{ display: 'none' }}
               />
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                 <Button variant="secondary" onClick={() => logoInputRef.current?.click()}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Upload size={15} /> {(logoPreview || form.logoUrl) ? 'Change logo' : 'Upload logo'}
-                  </div>
+                  <Upload size={16} /> {(logoPreview || form.logoUrl) ? 'Change logo' : 'Upload logo'}
                 </Button>
                 {(logoPreview || form.logoUrl) && (
                   <Button variant="ghost" onClick={removeLogo}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <X size={14} /> Remove
-                    </div>
+                    <X size={16} /> Remove
                   </Button>
                 )}
               </div>
@@ -515,6 +511,7 @@ export function Settings({ storeId, onSaved, onArchived }: SettingsProps) {
               type="email"
               value={form.storeEmail || ''}
               onChange={(v) => set('storeEmail', v)}
+              autoComplete="off"
               helperText="Customer support and notifications email"
             />
             {(() => {
