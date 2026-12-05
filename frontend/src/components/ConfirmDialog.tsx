@@ -3,6 +3,7 @@ import {
   type CSSProperties, type ReactNode,
 } from 'react';
 import { Checkbox } from './Checkbox';
+import { Button } from './Button';
 
 /**
  * App-wide dialog styling and helpers. One rounded-card look, shared by the
@@ -22,19 +23,6 @@ export const dialogCardStyle: CSSProperties = {
   boxShadow: 'var(--shadow-overlay)',
   // Keep the card within the viewport (keyboard-safe); its own content scrolls.
   maxHeight: '90vh', overflowY: 'auto',
-};
-
-const btnBase: CSSProperties = {
-  padding: '8px 16px', borderRadius: 'var(--radius-field)', fontSize: '13px', fontWeight: 600,
-  cursor: 'pointer', border: '1px solid transparent',
-};
-export const dialogGhostBtn: CSSProperties = {
-  ...btnBase, background: 'transparent', border: '1px solid var(--border-strong)', color: 'var(--text-secondary)',
-};
-export const dialogPrimaryBtn: CSSProperties = { ...btnBase, background: 'var(--primary-solid)', color: 'white' };
-export const dialogDangerBtn: CSSProperties = { ...btnBase, background: '#DC2626', color: 'white' };
-export const dialogDangerOutlineBtn: CSSProperties = {
-  ...btnBase, background: 'transparent', border: '1px solid #DC2626', color: '#DC2626',
 };
 
 /** The shared card + backdrop. Esc and a backdrop click both dismiss. */
@@ -74,11 +62,11 @@ export function UnsavedChangesDialog({ open, saving, message, onSave, onDiscard,
         {message ?? 'You have unsaved changes. Save them before leaving?'}
       </p>
       <div style={actionsStyle}>
-        <button type="button" onClick={onCancel} disabled={saving} style={dialogGhostBtn}>Cancel</button>
-        <button type="button" onClick={onDiscard} disabled={saving} style={dialogDangerOutlineBtn}>Discard</button>
-        <button type="button" onClick={onSave} disabled={saving} style={dialogPrimaryBtn}>
+        <Button variant="plain" onClick={onCancel} disabled={saving}>Cancel</Button>
+        <Button variant="destructive" onClick={onDiscard} disabled={saving}>Discard</Button>
+        <Button variant="primary" onClick={onSave} disabled={saving}>
           {saving ? 'Saving…' : 'Save'}
-        </button>
+        </Button>
       </div>
     </DialogShell>
   );
@@ -181,9 +169,9 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
         <DialogShell title={state.opts.title} onDismiss={closeAlert}>
           <p className="text-small" style={bodyStyle}>{state.opts.message}</p>
           <div style={actionsStyle}>
-            <button type="button" onClick={closeAlert} style={dialogPrimaryBtn}>
+            <Button variant="primary" onClick={closeAlert}>
               {state.opts.buttonLabel ?? 'OK'}
-            </button>
+            </Button>
           </div>
         </DialogShell>
       )}
@@ -191,13 +179,12 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
         <DialogShell title={state.opts.title} onDismiss={() => closeBool(false)}>
           <p className="text-small" style={bodyStyle}>{state.opts.message}</p>
           <div style={actionsStyle}>
-            <button type="button" onClick={() => closeBool(false)} style={dialogGhostBtn}>
+            <Button variant="plain" onClick={() => closeBool(false)}>
               {state.opts.cancelLabel ?? 'Cancel'}
-            </button>
-            <button type="button" onClick={() => closeBool(true)}
-              style={state.opts.tone === 'danger' ? dialogDangerBtn : dialogPrimaryBtn}>
+            </Button>
+            <Button variant={state.opts.tone === 'danger' ? 'destructive' : 'primary'} onClick={() => closeBool(true)}>
               {state.opts.confirmLabel ?? 'Confirm'}
-            </button>
+            </Button>
           </div>
         </DialogShell>
       )}
@@ -237,14 +224,12 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
               </label>
             )}
             <div style={actionsStyle}>
-              <button type="button" onClick={cancelReason} style={dialogGhostBtn}>
+              <Button variant="plain" onClick={cancelReason}>
                 {state.opts.cancelLabel ?? 'Cancel'}
-              </button>
-              <button type="button" onClick={submitReason} disabled={blocked}
-                style={{ ...(state.opts.tone === 'danger' ? dialogDangerBtn : dialogPrimaryBtn),
-                  opacity: blocked ? 0.5 : 1, cursor: blocked ? 'not-allowed' : 'pointer' }}>
+              </Button>
+              <Button variant={state.opts.tone === 'danger' ? 'destructive' : 'primary'} onClick={submitReason} disabled={blocked}>
                 {state.opts.confirmLabel ?? 'Confirm'}
-              </button>
+              </Button>
             </div>
           </DialogShell>
         );

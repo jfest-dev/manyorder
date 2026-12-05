@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { useState } from 'react';
 import { render, screen, cleanup, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { ConfirmProvider, useConfirmReason, useAlert, type ConfirmReasonOptions, type ConfirmReasonResult } from './ConfirmDialog';
+import { ConfirmProvider, useConfirm, useConfirmReason, useAlert, type ConfirmOptions, type ConfirmReasonOptions, type ConfirmReasonResult } from './ConfirmDialog';
 
 function Harness({ opts }: { opts: ConfirmReasonOptions }) {
   const confirmReason = useConfirmReason();
@@ -98,5 +98,35 @@ describe('confirmReason dialog', () => {
     await user.click(screen.getByLabelText('Email the owner')); // untick
     await user.click(confirmBtn);
     await waitFor(() => expect(screen.getByTestId('result').textContent).toBe('|false'));
+  });
+});
+
+function ConfirmHarness({ opts }: { opts: ConfirmOptions }) {
+  const confirm = useConfirm();
+  return <button onClick={() => { void confirm(opts); }}>open-confirm</button>;
+}
+
+describe('dialog button layout', () => {
+  it('puts Cancel on the left and the main action on the right, and the main action is primary by default', async () => {
+    const user = userEvent.setup();
+    render(<ConfirmProvider><ConfirmHarness opts={{ message: 'Proceed?', confirmLabel: 'Confirm' }} /></ConfirmProvider>);
+    await user.click(screen.getByRole('button', { name: 'open-confirm' }));
+
+    const cancel = await screen.findByRole('button', { name: 'Cancel' });
+    const confirm = screen.getByRole('button', { name: 'Confirm' });
+    // Cancel precedes the main action in the DOM (so it sits on the left of the row).
+    expect(cancel.compareDocumentPosition(confirm) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Default main action is the primary (black) button; Cancel is the plain button.
+    expect((confirm as HTMLButtonElement).style.background).toContain('--primary-solid');
+    expect((cancel as HTMLButtonElement).style.background).toBe('transparent');
+  });
+
+  it('uses the destructive (red) button for the main action of a danger dialog', async () => {
+    const user = userEvent.setup();
+    render(<ConfirmProvider><ConfirmHarness opts={{ message: 'Delete it?', confirmLabel: 'Delete', tone: 'danger' }} /></ConfirmProvider>);
+    await user.click(screen.getByRole('button', { name: 'open-confirm' }));
+
+    const del = await screen.findByRole('button', { name: 'Delete' });
+    expect((del as HTMLButtonElement).style.background).toContain('--error-color');
   });
 });
