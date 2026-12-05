@@ -243,15 +243,11 @@ export function CreateStore({ onComplete, onNavigate, onSignOut, initialLogoFile
                     style={{ display: 'none' }}
                   />
                   <Button variant="secondary" onClick={() => fileInputRef.current?.click()}>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                      <Upload size={15} /> {logoPreview ? 'Change logo' : 'Upload logo'}
-                    </span>
+                    <Upload size={16} /> {logoPreview ? 'Change logo' : 'Upload logo'}
                   </Button>
                   {logoPreview && (
                     <Button variant="ghost" onClick={removeLogo}>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                        <X size={14} /> Remove
-                      </span>
+                      <X size={16} /> Remove
                     </Button>
                   )}
                 </div>
