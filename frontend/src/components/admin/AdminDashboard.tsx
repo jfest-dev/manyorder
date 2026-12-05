@@ -8,6 +8,7 @@ import {
 import { formatMoney } from '../../lib/currency';
 import { formatDateTime, formatDateTimeCompact } from '../../lib/adminDatetime';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { Button } from '../Button';
 import { ADMIN_FONT } from './adminTokens';
 import { ADMIN_STRINGS as S } from './adminStrings';
 import { readableAction } from './adminActions';
@@ -527,10 +528,9 @@ function ReminderDialog({ dialog, onChange, onSend, onCancel }: {
           <textarea value={dialog.message} maxLength={2000} rows={7} onChange={(e) => onChange({ ...dialog, message: e.target.value })}
             style={{ display: 'block', width: '100%', marginTop: 4, padding: '8px 10px', borderRadius: 'var(--radius-field)', border: '1px solid var(--border-strong)', fontSize: ADMIN_FONT.body, resize: 'vertical', fontFamily: 'inherit' }} />
         </label>
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
-          <button type="button" onClick={onCancel} style={{ padding: '8px 16px', borderRadius: 'var(--radius-field)', border: '1px solid var(--border-subtle)', background: 'var(--bg-card)', cursor: 'pointer', fontWeight: 600 }}>{S.needsAction.reminderCancel}</button>
-          <button type="button" onClick={onSend} disabled={!dialog.subject.trim() || !dialog.message.trim()}
-            style={{ padding: '8px 16px', borderRadius: 'var(--radius-field)', border: 'none', background: 'var(--primary-solid)', color: 'white', cursor: 'pointer', fontWeight: 700, opacity: (!dialog.subject.trim() || !dialog.message.trim()) ? 0.6 : 1 }}>{S.needsAction.reminderSend}</button>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+          <Button variant="secondary" onClick={onCancel}>{S.needsAction.reminderCancel}</Button>
+          <Button variant="primary" onClick={onSend} disabled={!dialog.subject.trim() || !dialog.message.trim()}>{S.needsAction.reminderSend}</Button>
         </div>
       </div>
     </div>

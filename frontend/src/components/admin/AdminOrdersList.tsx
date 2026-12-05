@@ -6,6 +6,7 @@ import { formatDateTimeCompact } from '../../lib/adminDatetime';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { STATUS_LABEL, toggle } from '../../lib/ordersFilters';
 import { FilterGroup } from '../orders/FilterControls';
+import { Button } from '../Button';
 import { ADMIN_FONT } from './adminTokens';
 import { ADMIN_STRINGS as S } from './adminStrings';
 
@@ -39,8 +40,7 @@ function StatusFilter({ selected, counts, onChange, isMobile }: {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
         <button type="button" onClick={() => onChange([])} className="text-small"
           style={{ background: 'none', border: 'none', color: 'var(--primary-solid)', cursor: 'pointer', fontWeight: 600, padding: 0 }}>Clear</button>
-        <button type="button" onClick={() => setOpen(false)} className="text-small"
-          style={{ padding: '7px 14px', borderRadius: 'var(--radius-field)', border: 'none', background: 'var(--primary-solid)', color: 'var(--text-on-dark)', cursor: 'pointer', fontWeight: 600 }}>Done</button>
+        <Button variant="primary" onClick={() => setOpen(false)}>Done</Button>
       </div>
     </div>
   );
