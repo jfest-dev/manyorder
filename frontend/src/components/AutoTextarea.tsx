@@ -4,6 +4,7 @@ import {
 import { Maximize2 } from 'lucide-react';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { useHideBottomNavWhileMounted } from './bottomNavVisibility';
+import { Button } from './Button';
 
 interface Props {
   value: string;
@@ -122,17 +123,9 @@ export function AutoTextarea({
       />
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
         {writeMore && !isDesktop ? (
-          <button
-            type="button"
-            onClick={() => setEditorOpen(true)}
-            style={{
-              display: 'inline-flex', alignItems: 'center', gap: '4px', background: 'none', border: 'none',
-              padding: '4px 0', cursor: 'pointer', color: 'var(--text-secondary)',
-              fontSize: '13px', fontWeight: 600, textDecoration: 'underline',
-            }}
-          >
-            <Maximize2 size={13} /> Write more
-          </button>
+          <Button variant="secondary" size="small" onClick={() => setEditorOpen(true)}>
+            <Maximize2 size={14} /> Write more
+          </Button>
         ) : <span />}
         {maxLength != null ? <Counter len={value.length} max={maxLength} /> : <span />}
       </div>
