@@ -18,6 +18,7 @@ interface ButtonProps {
   type?: 'button' | 'submit' | 'reset';
   title?: string;
   'aria-label'?: string;
+  'aria-expanded'?: boolean;
 }
 
 export function Button({
@@ -30,6 +31,7 @@ export function Button({
   type = 'button',
   title,
   'aria-label': ariaLabel,
+  'aria-expanded': ariaExpanded,
 }: ButtonProps) {
   const [hover, setHover] = useState(false);
   // 'ghost' is kept as an alias for 'plain' so existing callers don't break.
@@ -78,6 +80,7 @@ export function Button({
       disabled={disabled}
       title={title}
       aria-label={ariaLabel}
+      aria-expanded={ariaExpanded}
       onClick={disabled ? undefined : onClick}
       onMouseEnter={() => { if (!disabled) setHover(true); }}
       onMouseLeave={() => setHover(false)}
