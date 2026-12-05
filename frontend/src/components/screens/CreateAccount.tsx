@@ -63,10 +63,10 @@ export function CreateAccount() {
       subtitle="Set up your account first. Your store comes next"
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-        <FieldInput label="Full Name" placeholder="Jane Tan" value={fullName} onChange={setFullName} required />
-        <FieldInput label="Email Address" type="email" placeholder="you@example.com" value={email} onChange={setEmail} required />
-        <PasswordField label="Password" placeholder={PASSWORD_RULE_TEXT} value={password} onChange={setPassword} required />
-        <PasswordField label="Confirm Password" placeholder="Repeat your password" value={confirm} onChange={setConfirm} required />
+        <FieldInput label="Full Name" placeholder="Jane Tan" value={fullName} onChange={setFullName} autoComplete="name" required />
+        <FieldInput label="Email Address" type="email" placeholder="you@example.com" value={email} onChange={setEmail} autoComplete="email" required />
+        <PasswordField label="Password" placeholder={PASSWORD_RULE_TEXT} value={password} onChange={setPassword} autoComplete="new-password" required />
+        <PasswordField label="Confirm Password" placeholder="Repeat your password" value={confirm} onChange={setConfirm} autoComplete="new-password" required />
 
         {error && <p className="text-small" style={{ color: 'var(--error-color)' }}>{error}</p>}
 

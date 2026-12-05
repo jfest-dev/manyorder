@@ -88,6 +88,7 @@ export function ResetPassword() {
             placeholder={PASSWORD_RULE_TEXT}
             value={password}
             onChange={setPassword}
+            autoComplete="new-password"
             required
           />
           <PasswordField
@@ -95,6 +96,7 @@ export function ResetPassword() {
             placeholder="Repeat your password"
             value={confirm}
             onChange={setConfirm}
+            autoComplete="new-password"
             required
           />
 

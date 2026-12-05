@@ -205,11 +205,11 @@ export function AccountSettings() {
           <div style={sectionCard}>
             <p className="text-small" style={{ fontWeight: 600, marginBottom: '12px' }}>Change Password</p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', maxWidth: '420px' }}>
-              <PasswordField label="Current Password" value={currentPassword}
+              <PasswordField label="Current Password" value={currentPassword} autoComplete="current-password"
                 onChange={(v) => { setCurrentPassword(v); if (pwError) setPwError(''); }} placeholder="Your current password" />
-              <PasswordField label="New Password" value={newPassword}
+              <PasswordField label="New Password" value={newPassword} autoComplete="new-password"
                 onChange={(v) => { setNewPassword(v); if (pwError) setPwError(''); }} placeholder={PASSWORD_RULE_TEXT} />
-              <PasswordField label="Confirm New Password" value={confirmPassword}
+              <PasswordField label="Confirm New Password" value={confirmPassword} autoComplete="new-password"
                 onChange={(v) => { setConfirmPassword(v); if (pwError) setPwError(''); }} placeholder="Repeat your password" />
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginTop: '20px' }}>

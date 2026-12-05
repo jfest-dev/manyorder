@@ -179,6 +179,7 @@ export function PhoneField({ value, onChange, label, helperText }: PhoneFieldPro
           placeholder="8123 4567"
           value={number}
           aria-label="Phone number"
+          autoComplete="tel"
           onChange={(e) => emit(code, e.target.value)}
           style={{
             flex: '1 1 0', minWidth: 0, height: '40px', padding: '0 12px',
