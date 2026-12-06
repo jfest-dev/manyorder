@@ -121,7 +121,7 @@ export function AutoTextarea({
         rows={minRows}
         style={{ ...fieldStyle(fontSize), border, minHeight: minH }}
       />
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', marginTop: '8px' }}>
         {writeMore && !isDesktop ? (
           <Button variant="secondary" size="small" onClick={() => setEditorOpen(true)}>
             <Maximize2 size={14} /> Write more
