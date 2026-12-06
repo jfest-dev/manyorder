@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Check } from 'lucide-react';
-import { cloudinaryImage, cloudinarySrcSet } from '../lib/cloudinary';
+import { ShopPicture } from './ShopPicture';
 
 interface StoreData {
   id: string;
@@ -16,9 +16,6 @@ interface Props {
   /** Unseen new-order count per store id, for the dot + per-store badge. */
   unseenCounts?: Record<string, number>;
 }
-
-const initials = (name: string) =>
-  name.split(' ').filter(Boolean).map((w) => w[0]).join('').toUpperCase().slice(0, 2);
 
 /**
  * Compact store switcher for the phone top header (the desktop sidebar keeps its
@@ -57,19 +54,7 @@ export function HeaderStoreSwitcher({ stores, activeStoreId, onStoreChange, unse
           borderRadius: 'var(--radius-field)', cursor: 'pointer', padding: '6px 8px',
         }}
       >
-        <span
-          style={{
-            width: '28px', height: '28px', borderRadius: 'var(--radius-field)', flexShrink: 0,
-            background: active.logo ? 'transparent' : active.color, overflow: 'hidden',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            color: 'white', fontSize: '12px', fontWeight: 600, border: '1px solid var(--border-subtle)',
-          }}
-        >
-          {active.logo ? (
-            <img src={cloudinaryImage(active.logo, 56, 'logo')} srcSet={cloudinarySrcSet(active.logo, 56, 'logo')}
-              width={56} height={56} alt={active.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-          ) : initials(active.name)}
-        </span>
+        <ShopPicture as="span" size={28} name={active.name} logoUrl={active.logo} color={active.color} bordered />
         <span className="text-small" style={{
           fontWeight: 600, color: 'var(--text-primary)', overflow: 'hidden',
           textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0,
@@ -111,17 +96,7 @@ export function HeaderStoreSwitcher({ stores, activeStoreId, onStoreChange, unse
                     border: 'none', cursor: 'pointer', textAlign: 'left',
                   }}
                 >
-                  <span style={{
-                    width: '28px', height: '28px', borderRadius: '50%', flexShrink: 0,
-                    background: store.logo ? 'transparent' : store.color, overflow: 'hidden',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    color: 'white', fontSize: '11px', fontWeight: 600,
-                  }}>
-                    {store.logo ? (
-                      <img src={cloudinaryImage(store.logo, 56, 'logo')} srcSet={cloudinarySrcSet(store.logo, 56, 'logo')}
-                        width={56} height={56} alt={store.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                    ) : initials(store.name)}
-                  </span>
+                  <ShopPicture as="span" size={28} name={store.name} logoUrl={store.logo} color={store.color} />
                   <span className="text-small" style={{
                     flex: 1, minWidth: 0, fontWeight: isActive ? 600 : 500, color: 'var(--text-primary)',
                     overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',

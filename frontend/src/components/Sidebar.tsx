@@ -2,7 +2,7 @@ import { ChevronDown, LogOut, Check } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import { NavItem } from './NavItem';
 import { MENU } from './merchantMenu';
-import { cloudinaryImage, cloudinarySrcSet } from '../lib/cloudinary';
+import { ShopPicture } from './ShopPicture';
 import { useConfirm } from './ConfirmDialog';
 import { useAuth } from '../context/AuthContext';
 import logoImage from 'figma:asset/656d97789c4d3f72628639902518b8fbf366d5ba.png';
@@ -73,15 +73,6 @@ export function Sidebar({
     return () => document.removeEventListener('mousedown', onDocPointerDown);
   }, []);
 
-  const getInitials = (name: string) => {
-    return name
-      .split(' ')
-      .map(word => word[0])
-      .join('')
-      .toUpperCase()
-      .slice(0, 2);
-  };
-
   // Sub-item destinations are sourced from the shared MENU where they overlap with
   // the bottom bar, so the two navigations can't drift apart.
   const productSubItems = [
@@ -149,40 +140,14 @@ export function Sidebar({
               }}
             >
               {/* Store Logo */}
-              <div
-                style={{
-                  width: '36px',
-                  height: '36px',
-                  borderRadius: 'var(--radius-field)',
-                  background: activeStore.logo ? 'transparent' : activeStore.color,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: 'white',
-                  fontSize: '14px',
-                  fontWeight: 600,
-                  overflow: 'hidden',
-                  flexShrink: 0,
-                  border: '1px solid var(--border-subtle)',
-                }}
-              >
-                {activeStore.logo ? (
-                  <img
-                    src={cloudinaryImage(activeStore.logo, 72, 'logo')}
-                    srcSet={cloudinarySrcSet(activeStore.logo, 72, 'logo')}
-                    width={72}
-                    height={72}
-                    alt={activeStore.name}
-                    style={{
-                      width: '100%',
-                      height: '100%',
-                      objectFit: 'cover',
-                    }}
-                  />
-                ) : (
-                  getInitials(activeStore.name)
-                )}
-              </div>
+              <ShopPicture
+                as="span"
+                size={36}
+                name={activeStore.name}
+                logoUrl={activeStore.logo}
+                color={activeStore.color}
+                bordered
+              />
 
               <div style={{ flex: 1, textAlign: 'left' }}>
                 <div
@@ -270,39 +235,13 @@ export function Sidebar({
                         }
                       }}
                     >
-                      <div
-                        style={{
-                          width: '28px',
-                          height: '28px',
-                          borderRadius: '50%',
-                          background: store.logo ? 'transparent' : store.color,
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          color: 'white',
-                          fontSize: '11px',
-                          fontWeight: 600,
-                          overflow: 'hidden',
-                          flexShrink: 0,
-                        }}
-                      >
-                        {store.logo ? (
-                          <img
-                            src={cloudinaryImage(store.logo, 56, 'logo')}
-                            srcSet={cloudinarySrcSet(store.logo, 56, 'logo')}
-                            width={56}
-                            height={56}
-                            alt={store.name}
-                            style={{
-                              width: '100%',
-                              height: '100%',
-                              objectFit: 'cover',
-                            }}
-                          />
-                        ) : (
-                          getInitials(store.name)
-                        )}
-                      </div>
+                      <ShopPicture
+                        as="span"
+                        size={28}
+                        name={store.name}
+                        logoUrl={store.logo}
+                        color={store.color}
+                      />
                       <div style={{ textAlign: 'left', flex: 1, minWidth: 0 }}>
                         <div
                           className="text-small"
