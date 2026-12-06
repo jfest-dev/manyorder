@@ -3,6 +3,7 @@ import { Card } from '../Card';
 import { Button } from '../Button';
 import { ToggleSwitch } from '../ToggleSwitch';
 import { ReorderableList } from '../ReorderableList';
+import { EmptyState } from '../EmptyState';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { productsApi, adminApi, storesApi, ProductResponse, ApiError } from '../../lib/api';
 import { cloudinaryImage, cloudinarySrcSet } from '../../lib/cloudinary';
@@ -486,14 +487,15 @@ export function ProductsList({ storeId, currency, onNavigate, onEditProduct, adm
               </table>
 
               {filtered.length === 0 && (
-                <div style={{ padding: '48px 24px', textAlign: 'center', color: 'var(--text-muted)' }}>
-                  {products.length === 0 ? 'No products yet. Add your first one.' : 'No products match your filters.'}
-                </div>
+                <EmptyState text={products.length === 0 ? 'No products yet. Add your first one.' : 'No products match your filters.'} />
               )}
             </div>
 
             {/* Mobile Cards */}
             <div className="mobile-cards" style={{ display: 'none' }}>
+              {filtered.length === 0 && (
+                <EmptyState text={products.length === 0 ? 'No products yet. Add your first one.' : 'No products match your filters.'} />
+              )}
               <ReorderableList
                 items={filtered}
                 getKey={(p) => p.id}
