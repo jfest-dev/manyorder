@@ -9,6 +9,9 @@ import { offerValueLabel, offerConditions, offerExpiry, offerScopeLabel } from '
 import type { ProductResponse, PublicOffer } from '../../lib/api';
 import { StorefrontStore, isOrderable, maxOrderQuantity, lowStockRemaining } from './storefrontTypes';
 import { ShopPicture } from '../ShopPicture';
+import { EmptyState } from '../EmptyState';
+import { Toast } from '../Toast';
+import { StoreDescription } from './StoreDescription';
 import { QuantityStepper } from './QuantityStepper';
 
 interface StorefrontViewProps {
@@ -146,25 +149,78 @@ export function StorefrontView({
 
   const filtering = search.trim() !== '' || activeCategory !== ALL;
 
-  // Share the storefront link. Native share sheet on mobile; clipboard fallback
-  // with a brief "Copied" state (mirrors the dashboard's Copy Store Link).
+  // Share the storefront link with a fallback chain, so it always does something
+  // even where the modern APIs are unavailable (e.g. an http LAN address, which is
+  // not a secure context, so navigator.share and navigator.clipboard are both
+  // absent): native share sheet -> async clipboard -> legacy execCommand copy ->
+  // show the link in a toast so it can be copied by hand (the merchant Copy store
+  // link pattern). The button flashes "Copied" whenever the link reached the
+  // clipboard; a dismissed share sheet is not treated as an error.
   const [shareCopied, setShareCopied] = useState(false);
+  const [shareToast, setShareToast] = useState<string | null>(null);
+  const shareToastTimer = useRef<number | undefined>(undefined);
+
+  const flashCopied = () => {
+    setShareCopied(true);
+    window.setTimeout(() => setShareCopied(false), 1600);
+  };
+  const showShareToast = (msg: string) => {
+    setShareToast(msg);
+    if (shareToastTimer.current) window.clearTimeout(shareToastTimer.current);
+    shareToastTimer.current = window.setTimeout(() => setShareToast(null), 4000);
+  };
+  const copyViaExecCommand = (text: string): boolean => {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch {
+      return false;
+    }
+  };
+
   const shareShop = async () => {
     const url = window.location.origin + window.location.pathname;
+    // 1. Native share sheet.
     if (navigator.share) {
-      try { await navigator.share({ title: store.name || 'Shop', url }); } catch { /* dismissed */ }
+      try {
+        await navigator.share({ title: store.name || 'Shop', url });
+        return;
+      } catch (err) {
+        // A dismissed/aborted sheet is a non-error - stop, don't fall through.
+        if (err && (err as DOMException).name === 'AbortError') return;
+        // Any other share failure falls through to copying.
+      }
+    }
+    // 2. Async clipboard API.
+    if (navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(url);
+        flashCopied();
+        return;
+      } catch {
+        /* fall through to the legacy copy */
+      }
+    }
+    // 3. Legacy execCommand copy (works on insecure contexts).
+    if (copyViaExecCommand(url)) {
+      flashCopied();
       return;
     }
-    try {
-      await navigator.clipboard.writeText(url);
-      setShareCopied(true);
-      window.setTimeout(() => setShareCopied(false), 1600);
-    } catch { /* clipboard blocked - nothing to do */ }
+    // 4. Last resort: show the link so the user can copy it by hand.
+    showShareToast(`Copy this link: ${url}`);
   };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100%', background: '#F3F4F6' }}>
       <style>{`@media (max-width: 360px) { .shop-card-desc { display: none; } }`}</style>
+      {shareToast && <Toast message={shareToast} />}
       {/* Theme-colour band - the store's brand colour across the top; the card
           overlaps its bottom so the two touch (only a vertical negative margin,
           so no horizontal pan). Share Shop sits in the top-right. */}
@@ -209,16 +265,7 @@ export function StorefrontView({
             <h1 style={{ fontSize: '20px', fontWeight: 700, margin: 0, color: '#111827', overflowWrap: 'anywhere' }}>
               {store.name || 'My Store'}
             </h1>
-            {store.storeDescription && (
-              <p style={{
-                fontSize: '13px', color: '#6B7280', margin: '4px 0 0', lineHeight: 1.45,
-                whiteSpace: 'pre-line', overflowWrap: 'anywhere',
-                // Cap at 4 lines so a very long description can't blow up the card height.
-                display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical', overflow: 'hidden',
-              }}>
-                {store.storeDescription}
-              </p>
-            )}
+            {store.storeDescription && <StoreDescription text={store.storeDescription} />}
             {/* "X sold" count is intentionally hidden on the storefront (tracking kept
                 on store.totalItemsSold). See docs/backlog.md - to be replaced by a
                 seller gamification/badge system rather than a raw sold count. */}
@@ -367,10 +414,7 @@ export function StorefrontView({
       {/* Product list */}
       <div style={{ flex: 1, padding: '12px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
         {visible.length === 0 ? (
-          <div style={{ padding: '48px 16px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px' }}>
-            <Package size={22} style={{ marginBottom: '8px' }} />
-            <div>{filtering ? 'No products match.' : 'No products yet.'}</div>
-          </div>
+          <EmptyState text={filtering ? 'No products match.' : 'No products yet.'} />
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '10px' }}>
             {visible.map((p) => {
