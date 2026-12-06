@@ -626,8 +626,9 @@ export function Settings({ storeId, onSaved, onArchived }: SettingsProps) {
                     onClick={() => set('themeColor', c)}
                     style={{
                       width: '40px', height: '40px', borderRadius: '50%', background: c, cursor: 'pointer',
-                      border: form.themeColor === c ? '3px solid var(--primary-solid)' : '3px solid transparent',
-                      outline: form.themeColor === c ? '2px solid white' : 'none', outlineOffset: '-5px',
+                      border: 'none',
+                      outline: form.themeColor === c ? '2px solid var(--primary-solid)' : 'none',
+                      outlineOffset: '3px',
                     }}
                   />
                 ))}
@@ -635,7 +636,7 @@ export function Settings({ storeId, onSaved, onArchived }: SettingsProps) {
                 {form.themeColor && !isKnownThemeColor(form.themeColor) && (
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
                     <span style={{ width: '40px', height: '40px', borderRadius: '50%', background: form.themeColor,
-                      border: '3px solid var(--primary-solid)', outline: '2px solid white', outlineOffset: '-5px' }} />
+                      border: 'none', outline: '2px solid var(--primary-solid)', outlineOffset: '3px' }} />
                     <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>Custom</span>
                   </span>
                 )}
