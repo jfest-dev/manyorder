@@ -3,8 +3,8 @@ import { FieldInput, FieldSelect } from '../Field';
 import { Button } from '../Button';
 import { Card } from '../Card';
 import { StorePreview } from '../StorePreview';
+import { ShopPicture } from '../ShopPicture';
 import { Upload, LogOut, Store, X, Loader2 } from 'lucide-react';
-import { storeInitials } from '../../lib/initials';
 import { PhoneField } from '../PhoneField';
 import { BUSINESS_TYPES, CURRENCIES, STORE_FIELD_TEXT } from '../../lib/storeFields';
 import { validatePickedImage, IMAGE_RULE_TEXT, ALLOWED_IMAGE_ACCEPT } from '../../lib/image';
@@ -204,36 +204,21 @@ export function CreateStore({ onComplete, onNavigate, onSignOut, initialLogoFile
                 </label>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
                   {/* Avatar preview - the picked logo when set, else initials/colour. */}
-                  <div
-                    style={{
-                      position: 'relative',
-                      width: '64px',
-                      height: '64px',
-                      borderRadius: '50%',
-                      background: logoPreview ? 'transparent' : selectedColor,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      color: 'white',
-                      fontSize: '20px',
-                      fontWeight: 600,
-                      border: '1px solid var(--border-subtle)',
-                      overflow: 'hidden',
-                    }}
+                  <ShopPicture
+                    size={64}
+                    name={storeName}
+                    logoUrl={logoPreview || undefined}
+                    color={selectedColor}
+                    alt="Store logo"
+                    bordered
+                    fallback={<Store size={26} color="white" />}
                   >
-                    {logoPreview ? (
-                      <img src={logoPreview} alt="Store logo" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                    ) : storeInitials(storeName) ? (
-                      storeInitials(storeName)
-                    ) : (
-                      <Store size={26} color="white" />
-                    )}
                     {submitting && logoFile && (
                       <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                         <Loader2 size={20} color="white" style={{ animation: 'mo-spin 0.8s linear infinite' }} />
                       </div>
                     )}
-                  </div>
+                  </ShopPicture>
 
                   <input
                     ref={fileInputRef}

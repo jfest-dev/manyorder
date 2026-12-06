@@ -6,8 +6,8 @@ import { Checkbox } from '../Checkbox';
 import { PasswordField } from '../PasswordField';
 import { storesApi, uploadsApi, ordersApi, accountApi, productsApi, StoreResponse, ProductResponse, UpdateStorePayload, ApiError } from '../../lib/api';
 import { StorePreview } from '../StorePreview';
+import { ShopPicture } from '../ShopPicture';
 import { AutoTextarea } from '../AutoTextarea';
-import { cloudinaryImage, cloudinarySrcSet } from '../../lib/cloudinary';
 import { validatePickedImage, IMAGE_RULE_TEXT, ALLOWED_IMAGE_ACCEPT } from '../../lib/image';
 import { useConfirm } from '../ConfirmDialog';
 import { AccountSettings } from './AccountSettings';
@@ -394,9 +394,6 @@ export function Settings({ storeId, onSaved, onArchived }: SettingsProps) {
     }
   };
 
-  const initials = (form.storeName || 'S')
-    .split(' ').filter(Boolean).map((w) => w[0]).join('').toUpperCase().slice(0, 2);
-
   const slugChanged = (form.slug || '').trim().toLowerCase() !== slugTouchedFrom;
   // Advisory availability; ignore the store's own current slug so an unchanged link isn't flagged.
   const slugAvailability = useSlugAvailability(form.slug || '', slugTouchedFrom);
@@ -447,26 +444,20 @@ export function Settings({ storeId, onSaved, onArchived }: SettingsProps) {
           <h3 style={{ marginBottom: '20px' }}>Store Details</h3>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '20px', flexWrap: 'wrap' }}>
-            <div
-              style={{
-                position: 'relative',
-                width: '72px', height: '72px', borderRadius: '50%',
-                background: (logoPreview || form.logoUrl) ? 'transparent' : (form.themeColor || '#000000'), color: 'white',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontWeight: 600, fontSize: '20px', overflow: 'hidden',
-              }}
+            <ShopPicture
+              size={72}
+              name={form.storeName || 'S'}
+              logoUrl={logoPreview || form.logoUrl}
+              color={form.themeColor || '#000000'}
+              alt="Store logo"
+              imgWidth={144}
             >
-              {logoPreview || form.logoUrl ? (
-                <img src={cloudinaryImage(logoPreview || form.logoUrl || '', 144, 'logo')} srcSet={cloudinarySrcSet(logoPreview || form.logoUrl || '', 144, 'logo')} width={144} height={144} alt="Store logo" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-              ) : (
-                initials
-              )}
               {savingKey === 'store' && pendingLogoFile && (
                 <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <Loader2 size={22} color="white" style={{ animation: 'mo-spin 0.8s linear infinite' }} />
                 </div>
               )}
-            </div>
+            </ShopPicture>
             <div>
               <input
                 ref={logoInputRef}
