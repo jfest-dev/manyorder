@@ -26,7 +26,6 @@ interface ProductDetailViewProps {
   onUpdateLine?: (oldSignature: string, productId: number, quantity: number, modifierOptionIds: number[], notes?: string) => void;
 }
 
-const BRAND = 'var(--primary-solid)';
 const NOTES_MAX = 200;
 
 /** How many of a group's options are currently chosen. */
@@ -212,19 +211,22 @@ export function ProductDetailView({
                       style={{
                         display: 'flex', alignItems: 'center', gap: '10px', width: '100%', textAlign: 'left',
                         padding: '10px 12px', borderRadius: '10px', cursor: disabled ? 'default' : 'pointer',
-                        border: on ? `1.5px solid ${BRAND}` : '1px solid var(--border-subtle)',
+                        border: on ? '1px solid var(--primary-solid)' : '1px solid var(--border-subtle)',
+                        boxShadow: on ? '0 0 0 1px var(--primary-solid)' : 'none',
                         background: on ? 'var(--bg-card-subtle)' : 'white',
                         opacity: disabled && !on ? 0.55 : 1,
                       }}
                     >
-                      {/* Selection indicator: circle for radio, square for checkbox. */}
+                      {/* Selection indicator: a radio circle (1px outline + black dot) or
+                          a checkbox square (1px outline, black fill + white tick). */}
                       <span style={{
                         width: '18px', height: '18px', flexShrink: 0,
                         borderRadius: radio ? '50%' : '5px',
-                        border: on ? `5px solid ${BRAND}` : '2px solid #CBD5E1',
-                        background: on && !radio ? BRAND : 'white',
+                        border: `1px solid ${on ? 'var(--primary-solid)' : 'var(--border-strong)'}`,
+                        background: on && !radio ? 'var(--primary-solid)' : 'white',
                         display: 'flex', alignItems: 'center', justifyContent: 'center',
                       }}>
+                        {on && radio && <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: 'var(--primary-solid)' }} />}
                         {on && !radio && <span style={{ color: 'white', fontSize: '11px', fontWeight: 900, lineHeight: 1 }}>✓</span>}
                       </span>
                       <span style={{ flex: 1, fontSize: '14px', color: 'var(--text-primary)' }}>{opt.name}</span>

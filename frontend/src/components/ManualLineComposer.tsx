@@ -35,7 +35,6 @@ interface ManualLineComposerProps {
   onPendingChange?: (pending: ComposerPending | null) => void;
 }
 
-const BRAND = 'var(--primary-solid)';
 
 /**
  * Adds one line to a manual order, with modifier + per-line-note support. When
@@ -142,17 +141,22 @@ export const ManualLineComposer = forwardRef<ManualLineComposerHandle, ManualLin
                         style={{
                           display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '6px 10px', fontSize: '13px',
                           borderRadius: 'var(--radius-field)', cursor: disabled ? 'default' : 'pointer',
-                          border: on ? `1.5px solid ${BRAND}` : '1px solid var(--border-strong)',
-                          background: on ? 'var(--bg-card)' : 'var(--bg-card)', color: 'var(--text-primary)',
+                          border: on ? '1px solid var(--primary-solid)' : '1px solid var(--border-strong)',
+                          boxShadow: on ? '0 0 0 1px var(--primary-solid)' : 'none',
+                          background: 'var(--bg-card)', color: 'var(--text-primary)',
                           opacity: disabled ? 0.5 : 1, fontWeight: on ? 600 : 500,
                         }}>
                         <span style={{
                           width: '14px', height: '14px', flexShrink: 0,
                           borderRadius: group.maxSelect === 1 ? '50%' : '4px',
-                          border: on ? `4px solid ${BRAND}` : '2px solid var(--border-strong)',
-                          background: on && group.maxSelect !== 1 ? BRAND : 'transparent',
-                          display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontSize: '9px', fontWeight: 900,
-                        }}>{on && group.maxSelect !== 1 ? '✓' : ''}</span>
+                          border: `1px solid ${on ? 'var(--primary-solid)' : 'var(--border-strong)'}`,
+                          background: on && group.maxSelect !== 1 ? 'var(--primary-solid)' : 'transparent',
+                          display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        }}>
+                          {on && (group.maxSelect === 1
+                            ? <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--primary-solid)' }} />
+                            : <span style={{ color: 'white', fontSize: '8px', fontWeight: 900, lineHeight: 1 }}>✓</span>)}
+                        </span>
                         {opt.name}{opt.priceDelta > 0 && <span style={{ color: 'var(--text-secondary)' }}>+{formatMoney(opt.priceDelta, currency)}</span>}
                       </button>
                     );
