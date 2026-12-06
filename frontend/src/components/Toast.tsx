@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react';
 import { useBottomBarVisible } from './bottomNavVisibility';
 
 /**
@@ -20,7 +21,9 @@ export function Toast({ message }: { message: string }) {
           : 'calc(24px + env(safe-area-inset-bottom))',
       }}
     >
-      <span className="mo-toast-tick" aria-hidden="true">✓</span>
+      <span className="mo-toast-tick" aria-hidden="true">
+        <Check size={10} strokeWidth={3} />
+      </span>
       <span>{message}</span>
     </div>
   );
