@@ -39,15 +39,16 @@ function ChoiceRow({ selected, onSelect, title, desc, children }: {
       onClick={onSelect}
       style={{
         border: `1px solid ${selected ? 'var(--primary-solid)' : 'var(--border-strong)'}`,
+        boxShadow: selected ? '0 0 0 1px var(--primary-solid)' : 'none',
         borderRadius: '12px', padding: '16px', cursor: 'pointer',
         background: selected ? 'color-mix(in srgb, var(--primary-solid) 4%, transparent)' : 'transparent',
-        transition: 'border-color .15s ease, background .15s ease',
+        transition: 'border-color .15s ease, background .15s ease, box-shadow .15s ease',
       }}
     >
       <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
         <span style={{
           width: '18px', height: '18px', borderRadius: '50%', flexShrink: 0, marginTop: '1px',
-          border: `2px solid ${selected ? 'var(--primary-solid)' : 'var(--border-strong)'}`,
+          border: `1px solid ${selected ? 'var(--primary-solid)' : 'var(--border-strong)'}`,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
         }}>
           {selected && <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: 'var(--primary-solid)' }} />}
