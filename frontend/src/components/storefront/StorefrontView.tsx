@@ -7,7 +7,8 @@ import { formatPreorderReady } from '../../lib/datetime';
 import { bestsellerProductIds } from '../../lib/bestsellers';
 import { offerValueLabel, offerConditions, offerExpiry, offerScopeLabel } from '../../lib/offers';
 import type { ProductResponse, PublicOffer } from '../../lib/api';
-import { StorefrontStore, isOrderable, initialsOf, maxOrderQuantity, lowStockRemaining } from './storefrontTypes';
+import { StorefrontStore, isOrderable, maxOrderQuantity, lowStockRemaining } from './storefrontTypes';
+import { ShopPicture } from '../ShopPicture';
 import { QuantityStepper } from './QuantityStepper';
 
 interface StorefrontViewProps {
@@ -203,17 +204,7 @@ export function StorefrontView({
         }}
       >
         <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
-          <div
-            style={{
-              width: '76px', height: '76px', borderRadius: '16px', flexShrink: 0, overflow: 'hidden',
-              background: store.logoUrl ? '#F3F4F6' : headerColor, color: 'white',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '26px', fontWeight: 600,
-            }}
-          >
-            {store.logoUrl
-              ? <img src={cloudinaryImage(store.logoUrl, 128, 'logo')} srcSet={cloudinarySrcSet(store.logoUrl, 128, 'logo')} width={128} height={128} alt={store.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-              : initialsOf(store.name)}
-          </div>
+          <ShopPicture size={76} name={store.name} logoUrl={store.logoUrl} color={headerColor} imgWidth={128} />
           <div style={{ minWidth: 0, flex: 1 }}>
             <h1 style={{ fontSize: '20px', fontWeight: 700, margin: 0, color: '#111827', overflowWrap: 'anywhere' }}>
               {store.name || 'My Store'}

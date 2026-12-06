@@ -44,13 +44,3 @@ export function lowStockRemaining(p: ProductResponse): number | null {
   const stock = p.stock ?? 0;
   return stock > 0 && stock <= LOW_STOCK_AT ? stock : null;
 }
-
-export function initialsOf(name: string): string {
-  return (name || 'MS')
-    .split(' ')
-    .map((w) => w[0])
-    .filter(Boolean)
-    .join('')
-    .toUpperCase()
-    .slice(0, 2);
-}
