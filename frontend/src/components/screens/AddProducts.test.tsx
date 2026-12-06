@@ -38,4 +38,11 @@ describe('AddProducts live preview (the real product page)', () => {
     expect(within(preview).getByText('Iced Latte')).toBeTruthy();
     expect(within(preview).getByText('Cold and smooth')).toBeTruthy();
   });
+
+  it('uses the shared square photo box', () => {
+    renderAdd();
+    const box = screen.getAllByTestId('product-photo-box')[0];
+    expect(box.style.aspectRatio).toBe('1 / 1');
+    expect(box.style.maxWidth).toBe('240px');
+  });
 });

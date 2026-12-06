@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Upload, X, ArrowLeft } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
 import { FieldInput } from '../Field';
 import { AutoTextarea } from '../AutoTextarea';
 import { MoneyField } from '../MoneyField';
@@ -11,10 +11,12 @@ import { CategorySelect } from '../CategorySelect';
 import { ModifierGroupsEditor } from '../ModifierGroupsEditor';
 import { formatMoney, priceLimits } from '../../lib/currency';
 import { cloudinaryImage, cloudinarySrcSet } from '../../lib/cloudinary';
-import { formatPreorderReady } from '../../lib/datetime';
 import { ToggleSwitch } from '../ToggleSwitch';
-import { validatePickedImage, IMAGE_RULE_TEXT, ALLOWED_IMAGE_ACCEPT } from '../../lib/image';
-import { editorGroupsFromViews, editorGroupsToInputs, validateEditorGroups, type EditorGroup } from '../../lib/modifiers';
+import { validatePickedImage } from '../../lib/image';
+import { editorGroupsFromViews, editorGroupsToInputs, editorGroupsToViews, validateEditorGroups, type EditorGroup } from '../../lib/modifiers';
+import { toPreviewProduct } from '../../lib/previewProduct';
+import { ProductPagePreview } from '../ProductPagePreview';
+import { ProductPhotoPicker } from '../ProductPhotoPicker';
 import { productsApi, UpdateProductPayload, ApiError } from '../../lib/api';
 import { UnsavedChangesDialog, useConfirm } from '../ConfirmDialog';
 
@@ -79,7 +81,6 @@ export function EditProduct({
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState('');
   const [photoError, setPhotoError] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Pre-order.
   const [preOrder, setPreOrder] = useState(false);
@@ -194,10 +195,7 @@ export function EditProduct({
     return () => URL.revokeObjectURL(url);
   }, [photoFile]);
 
-  const handlePhotoSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
+  const handlePhotoFile = (file: File) => {
     const invalid = validatePickedImage(file);
     if (invalid) { setPhotoError(invalid); return; }
     setPhotoError(null);
@@ -284,7 +282,20 @@ export function EditProduct({
   };
 
   const shownPhoto = photoPreview || photoUrl;
-  const previewPrice = price === null ? '' : formatMoney(price, currency);
+
+  // The live preview product, built from the form's current values (same shape and
+  // fields as Add product), so the shared preview shows the real product page live.
+  const previewProduct = useMemo(() => {
+    const base = toPreviewProduct({
+      name, description, price, salePrice, saleStart, saleEnd,
+      photoPreview: shownPhoto || undefined,
+      categoryName,
+      quantity: stock, preOrder,
+      readyDate: preOrderReadyDate, readyTimeStart: preOrderReadyTimeStart, readyTimeEnd: preOrderReadyTimeEnd,
+      modifierGroupCount: modifierGroups.length,
+    }, 0);
+    return { ...base, modifierGroups: editorGroupsToViews(modifierGroups) };
+  }, [name, description, price, salePrice, saleStart, saleEnd, shownPhoto, categoryName, stock, preOrder, preOrderReadyDate, preOrderReadyTimeStart, preOrderReadyTimeEnd, modifierGroups]);
 
   // Unsaved-changes dialog actions (see the guard above).
   const cancelLeave = () => setLeaveIntent(null);
@@ -331,36 +342,13 @@ export function EditProduct({
                 <label className="text-xs" style={{ color: 'var(--text-secondary)', display: 'block', marginBottom: '8px' }}>
                   Product Photo
                 </label>
-                <input ref={fileInputRef} type="file" accept={ALLOWED_IMAGE_ACCEPT} onChange={handlePhotoSelect} style={{ display: 'none' }} />
-                <div
-                  onClick={() => fileInputRef.current?.click()}
-                  style={{
-                    height: '200px', borderRadius: 'var(--radius-field)', border: '2px dashed var(--border-strong)',
-                    background: shownPhoto ? 'transparent' : 'var(--bg-card-subtle)',
-                    display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '8px',
-                    cursor: 'pointer', overflow: 'hidden', position: 'relative',
-                  }}
-                >
-                  {shownPhoto ? (
-                    <>
-                      <img src={cloudinaryImage(shownPhoto, 400)} srcSet={cloudinarySrcSet(shownPhoto, 400)} width={400} height={400} alt="Product" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                      <button
-                        onClick={(e) => { e.stopPropagation(); removePhoto(); }}
-                        style={{ position: 'absolute', top: '8px', right: '8px', padding: '6px', background: 'rgba(0,0,0,0.6)', border: 'none', borderRadius: '4px', color: 'white', cursor: 'pointer', display: 'inline-flex' }}
-                        aria-label="Remove photo"
-                      >
-                        <X size={14} />
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <Upload size={32} style={{ color: 'var(--text-muted)' }} />
-                      <span className="text-small" style={{ color: 'var(--text-muted)' }}>Click to upload a photo</span>
-                      <span className="text-xs" style={{ color: 'var(--text-muted)' }}>{IMAGE_RULE_TEXT}</span>
-                    </>
-                  )}
-                </div>
-                {photoError && <p className="text-xs" style={{ color: 'var(--error-color)', marginTop: '6px' }}>{photoError}</p>}
+                <ProductPhotoPicker
+                  src={shownPhoto ? cloudinaryImage(shownPhoto, 480) : undefined}
+                  srcSet={shownPhoto ? cloudinarySrcSet(shownPhoto, 480) : undefined}
+                  onPickFile={handlePhotoFile}
+                  onRemove={removePhoto}
+                  error={photoError}
+                />
               </div>
 
               <FieldInput label="Product Name" placeholder="Wireless Headphones" value={name} onChange={setName} maxLength={255} required />
@@ -448,55 +436,8 @@ export function EditProduct({
           </Card>
         </div>
 
-        {/* Right: live preview */}
-        <div style={{ position: 'sticky', top: '24px', alignSelf: 'start' }}>
-          <div style={{ marginBottom: '12px', textAlign: 'center' }}>
-            <h3 className="text-small" style={{ color: 'var(--text-secondary)' }}>Live preview</h3>
-          </div>
-          <div style={{ width: '280px', margin: '0 auto', background: 'white', borderRadius: '28px', overflow: 'hidden', border: '1px solid var(--border-strong)' }}>
-            <div style={{ height: '560px', display: 'flex', flexDirection: 'column', background: '#F3F4F6' }}>
-              <div style={{ background: storeColor, color: 'white', padding: '16px', textAlign: 'center' }}>
-                <div style={{ width: '48px', height: '48px', borderRadius: '50%', background: 'rgba(255,255,255,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 10px', fontSize: '16px', fontWeight: 600, border: '2px solid rgba(255,255,255,0.3)' }}>
-                  {storeName.substring(0, 2).toUpperCase() || 'MS'}
-                </div>
-                <h2 style={{ fontSize: '16px', fontWeight: 600, marginBottom: '2px' }}>{storeName}</h2>
-                <p style={{ fontSize: '11px', opacity: 0.9 }}>manyorder.app/{storeSlug}</p>
-              </div>
-              <div style={{ flex: 1, background: 'white', padding: '12px', overflowY: 'auto' }}>
-                <div style={{ padding: '10px', background: '#F9FAFB', borderRadius: '6px', display: 'flex', gap: '10px', alignItems: 'center' }}>
-                  {shownPhoto && <img src={cloudinaryImage(shownPhoto, 120)} srcSet={cloudinarySrcSet(shownPhoto, 120)} width={60} height={60} alt={name} style={{ width: '60px', height: '60px', borderRadius: '4px', objectFit: 'cover', flexShrink: 0 }} />}
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: '13px', fontWeight: 500, color: '#111827', marginBottom: '2px', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'anywhere' }}>{name || 'Product Name'}</div>
-                    <div style={{ fontSize: '10px', color: '#6B7280', marginBottom: '4px' }}>{description || 'No description'}</div>
-                    {categoryName && <div style={{ display: 'inline-block', padding: '2px 6px', background: '#E5E7EB', borderRadius: '3px', fontSize: '9px', color: '#4B5563', fontWeight: 500 }}>{categoryName}</div>}
-                  </div>
-                  <div style={{ fontSize: '13px', fontWeight: 600, color: '#111827', flexShrink: 0 }}>{previewPrice}</div>
-                </div>
-                {preOrder && (() => {
-                  const ready = formatPreorderReady(preOrderReadyDate, preOrderReadyTimeStart, preOrderReadyTimeEnd);
-                  return (
-                    <div style={{ marginTop: '12px', padding: '10px', background: '#FEF3C7', borderRadius: '6px', fontSize: '11px', color: '#92400E' }}>
-                      🕒 Pre-order{ready ? ` · ready ${ready}` : ''}{preOrderNote ? `. ${preOrderNote}` : ''}
-                    </div>
-                  );
-                })()}
-                {!preOrder && status === 'draft' && (
-                  <div style={{ marginTop: '12px', padding: '12px', background: '#FEF3C7', borderRadius: '6px', fontSize: '11px', color: '#92400E', textAlign: 'center' }}>
-                    ⚠️ Draft. Not visible to customers
-                  </div>
-                )}
-                {!preOrder && status === 'active' && (stock.trim() === '0') && (
-                  <div style={{ marginTop: '12px', padding: '12px', background: '#FEE2E2', borderRadius: '6px', fontSize: '11px', color: '#991B1B', textAlign: 'center' }}>
-                    ❌ Out of stock
-                  </div>
-                )}
-              </div>
-              <div style={{ background: 'white', padding: '12px', borderTop: '1px solid #E5E7EB' }}>
-                <button style={{ width: '100%', padding: '10px', background: '#000000', color: 'white', border: 'none', borderRadius: '6px', fontSize: '13px', fontWeight: 600, cursor: 'default' }}>Order now</button>
-              </div>
-            </div>
-          </div>
-        </div>
+        {/* Right: live preview of the real product page (shared with Add product). */}
+        <ProductPagePreview product={previewProduct} storeColor={storeColor} currency={currency} />
       </div>
 
       <style>{`

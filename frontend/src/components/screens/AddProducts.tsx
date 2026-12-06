@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Plus, Upload, X, Check } from 'lucide-react';
+import { Plus, X, Check } from 'lucide-react';
 import { FieldInput } from '../Field';
 import { AutoTextarea } from '../AutoTextarea';
 import { MoneyField } from '../MoneyField';
@@ -10,11 +10,11 @@ import { Button } from '../Button';
 import { Card } from '../Card';
 import { CategorySelect } from '../CategorySelect';
 import { ModifierGroupsEditor } from '../ModifierGroupsEditor';
-import { ProductDetailView } from '../storefront/ProductDetailView';
-import { storefrontTheme } from '../storefront/storefrontTheme';
+import { ProductPagePreview } from '../ProductPagePreview';
+import { ProductPhotoPicker } from '../ProductPhotoPicker';
 import { toPreviewProduct } from '../../lib/previewProduct';
 import { formatMoney, priceLimits } from '../../lib/currency';
-import { validatePickedImage, IMAGE_RULE_TEXT, ALLOWED_IMAGE_ACCEPT } from '../../lib/image';
+import { validatePickedImage } from '../../lib/image';
 import { editorGroupsToInputs, editorGroupsToViews, validateEditorGroups, type EditorGroup } from '../../lib/modifiers';
 import { productsApi, categoriesApi, CreateProductPayload, CategoryResponse, ApiError } from '../../lib/api';
 import { useConfirm } from '../ConfirmDialog';
@@ -155,10 +155,7 @@ export function AddProducts({
     patch(id, { [field]: value } as Partial<Product>);
   };
 
-  const selectPhoto = (id: string, e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
+  const selectPhoto = (id: string, file: File) => {
     const invalid = validatePickedImage(file);
     if (invalid) { setFormError((s) => ({ ...s, [id]: invalid })); return; }
     setFormError((s) => { const n = { ...s }; delete n[id]; return n; });
@@ -316,33 +313,13 @@ export function AddProducts({
                     {/* Photo */}
                     <div>
                       <label className="text-xs" style={{ color: 'var(--text-secondary)', display: 'block', marginBottom: '8px' }}>Product Photo (optional)</label>
-                      <div style={{ position: 'relative' }}>
-                        <label style={{ cursor: isSaved ? 'default' : 'pointer' }}>
-                          <input type="file" accept={ALLOWED_IMAGE_ACCEPT} disabled={isSaved} onChange={(e) => selectPhoto(product.id, e)} style={{ display: 'none' }} />
-                          <div style={{
-                            height: '120px', borderRadius: 'var(--radius-field)', border: '2px dashed var(--border-strong)',
-                            background: product.photoPreview ? 'transparent' : 'var(--bg-card-subtle)',
-                            display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '8px',
-                            cursor: isSaved ? 'default' : 'pointer', overflow: 'hidden',
-                          }}>
-                            {product.photoPreview ? (
-                              <img src={product.photoPreview} alt="Product" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                            ) : (
-                              <>
-                                <Upload size={24} style={{ color: 'var(--text-muted)' }} />
-                                <span className="text-small" style={{ color: 'var(--text-muted)' }}>Click to upload</span>
-                              </>
-                            )}
-                          </div>
-                        </label>
-                        {product.photoPreview && !isSaved && (
-                          <button type="button" aria-label="Remove image" onClick={() => removePhoto(product.id)}
-                            style={{ position: 'absolute', top: '8px', right: '8px', width: '24px', height: '24px', borderRadius: '50%', border: 'none', background: 'rgba(0,0,0,0.55)', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
-                            <X size={14} />
-                          </button>
-                        )}
-                      </div>
-                      <p className="text-xs" style={{ color: 'var(--text-muted)', marginTop: '4px' }}>{IMAGE_RULE_TEXT}</p>
+                      <ProductPhotoPicker
+                        src={product.photoPreview}
+                        onPickFile={(file) => selectPhoto(product.id, file)}
+                        onRemove={() => removePhoto(product.id)}
+                        disabled={isSaved}
+                        canRemove={!isSaved}
+                      />
                     </div>
 
                     <FieldInput label="Product Name" placeholder="Iced White" value={product.name} onChange={(v) => update(product.id, 'name', v)} maxLength={255} error={errors[product.id]?.name} />
@@ -452,24 +429,7 @@ export function AddProducts({
 
         {/* Right: live preview of the REAL product page (the storefront product view,
             without the shop logo header), driven by the current values. */}
-        <div style={{ position: 'sticky', top: '24px', alignSelf: 'start' }}>
-          <div style={{ marginBottom: 12, textAlign: 'center' }}>
-            <h3 className="text-small" style={{ color: 'var(--text-secondary)' }}>Live preview</h3>
-          </div>
-          <div
-            data-testid="product-page-preview"
-            style={{
-              ...(storefrontTheme(storeColor) as React.CSSProperties),
-              width: 320, maxWidth: '100%', height: 620, margin: '0 auto',
-              borderRadius: 28, overflow: 'hidden', border: '1px solid var(--border-strong)',
-              background: 'white', display: 'flex', flexDirection: 'column',
-            }}
-          >
-            <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', background: 'white' }}>
-              {previewProduct && <ProductDetailView preview product={previewProduct} currency={currency} />}
-            </div>
-          </div>
-        </div>
+        <ProductPagePreview product={previewProduct} storeColor={storeColor} currency={currency} />
       </div>
 
       <style>{`
