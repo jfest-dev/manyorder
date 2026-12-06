@@ -46,10 +46,11 @@ const STATUS_STYLE: Record<OrderStatus, { bg: string; fg: string }> = {
   CANCELLED: { bg: '#FEF2F2', fg: '#B91C1C' },
 };
 
-const PAYMENT_STYLE: Record<PaymentStatus, { bg: string; fg: string }> = {
+const PAYMENT_STYLE: Record<PaymentStatus, { bg: string; fg: string; border?: string }> = {
   PAID: { bg: '#ECFDF5', fg: '#047857' },
   UNPAID: { bg: '#FFF7ED', fg: '#C2410C' },
-  REFUNDED: { bg: '#F1F5F9', fg: '#475569' },
+  // Refunded is the grey neutral tag (not a status colour).
+  REFUNDED: { bg: '#F5F5F5', fg: '#666666', border: '1px solid #DDDDDD' },
 };
 
 /** Mirrors the server-side state machine for UX; the API remains the enforcer. */
@@ -64,11 +65,11 @@ const NEXT_STATUS: Record<OrderStatus, OrderStatus[]> = {
   CANCELLED: [],
 };
 
-function Badge({ text, bg, fg }: { text: string; bg: string; fg: string }) {
+function Badge({ text, bg, fg, border }: { text: string; bg: string; fg: string; border?: string }) {
   return (
     <span
       className="text-xs"
-      style={{ background: bg, color: fg, padding: '4px 10px', borderRadius: 'var(--radius-pill)', fontWeight: 600, whiteSpace: 'nowrap' }}
+      style={{ background: bg, color: fg, border, padding: '4px 10px', borderRadius: 'var(--radius-pill)', fontWeight: 600, whiteSpace: 'nowrap' }}
     >
       {text}
     </span>

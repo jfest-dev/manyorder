@@ -272,7 +272,7 @@ export function AppShell({
                   whiteSpace: 'nowrap',
                 }}
                 onMouseEnter={(e) => {
-                  e.currentTarget.style.background = '#1a1a1a';
+                  e.currentTarget.style.background = '#333333';
                 }}
                 onMouseLeave={(e) => {
                   e.currentTarget.style.background = '#000000';
