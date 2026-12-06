@@ -13,7 +13,6 @@ interface SelectProps {
   ariaLabel?: string;
   /** Trigger height in px (default 40; use 32 for compact filters). */
   height?: number;
-  fontSize?: number;
   /** Extra styles merged onto the trigger (e.g. width overrides). */
   triggerStyle?: CSSProperties;
   /** Render a compact label in the closed trigger (the open list still shows option.label). */
@@ -35,7 +34,7 @@ const fromRadix = (v: string) => (v === EMPTY ? '' : v);
  */
 export function Select({
   value, onChange, options, placeholder = 'Select…', disabled, ariaLabel,
-  height = 40, fontSize = 13, triggerStyle, renderValue,
+  height = 40, triggerStyle, renderValue,
 }: SelectProps) {
   return (
     <RS.Root value={toRadix(value)} onValueChange={(v) => onChange(fromRadix(v))} disabled={disabled}>
@@ -46,7 +45,7 @@ export function Select({
           width: '100%', height, padding: '0 12px', display: 'flex', alignItems: 'center',
           justifyContent: 'space-between', gap: '8px', border: '1px solid var(--border-strong)',
           borderRadius: 'var(--radius-field)', background: 'var(--bg-card)', color: 'var(--text-primary)',
-          fontSize, fontFamily: 'inherit', outline: 'none', cursor: disabled ? 'default' : 'pointer',
+          fontFamily: 'inherit', outline: 'none', cursor: disabled ? 'default' : 'pointer',
           ...triggerStyle,
         }}
       >
@@ -55,7 +54,7 @@ export function Select({
         ) : (
           <RS.Value placeholder={placeholder} />
         )}
-        <RS.Icon asChild><ChevronDown size={16} style={{ color: 'var(--text-muted)', flexShrink: 0 }} /></RS.Icon>
+        <RS.Icon asChild><ChevronDown size={16} style={{ color: 'var(--text-muted)', flexShrink: 0, transition: 'transform 0.15s ease' }} /></RS.Icon>
       </RS.Trigger>
       <RS.Portal>
         <RS.Content
@@ -70,7 +69,7 @@ export function Select({
             overflow: 'hidden', zIndex: 1100,
           }}
         >
-          <RS.Viewport style={{ padding: '6px' }}>
+          <RS.Viewport style={{ padding: '4px' }}>
             {options.map((o) => (
               <RS.Item
                 key={o.value}
@@ -85,7 +84,7 @@ export function Select({
                   fontWeight: o.disabled ? 700 : undefined,
                   textTransform: o.disabled ? 'uppercase' : undefined,
                   letterSpacing: o.disabled ? '0.04em' : undefined,
-                  fontSize: o.disabled ? 11 : fontSize,
+                  fontSize: o.disabled ? 11 : undefined,
                 }}
               >
                 <RS.ItemText>{o.label}</RS.ItemText>

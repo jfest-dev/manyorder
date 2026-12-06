@@ -674,12 +674,24 @@ body {
 
 /* ---- Custom form controls (Radix Select / Popover / react-day-picker / checkbox) ---- */
 /* State styling lives here because Radix exposes hover/selected/open as data-attributes. */
+.mo-select-trigger { font-size: 14px; }
 .mo-select-trigger[data-state="open"] { border-color: var(--primary-solid); }
+/* Field-like keyboard focus: a black 1px border (not the 2px button focus ring). */
+.mo-select-trigger:focus-visible { outline: none !important; border-color: var(--primary-solid); }
 .mo-select-trigger[data-placeholder] { color: var(--text-muted); }
 .mo-select-trigger:disabled { opacity: 0.55; }
+/* The chevron flips when the panel is open. */
+.mo-select-trigger[data-state="open"] svg { transform: rotate(180deg); }
+.mo-select-item { min-height: 36px; font-size: 14px; }
 .mo-select-item[data-highlighted] { background: var(--bg-card-subtle); }
 .mo-select-item[data-state="checked"] { font-weight: 600; }
 .mo-select-item[data-disabled] { opacity: 0.5; pointer-events: none; }
+/* On phones the trigger and options are 16px (readability + no iOS zoom) and the
+   options are a 44px tap target. */
+@media (max-width: 767px) {
+  .mo-select-trigger { font-size: 16px; }
+  .mo-select-item { font-size: 16px; min-height: 44px; }
+}
 
 /* Date picker popover + calendar */
 .mo-popover-content {

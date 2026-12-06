@@ -39,6 +39,6 @@ export function TimeField({ value, onChange, ariaLabel }: TimeFieldProps) {
     : OPTIONS;
 
   return (
-    <Select value={v} onChange={onChange} options={options} placeholder="Select time" ariaLabel={ariaLabel} fontSize={14} />
+    <Select value={v} onChange={onChange} options={options} placeholder="Select time" ariaLabel={ariaLabel} />
   );
 }
