@@ -119,7 +119,7 @@ export function AppShell({
     if (navigator.clipboard?.writeText) {
       navigator.clipboard
         .writeText(url)
-        .then(() => showCopyNotice('Store link copied to clipboard!'))
+        .then(() => showCopyNotice('Store link copied'))
         .catch(() => {
           const textarea = document.createElement('textarea');
           textarea.value = url;
@@ -129,7 +129,7 @@ export function AppShell({
           textarea.select();
           try {
             document.execCommand('copy');
-            showCopyNotice('Store link copied to clipboard!');
+            showCopyNotice('Store link copied');
           } catch {
             showCopyNotice(`Copy this link: ${url}`);
           }
@@ -146,7 +146,7 @@ export function AppShell({
     textarea.select();
     try {
       document.execCommand('copy');
-      showCopyNotice('Store link copied to clipboard!');
+      showCopyNotice('Store link copied');
     } catch {
       showCopyNotice(`Copy this link: ${url}`);
     }
