@@ -217,7 +217,7 @@ export function CreateStore({ onComplete, onNavigate, onSignOut, initialLogoFile
                       color: 'white',
                       fontSize: '20px',
                       fontWeight: 600,
-                      border: '2px solid var(--border-subtle)',
+                      border: '1px solid var(--border-subtle)',
                       overflow: 'hidden',
                     }}
                   >
