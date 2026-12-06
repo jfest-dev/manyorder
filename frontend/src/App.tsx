@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { Navigate, Route, Routes, useSearchParams } from 'react-router-dom';
 
 import { AppShell } from './components/AppShell';
+import { BottomNavVisibilityProvider } from './components/bottomNavVisibility';
 import { useAlert } from './components/ConfirmDialog';
 import { Toast } from './components/Toast';
 // Small, common entry pages stay eager so /signin and the token links paint at once.
@@ -814,7 +815,7 @@ function MerchantApp() {
   if (isOnboarding) return <Suspense fallback={<AppLoading full />}>{content}</Suspense>;
 
   return (
-    <>
+    <BottomNavVisibilityProvider>
       <AppShell
         activeItem={activeScreen}
         onNavigate={navigateScreen}
@@ -827,7 +828,7 @@ function MerchantApp() {
       </AppShell>
 
       {storeSwitchNotice && <Toast message={`Switched to ${storeSwitchNotice}`} />}
-    </>
+    </BottomNavVisibilityProvider>
   );
 }
 

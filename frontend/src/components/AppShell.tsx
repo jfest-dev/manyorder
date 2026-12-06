@@ -5,7 +5,7 @@ import { Sidebar } from './Sidebar';
 import { BottomNav } from './BottomNav';
 import { HeaderStoreSwitcher } from './HeaderStoreSwitcher';
 import {
-  BottomNavVisibilityProvider, useBottomNavForcedHidden,
+  useBottomNavForcedHidden, useReportBottomBarVisible,
 } from './bottomNavVisibility';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { pagePadding } from '../lib/layout';
@@ -54,7 +54,10 @@ function PhoneBottomBar({ activeItem, onNavigate, unseenCount }: {
     return () => vv.removeEventListener('resize', onResize);
   }, []);
 
-  if (BAR_HIDDEN_SCREENS.has(activeItem) || forcedHidden || keyboardOpen) return null;
+  const visible = !(BAR_HIDDEN_SCREENS.has(activeItem) || forcedHidden || keyboardOpen);
+  // Report the bar's real on-screen state so a toast can lift above it only here.
+  useReportBottomBarVisible(visible);
+  if (!visible) return null;
   return <BottomNav activeItem={activeItem} onNavigate={onNavigate} unseenCount={unseenCount} />;
 }
 
@@ -150,10 +153,9 @@ export function AppShell({
     document.body.removeChild(textarea);
   };
 
+  // Dynamic viewport height (100dvh) so the shell matches the visible area as the
+  // Safari toolbar shows/hides, instead of 100vh cutting off the edges.
   return (
-    <BottomNavVisibilityProvider>
-      {/* Dynamic viewport height so the shell matches the visible area as the
-          Safari toolbar shows/hides, instead of 100vh cutting off the edges. */}
       <div style={{ display: 'flex', height: '100dvh', overflow: 'hidden', position: 'relative' }}>
         {/* Desktop Sidebar (unchanged). On phones the bottom bar replaces it. */}
         {isDesktop && (
@@ -354,6 +356,5 @@ export function AppShell({
 
         {copyNotice && <Toast message={copyNotice} />}
       </div>
-    </BottomNavVisibilityProvider>
   );
 }
