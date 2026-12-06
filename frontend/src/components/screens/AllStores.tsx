@@ -1,5 +1,5 @@
 import { Button } from '../Button';
-import { cloudinaryImage, cloudinarySrcSet } from '../../lib/cloudinary';
+import { ShopPicture } from '../ShopPicture';
 import { shopUrl } from '../../lib/shopUrl';
 import { Plus, ExternalLink, Check } from 'lucide-react';
 
@@ -21,14 +21,6 @@ interface AllStoresProps {
 
 export function AllStores({ stores, activeStoreId, onStoreChange, onNavigate, storeLimit = 5 }: AllStoresProps) {
   const atLimit = stores.length >= storeLimit;
-  const getInitials = (name: string) => {
-    return name
-      .split(' ')
-      .map(word => word[0])
-      .join('')
-      .toUpperCase()
-      .slice(0, 2);
-  };
 
   return (
     <div style={{ maxWidth: '800px', margin: '0 auto' }}>
@@ -60,7 +52,11 @@ export function AllStores({ stores, activeStoreId, onStoreChange, onNavigate, st
             key={store.id}
             style={{
               background: 'var(--bg-card)',
-              border: store.id === activeStoreId ? '2px solid #000000' : '1px solid var(--border-subtle)',
+              // Chosen store: the shop-pick rule - a 1px black border plus a 1px
+              // black ring (box-shadow, outside the box) so the card size is
+              // identical to the unchosen cards. No hover border change.
+              border: `1px solid ${store.id === activeStoreId ? 'var(--primary-solid)' : 'var(--border-subtle)'}`,
+              boxShadow: store.id === activeStoreId ? '0 0 0 1px var(--primary-solid)' : undefined,
               borderRadius: 'var(--radius-medium)',
               padding: '20px',
               display: 'flex',
@@ -74,51 +70,9 @@ export function AllStores({ stores, activeStoreId, onStoreChange, onNavigate, st
                 onStoreChange(store.id);
               }
             }}
-            onMouseEnter={(e) => {
-              if (store.id !== activeStoreId) {
-                e.currentTarget.style.borderColor = 'var(--border-strong)';
-              }
-            }}
-            onMouseLeave={(e) => {
-              if (store.id !== activeStoreId) {
-                e.currentTarget.style.borderColor = 'var(--border-subtle)';
-              }
-            }}
           >
             {/* Store Logo/Avatar */}
-            <div
-              style={{
-                width: '48px',
-                height: '48px',
-                borderRadius: '8px',
-                background: store.logo ? 'transparent' : store.color,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: 'white',
-                fontSize: '16px',
-                fontWeight: 600,
-                overflow: 'hidden',
-                flexShrink: 0,
-              }}
-            >
-              {store.logo ? (
-                <img
-                  src={cloudinaryImage(store.logo, 96, 'logo')}
-                  srcSet={cloudinarySrcSet(store.logo, 96, 'logo')}
-                  width={96}
-                  height={96}
-                  alt={store.name}
-                  style={{
-                    width: '100%',
-                    height: '100%',
-                    objectFit: 'cover',
-                  }}
-                />
-              ) : (
-                getInitials(store.name)
-              )}
-            </div>
+            <ShopPicture size={48} name={store.name} logoUrl={store.logo} color={store.color} />
 
             {/* Store Info */}
             <div style={{ flex: 1, minWidth: 0 }}>
