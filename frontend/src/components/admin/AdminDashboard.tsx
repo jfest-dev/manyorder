@@ -8,6 +8,7 @@ import {
 import { formatMoney } from '../../lib/currency';
 import { formatDateTime, formatDateTimeCompact } from '../../lib/adminDatetime';
 import { Button } from '../Button';
+import { HelpPopover } from '../HelpPopover';
 import { Table } from '../Table';
 import { ADMIN_FONT, adminText } from './adminTokens';
 import { ADMIN_STRINGS as S } from './adminStrings';
@@ -114,20 +115,6 @@ export function AdminDashboard({ onOpenStore, onOpenActivity, metrics, recentAct
   );
 }
 
-function HelpDot({ text }: { text: string }) {
-  const [o, setO] = useState(false);
-  return (
-    <span style={{ position: 'relative', display: 'inline-block' }}>
-      <button type="button" aria-label={o ? 'Hide help' : 'Show help'} aria-expanded={o} onClick={() => setO((v) => !v)}
-        style={{ width: 16, height: 16, lineHeight: '14px', borderRadius: '50%', border: '1px solid var(--border-strong)',
-          background: 'var(--bg-card)', color: 'var(--text-secondary)', fontSize: 11, fontWeight: 700, cursor: 'pointer', padding: 0 }}>?</button>
-      {o && <span className="text-xs" role="note" style={{ position: 'absolute', top: 20, left: 0, zIndex: 5, width: 200,
-        background: 'var(--bg-card)', border: '1px solid var(--border-subtle)', borderRadius: 6, padding: '6px 8px',
-        color: 'var(--text-secondary)', boxShadow: '0 2px 8px rgba(0,0,0,0.12)' }}>{text}</span>}
-    </span>
-  );
-}
-
 function Panel({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section style={{ border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-medium)', background: 'var(--bg-card)', boxShadow: 'var(--shadow-card)', padding: 16 }}>
@@ -184,7 +171,7 @@ function Arrow({ t }: { t: AdminDashboardTrend }) {
 function Tile({ label, help, children }: { label: string; help?: string; children: React.ReactNode }) {
   return (
     <div style={{ flex: '1 1 180px', minWidth: 160, border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-medium)', background: 'var(--bg-card)', padding: 14 }}>
-      <div className="text-xs" style={{ color: 'var(--text-secondary)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6 }}>{label}{help && <HelpDot text={help} />}</div>
+      <div className="text-xs" style={{ color: 'var(--text-secondary)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6 }}>{label}{help && <HelpPopover text={help} />}</div>
       <div style={{ marginTop: 6 }}>{children}</div>
     </div>
   );
