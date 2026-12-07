@@ -7,8 +7,8 @@ import {
 } from '../../lib/api';
 import { formatMoney } from '../../lib/currency';
 import { formatDateTime, formatDateTimeCompact } from '../../lib/adminDatetime';
-import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { Button } from '../Button';
+import { Table } from '../Table';
 import { ADMIN_FONT, adminText } from './adminTokens';
 import { ADMIN_STRINGS as S } from './adminStrings';
 import { readableAction } from './adminActions';
@@ -130,8 +130,8 @@ function HelpDot({ text }: { text: string }) {
 
 function Panel({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section style={{ border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-medium)', background: 'var(--bg-card)', padding: 16 }}>
-      <h3 style={{ fontSize: ADMIN_FONT.heading, fontWeight: 700, margin: '0 0 12px' }}>{title}</h3>
+    <section style={{ border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-medium)', background: 'var(--bg-card)', boxShadow: 'var(--shadow-card)', padding: 16 }}>
+      <h3 style={{ ...adminText.heading, margin: '0 0 12px' }}>{title}</h3>
       {children}
     </section>
   );
@@ -274,7 +274,6 @@ function DrillDown({ open, r, shops, range, from, to, onOpenStore }: {
 
 function WhatHappened({ data, onOpenStore }: { data: DashboardData; onOpenStore: (id: number) => void }) {
   const h = data.happened;
-  const isMobile = useMediaQuery('(max-width: 640px)');
   return (
     <Panel title={S.happened.title}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
@@ -286,48 +285,47 @@ function WhatHappened({ data, onOpenStore }: { data: DashboardData; onOpenStore:
         <Tile label={S.happened.signUps}><span style={{ ...adminText.metric }}>{h.signUps.current}</span><Arrow t={h.signUps} /></Tile>
         <Tile label={S.happened.signIns} help={S.happened.signInsHelp}><span style={{ ...adminText.metric }}>{h.signIns.current}</span><Arrow t={h.signIns} /></Tile>
       </div>
-      <h4 style={{ fontSize: ADMIN_FONT.body, fontWeight: 700, margin: '18px 0 8px' }}>{S.happened.storesTitle}</h4>
-      {isMobile ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {h.stores.map((s) => (
-            <button key={s.id} type="button" onClick={() => onOpenStore(s.id)}
-              style={{ textAlign: 'left', cursor: 'pointer', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-field)', background: 'var(--bg-card)', padding: 10 }}>
-              <div style={{ fontWeight: 700, color: 'var(--primary-solid)' }}>{s.name}</div>
-              <div className="text-xs" style={{ color: 'var(--text-secondary)', marginTop: 2 }}>{s.orders} {S.happened.colOrders.toLowerCase()} · {formatMoney(s.sales, s.currency)} · {s.lastOrderAt ? formatDateTime(s.lastOrderAt) : '—'}</div>
-            </button>
-          ))}
-        </div>
-      ) : (
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: ADMIN_FONT.small, tableLayout: 'fixed' }}>
-          <thead><tr style={{ textAlign: 'left', color: 'var(--text-secondary)' }}>
-            <th style={{ padding: '4px 8px 4px 0' }}>{S.happened.colStore}</th>
-            <th style={{ padding: '4px 8px', textAlign: 'right', width: 90 }}>{S.happened.colOrders}</th>
-            <th style={{ padding: '4px 8px', textAlign: 'right', width: 140 }}>{S.happened.colSales}</th>
-            <th style={{ padding: '4px 0 4px 8px', width: 130 }}>{S.happened.colLastOrder}</th>
-          </tr></thead>
-          <tbody>
-            {h.stores.map((s) => (
-              <tr key={s.id} style={{ borderTop: '1px solid var(--border-subtle)' }}>
-                <td style={{ padding: '6px 8px 6px 0', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}><button type="button" onClick={() => onOpenStore(s.id)} style={linkBtn}>{s.name}</button></td>
-                <td style={{ padding: '6px 8px', textAlign: 'right' }}>{s.orders}</td>
-                <td style={{ padding: '6px 8px', textAlign: 'right' }}>{formatMoney(s.sales, s.currency)}</td>
-                <td style={{ padding: '6px 0 6px 8px', color: 'var(--text-secondary)', overflowWrap: 'break-word' }}>{s.lastOrderAt ? formatDateTimeCompact(s.lastOrderAt) : '—'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-      <h4 style={{ fontSize: ADMIN_FONT.body, fontWeight: 700, margin: '18px 0 8px' }}>{S.happened.latestTitle}</h4>
-      {h.latestOrders.length === 0 ? <div className="text-small" style={{ color: 'var(--text-muted)' }}>{S.happened.noOrders}</div> : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          {h.latestOrders.map((o) => (
-            <div key={o.id} style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 }}>
-              <button type="button" onClick={() => onOpenStore(o.storeId)} style={linkBtn}>{o.storeName}</button>
-              <span className="text-xs" style={{ color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>{formatMoney(o.amount, o.currency)} · {titleCase(o.status)} · {formatDateTime(o.at)}</span>
-            </div>
-          ))}
-        </div>
-      )}
+      <h4 style={{ ...adminText.heading, margin: '18px 0 8px' }}>{S.happened.storesTitle}</h4>
+      <Table
+        embedded
+        phoneQuery="(max-width: 640px)"
+        columns={[
+          { key: 'store', header: S.happened.colStore, cell: (s) => <button type="button" onClick={() => onOpenStore(s.id)} style={linkBtn}>{s.name}</button> },
+          { key: 'orders', header: S.happened.colOrders, align: 'right', cell: (s) => <>{s.orders}</> },
+          { key: 'sales', header: S.happened.colSales, align: 'right', cell: (s) => <>{formatMoney(s.sales, s.currency)}</> },
+          { key: 'last', header: S.happened.colLastOrder, nowrap: true, cell: (s) => <span style={{ color: 'var(--text-secondary)' }}>{s.lastOrderAt ? formatDateTimeCompact(s.lastOrderAt) : '—'}</span> },
+        ]}
+        rows={h.stores}
+        getKey={(s) => s.id}
+        empty={S.happened.noOrders}
+        aria-label={S.happened.storesTitle}
+        renderCard={(s) => (
+          <>
+            <button type="button" onClick={() => onOpenStore(s.id)} style={{ ...linkBtn, fontWeight: 700 }}>{s.name}</button>
+            <div className="text-xs" style={{ color: 'var(--text-secondary)', marginTop: 2 }}>{s.orders} {S.happened.colOrders.toLowerCase()} · {formatMoney(s.sales, s.currency)} · {s.lastOrderAt ? formatDateTime(s.lastOrderAt) : '—'}</div>
+          </>
+        )}
+      />
+      <h4 style={{ ...adminText.heading, margin: '18px 0 8px' }}>{S.happened.latestTitle}</h4>
+      <Table
+        embedded
+        hideHeader
+        phoneQuery="(max-width: 640px)"
+        columns={[
+          { key: 'shop', cell: (o) => <button type="button" onClick={() => onOpenStore(o.storeId)} style={linkBtn}>{o.storeName}</button> },
+          { key: 'meta', align: 'right', cell: (o) => <span className="text-xs" style={{ color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>{formatMoney(o.amount, o.currency)} · {titleCase(o.status)} · {formatDateTime(o.at)}</span> },
+        ]}
+        rows={h.latestOrders}
+        getKey={(o) => o.id}
+        empty={S.happened.noOrders}
+        aria-label={S.happened.latestTitle}
+        renderCard={(o) => (
+          <>
+            <button type="button" onClick={() => onOpenStore(o.storeId)} style={linkBtn}>{o.storeName}</button>
+            <div className="text-xs" style={{ color: 'var(--text-secondary)', marginTop: 2 }}>{formatMoney(o.amount, o.currency)} · {titleCase(o.status)} · {formatDateTime(o.at)}</div>
+          </>
+        )}
+      />
     </Panel>
   );
 }
@@ -576,22 +574,39 @@ function RecentActions({ actions, onOpenActivity }: { actions: AdminAuditLogEntr
     if (name && a.merchantId != null) { if (!idsByName.has(name)) idsByName.set(name, new Set()); idsByName.get(name)!.add(a.merchantId); }
   }
   const shown = actions.slice(0, 5);
+  const storePartOf = (a: AdminAuditLogEntry): string | null => {
+    const name = (a.storeName?.trim()) || (a.targetLabel?.trim()) || '';
+    const ambiguous = !!name && (idsByName.get(name)?.size ?? 0) > 1;
+    return name ? `${name}${ambiguous && a.merchantId != null ? ` #${a.merchantId}` : ''}` : null;
+  };
+  const actionCell = (a: AdminAuditLogEntry) => {
+    const sp = storePartOf(a);
+    return <span style={{ fontSize: ADMIN_FONT.body }}>{readableAction(a.action)}{sp ? <span style={{ color: 'var(--text-secondary)' }}> · {sp}</span> : null}</span>;
+  };
+  const whenCell = (a: AdminAuditLogEntry) => (
+    <span style={{ fontSize: ADMIN_FONT.caption, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>{(a.actorName || 'Platform Admin')} · {formatDateTime(a.createdAt)}</span>
+  );
   return (
     <div>
       {shown.length === 0 ? <div className="text-small" style={{ color: 'var(--text-muted)' }}>{S.recentActions.none}</div> : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {shown.map((a) => {
-            const name = (a.storeName?.trim()) || (a.targetLabel?.trim()) || '';
-            const ambiguous = !!name && (idsByName.get(name)?.size ?? 0) > 1;
-            const storePart = name ? `${name}${ambiguous && a.merchantId != null ? ` #${a.merchantId}` : ''}` : null;
-            return (
-              <div key={a.id} style={{ minWidth: 0 }}>
-                <div style={{ fontSize: ADMIN_FONT.body }}>{readableAction(a.action)}{storePart ? <span style={{ color: 'var(--text-secondary)' }}> · {storePart}</span> : null}</div>
-                <div style={{ fontSize: ADMIN_FONT.caption, color: 'var(--text-muted)' }}>{(a.actorName || 'Platform Admin')} · {formatDateTime(a.createdAt)}</div>
-              </div>
-            );
-          })}
-        </div>
+        <Table
+          embedded
+          hideHeader
+          phoneQuery="(max-width: 640px)"
+          columns={[
+            { key: 'action', cell: actionCell },
+            { key: 'when', align: 'right', cell: whenCell },
+          ]}
+          rows={shown}
+          getKey={(a) => a.id}
+          aria-label={S.recentActions.title}
+          renderCard={(a) => (
+            <>
+              <div>{actionCell(a)}</div>
+              <div style={{ marginTop: 2 }}>{whenCell(a)}</div>
+            </>
+          )}
+        />
       )}
       {onOpenActivity && <button type="button" onClick={onOpenActivity} style={{ ...linkBtn, fontSize: ADMIN_FONT.caption, marginTop: 10 }}>{S.recentActions.viewAll}</button>}
     </div>
