@@ -7,33 +7,39 @@ beforeEach(() => cleanup());
 
 const pill = (label: string) => screen.getByText(label) as HTMLElement;
 
+// Guideline §2 shop-status colours.
 describe('MerchantStatusBadge', () => {
-  it('shows Active in the success green', () => {
+  it('shows Active in the guideline success colours', () => {
     render(<MerchantStatusBadge status="ACTIVE" />);
     const el = pill('Active');
-    expect(el.style.background).toBe('rgb(209, 250, 229)'); // #D1FAE5
-    expect(el.style.color).toBe('rgb(4, 120, 87)');         // #047857
+    expect(el.style.background).toBe('rgb(236, 253, 245)'); // #ECFDF5
+    expect(el.style.color).toBe('rgb(6, 95, 70)');          // #065F46
+    expect(el.style.border).toBe('');                       // coloured tag: no border
   });
 
-  it('shows Suspended in the warning amber (not red)', () => {
+  it('shows Suspended in the guideline danger colours (red)', () => {
     render(<MerchantStatusBadge status="SUSPENDED" />);
     const el = pill('Suspended');
-    expect(el.style.background).toBe('rgb(254, 243, 199)'); // #FEF3C7
-    expect(el.style.color).toBe('rgb(180, 83, 9)');         // #B45309
+    expect(el.style.background).toBe('rgb(254, 226, 226)'); // #FEE2E2
+    expect(el.style.color).toBe('rgb(185, 28, 28)');        // #B91C1C
+    expect(el.style.border).toBe('');
   });
 
-  it('shows Archived in the neutral grey by default', () => {
+  it('shows Archived as the grey neutral tag, from the neutral tokens, with a 1px line border', () => {
     render(<MerchantStatusBadge status="ARCHIVED" />);
     const el = pill('Archived');
-    expect(el.style.background).toBe('rgb(243, 244, 246)'); // #F3F4F6
-    expect(el.style.color).toBe('rgb(75, 85, 99)');         // #4B5563
+    // Tokens, not fresh hex: --tag-neutral #F5F5F5, --text-muted #666666, --border-strong #DDDDDD.
+    expect(el.style.background).toBe('var(--tag-neutral)');
+    expect(el.style.color).toBe('var(--text-muted)');
+    expect(el.style.border).toBe('1px solid var(--border-strong)');
   });
 
   it('keeps the colour fixed by status when the label is overridden', () => {
     render(<MerchantStatusBadge status="ARCHIVED" label="Deleted by owner" />);
     expect(screen.queryByText('Archived')).toBeNull();
     const el = pill('Deleted by owner');
-    expect(el.style.background).toBe('rgb(243, 244, 246)'); // still neutral grey
-    expect(el.style.color).toBe('rgb(75, 85, 99)');
+    expect(el.style.background).toBe('var(--tag-neutral)'); // still the neutral tag
+    expect(el.style.color).toBe('var(--text-muted)');
+    expect(el.style.border).toBe('1px solid var(--border-strong)');
   });
 });

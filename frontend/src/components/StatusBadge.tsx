@@ -20,15 +20,16 @@ const PAYMENT_STATUS_STYLES: Record<PaymentStatus, { bg: string; fg: string; lab
 /** A merchant/shop account state, as admins see it on store pages and lists. */
 export type MerchantStatus = 'ACTIVE' | 'SUSPENDED' | 'ARCHIVED';
 
-// Guideline status colours: Active = success green, Suspended = warning amber,
-// Archived = neutral grey — the same three palettes the order/payment pills use.
-const MERCHANT_STATUS_STYLES: Record<MerchantStatus, { bg: string; fg: string; label: string }> = {
-  ACTIVE:    { bg: '#D1FAE5', fg: '#047857', label: 'Active' },
-  SUSPENDED: { bg: '#FEF3C7', fg: '#B45309', label: 'Suspended' },
-  ARCHIVED:  { bg: '#F3F4F6', fg: '#4B5563', label: 'Archived' },
+// Guideline shop-status colours (design guideline §2): Active uses Success, Suspended
+// uses Danger, Archived is the grey neutral tag (grey text on the background grey with a
+// 1px line border). The greys come from the existing neutral tokens, not fresh hex.
+const MERCHANT_STATUS_STYLES: Record<MerchantStatus, { bg: string; fg: string; label: string; border?: string }> = {
+  ACTIVE:    { bg: '#ECFDF5', fg: '#065F46', label: 'Active' },
+  SUSPENDED: { bg: '#FEE2E2', fg: '#B91C1C', label: 'Suspended' },
+  ARCHIVED:  { bg: 'var(--tag-neutral)', fg: 'var(--text-muted)', label: 'Archived', border: '1px solid var(--border-strong)' },
 };
 
-function Pill({ bg, fg, label }: { bg: string; fg: string; label: string }) {
+function Pill({ bg, fg, label, border }: { bg: string; fg: string; label: string; border?: string }) {
   return (
     <span
       className="text-xs"
@@ -39,6 +40,7 @@ function Pill({ bg, fg, label }: { bg: string; fg: string; label: string }) {
         borderRadius: 'var(--radius-pill)',
         fontWeight: 600,
         whiteSpace: 'nowrap',
+        border,
       }}
     >
       {label}
@@ -59,7 +61,7 @@ export function PaymentStatusBadge({ status }: { status: PaymentStatus }) {
  *  by `status` so the three states look the same everywhere they appear. */
 export function MerchantStatusBadge({ status, label }: { status: MerchantStatus; label?: string }) {
   const s = MERCHANT_STATUS_STYLES[status];
-  return <Pill bg={s.bg} fg={s.fg} label={label ?? s.label} />;
+  return <Pill bg={s.bg} fg={s.fg} border={s.border} label={label ?? s.label} />;
 }
 
 export function orderStatusLabel(status: OrderStatus) {
