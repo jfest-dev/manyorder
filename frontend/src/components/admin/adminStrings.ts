@@ -5,14 +5,8 @@
 
 export const ADMIN_STRINGS = {
   dates: {
-    today: 'Today',
-    yesterday: 'Yesterday',
-    last7: 'Last 7 days',
-    last30: 'Last 30 days',
-    thisMonth: 'This month',
-    custom: 'Pick dates',
-    from: 'From',
-    to: 'To',
+    // Preset names and the custom date-field labels now live in the shared
+    // DateRangeControl; only the custom-range validity messages remain here.
     tooLong: 'Please pick 366 days or fewer.',
     startAfterEnd: 'The start date must be on or before the end date.',
   },

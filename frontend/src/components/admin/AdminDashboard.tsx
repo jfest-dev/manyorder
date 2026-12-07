@@ -13,7 +13,8 @@ import { Table } from '../Table';
 import { ADMIN_FONT, adminText } from './adminTokens';
 import { ADMIN_STRINGS as S } from './adminStrings';
 import { readableAction } from './adminActions';
-import { DatePicker } from '../DatePicker';
+import { DateRangeControl } from '../DateRangeControl';
+import { resolveRange, STANDARD_PRESETS, type DateRangeValue, type RangePreset } from '../../lib/dateRange';
 import { waLink } from '../../lib/whatsapp';
 import { AdminShopsList } from './AdminShopsList';
 import { AdminDeletedList } from './AdminDeletedList';
@@ -27,28 +28,26 @@ interface Props {
   recentActions?: AdminAuditLogEntry[];
 }
 
-const RANGE_CHIPS: { key: AdminDashboardRange; label: string }[] = [
-  { key: 'today', label: S.dates.today }, { key: 'yesterday', label: S.dates.yesterday },
-  { key: '7d', label: S.dates.last7 }, { key: '30d', label: S.dates.last30 },
-  { key: 'month', label: S.dates.thisMonth }, { key: 'custom', label: S.dates.custom },
-];
 const MAX_DAYS = 366;
 const NEEDS_ACTION_TOP = 5;
 
 export function AdminDashboard({ onOpenStore, onOpenActivity, metrics, recentActions }: Props) {
   const [searchParams, setSearchParams] = useSearchParams();
-  const RANGES: AdminDashboardRange[] = ['today', 'yesterday', '7d', '30d', 'month', 'custom'];
-  const range: AdminDashboardRange = RANGES.includes(searchParams.get('range') as AdminDashboardRange)
-    ? (searchParams.get('range') as AdminDashboardRange) : 'today';
+  // The shared control offers the guideline seven presets (no All time: the dashboard
+  // backend has no 'all'). Default stays Today.
+  const preset: RangePreset = (STANDARD_PRESETS as string[]).includes(searchParams.get('range') ?? '')
+    ? (searchParams.get('range') as RangePreset) : 'today';
   const from = searchParams.get('from') || '';
   const to = searchParams.get('to') || '';
-  const setRange = (r: AdminDashboardRange) => setSearchParams((prev) => {
-    const p = new URLSearchParams(prev); p.set('range', r);
-    if (r !== 'custom') { p.delete('from'); p.delete('to'); }
+  const rangeValue: DateRangeValue = { preset, from, to };
+  const setRangeValue = (v: DateRangeValue) => setSearchParams((prev) => {
+    const p = new URLSearchParams(prev); p.set('range', v.preset);
+    if (v.preset === 'custom') {
+      v.from ? p.set('from', v.from) : p.delete('from');
+      v.to ? p.set('to', v.to) : p.delete('to');
+    } else { p.delete('from'); p.delete('to'); }
     return p;
   }, { replace: false });
-  const setFrom = (v: string) => setSearchParams((prev) => { const p = new URLSearchParams(prev); p.set('from', v); return p; }, { replace: true });
-  const setTo = (v: string) => setSearchParams((prev) => { const p = new URLSearchParams(prev); p.set('to', v); return p; }, { replace: true });
   const [data, setData] = useState<DashboardData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -58,20 +57,27 @@ export function AdminDashboard({ onOpenStore, onOpenActivity, metrics, recentAct
   const open = searchParams.get('open');
   const [shops, setShops] = useState<AdminMerchantSummary[] | null>(null);
 
-  const isCustom = range === 'custom';
+  const isCustom = preset === 'custom';
   const days = isCustom && from && to ? Math.floor((Date.parse(to + 'T00:00:00Z') - Date.parse(from + 'T00:00:00Z')) / 86400000) + 1 : 0;
   const customMsg = isCustom && from && to && from > to ? S.dates.startAfterEnd : isCustom && days > MAX_DAYS ? S.dates.tooLong : '';
   const valid = !isCustom || (!!from && !!to && from <= to && days <= MAX_DAYS);
+
+  // The dashboard backend has no 'last_month': send it as a custom range of the first
+  // and last day of last month (no backend change). Other presets go through directly.
+  const resolved = resolveRange(rangeValue);
+  const apiRange: AdminDashboardRange = preset === 'last_month' ? 'custom' : (preset as AdminDashboardRange);
+  const apiFrom = preset === 'custom' ? from : preset === 'last_month' ? resolved.from : '';
+  const apiTo = preset === 'custom' ? to : preset === 'last_month' ? resolved.to : '';
 
   useEffect(() => {
     if (!valid) return;
     let cancelled = false;
     setLoading(true); setError(null);
-    adminApi.dashboard(isCustom ? { range: 'custom', from, to } : { range })
+    adminApi.dashboard(apiRange === 'custom' ? { range: 'custom', from: apiFrom, to: apiTo } : { range: apiRange })
       .then((d) => { if (!cancelled) { setData(d); setLoading(false); } })
       .catch((e) => { if (!cancelled) { setError(e instanceof ApiError ? e.message : S.loadError); setLoading(false); } });
     return () => { cancelled = true; };
-  }, [range, from, to, isCustom, valid]);
+  }, [apiRange, apiFrom, apiTo, valid]);
 
   // Shops data (for the Active shops, Shops and Deleted drill-downs), loaded once. The
   // Orders and Customers lists page themselves from the server, so they do not need it.
@@ -97,10 +103,10 @@ export function AdminDashboard({ onOpenStore, onOpenActivity, metrics, recentAct
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <TilesRow r={data.rightNow} metrics={metrics} open={open} onToggle={toggle} />
           <DrillDown open={open} r={data.rightNow} shops={shops}
-            range={range} from={from} to={to} onOpenStore={onOpenStore} />
+            range={apiRange} from={apiFrom} to={apiTo} onOpenStore={onOpenStore} />
         </div>
       )}
-      <Dates range={range} setRange={setRange} from={from} setFrom={setFrom} to={to} setTo={setTo} customMsg={customMsg} />
+      <Dates value={rangeValue} onChange={setRangeValue} customMsg={customMsg} />
       {error ? <p className="text-small" style={{ color: 'var(--error-color)' }}>{error}</p>
         : !data ? <p className="text-small" style={{ color: 'var(--text-secondary)' }}>{S.loading}</p>
         : (
@@ -124,38 +130,13 @@ function Panel({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-function Dates({ range, setRange, from, setFrom, to, setTo, customMsg }: {
-  range: AdminDashboardRange; setRange: (r: AdminDashboardRange) => void;
-  from: string; setFrom: (s: string) => void; to: string; setTo: (s: string) => void; customMsg: string;
+function Dates({ value, onChange, customMsg }: {
+  value: DateRangeValue; onChange: (v: DateRangeValue) => void; customMsg: string;
 }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <div role="group" aria-label="Dates" style={{ display: 'inline-flex', flexWrap: 'wrap', border: '1px solid var(--border-strong)', borderRadius: 'var(--radius-field)', overflow: 'hidden', background: 'var(--bg-card)', alignSelf: 'flex-start' }}>
-        {RANGE_CHIPS.map((c, i) => {
-          const on = c.key === range;
-          return (
-            <button key={c.key} type="button" onClick={() => setRange(c.key)} aria-pressed={on}
-              style={{ padding: '8px 12px', fontSize: 13, fontWeight: 600, cursor: 'pointer', border: 'none',
-                borderLeft: i === 0 ? 'none' : '1px solid var(--border-subtle)',
-                background: on ? 'var(--primary-solid)' : 'transparent', color: on ? 'white' : 'var(--text-secondary)' }}>{c.label}</button>
-          );
-        })}
-      </div>
-      {range === 'custom' && (
-        <div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'flex-end' }}>
-            <div style={{ minWidth: 150 }}>
-              <label className="text-xs" style={{ color: 'var(--text-secondary)', display: 'block', marginBottom: 6 }}>{S.dates.from}</label>
-              <DatePicker value={from} onChange={setFrom} placeholder={S.dates.from} ariaLabel="Start date" />
-            </div>
-            <div style={{ minWidth: 150 }}>
-              <label className="text-xs" style={{ color: 'var(--text-secondary)', display: 'block', marginBottom: 6 }}>{S.dates.to}</label>
-              <DatePicker value={to} onChange={setTo} min={from || undefined} placeholder={S.dates.to} ariaLabel="End date" />
-            </div>
-          </div>
-          {customMsg && <p className="text-small" style={{ color: 'var(--error-color)', margin: '8px 0 0' }}>{customMsg}</p>}
-        </div>
-      )}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-start' }}>
+      <DateRangeControl value={value} onChange={onChange} options={STANDARD_PRESETS} ariaLabel="Date range" />
+      {customMsg && <p className="text-small" style={{ color: 'var(--error-color)', margin: 0 }}>{customMsg}</p>}
     </div>
   );
 }

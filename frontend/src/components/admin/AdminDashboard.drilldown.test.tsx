@@ -9,10 +9,12 @@ const listMerchants = vi.fn();
 const customersList = vi.fn();
 vi.mock('../../lib/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../lib/api')>();
-  return { ...actual, adminApi: { ...actual.adminApi, dashboard: () => dashboard(), listMerchants: () => listMerchants(), customersList: () => customersList() } };
+  return { ...actual, adminApi: { ...actual.adminApi, dashboard: (p: unknown) => dashboard(p), listMerchants: () => listMerchants(), customersList: () => customersList() } };
 });
 
+import userEvent from '@testing-library/user-event';
 import { AdminDashboard } from './AdminDashboard';
+import { resolveRange } from '../../lib/dateRange';
 import type { AdminMetrics, AdminMerchantSummary } from '../../lib/api';
 
 const DASHBOARD = {
@@ -51,6 +53,21 @@ describe('AdminDashboard tile drill-downs', () => {
     // Shops are named; no customer name, email or phone is shown.
     expect(screen.getAllByText('Alpha').length).toBeGreaterThan(0);
     expect(screen.queryByText(/@/)).toBeNull();
+  });
+
+  it('uses the shared date range control and loads the default Today range', async () => {
+    render(<MemoryRouter><AdminDashboard onOpenStore={vi.fn()} metrics={METRICS} /></MemoryRouter>);
+    expect(await screen.findByRole('button', { name: 'Date range' })).toBeTruthy();
+    await waitFor(() => expect(dashboard).toHaveBeenCalledWith({ range: 'today' }));
+  });
+
+  it('sends Last month as a custom range (the dashboard backend has no last_month)', async () => {
+    const user = userEvent.setup();
+    render(<MemoryRouter><AdminDashboard onOpenStore={vi.fn()} metrics={METRICS} /></MemoryRouter>);
+    await user.click(await screen.findByRole('button', { name: 'Date range' }));
+    await user.click(screen.getByRole('menuitemradio', { name: 'Last month' }));
+    const expected = resolveRange({ preset: 'last_month', from: '', to: '' });
+    await waitFor(() => expect(dashboard).toHaveBeenCalledWith({ range: 'custom', from: expected.from, to: expected.to }));
   });
 
   it('the Sales tile shows a plain 0 (not a dash) when there are no sales in the range', async () => {
