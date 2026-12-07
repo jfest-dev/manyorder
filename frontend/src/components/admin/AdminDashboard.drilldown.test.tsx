@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, waitFor, within } from '@testing-library/react';
 import { mockMatchMedia } from '../../test-utils/matchMedia';
 
 const dashboard = vi.fn();
@@ -51,6 +51,15 @@ describe('AdminDashboard tile drill-downs', () => {
     // Shops are named; no customer name, email or phone is shown.
     expect(screen.getAllByText('Alpha').length).toBeGreaterThan(0);
     expect(screen.queryByText(/@/)).toBeNull();
+  });
+
+  it('the Sales tile shows a plain 0 (not a dash) when there are no sales in the range', async () => {
+    render(<MemoryRouter><AdminDashboard onOpenStore={vi.fn()} metrics={METRICS} /></MemoryRouter>);
+    // The "What happened" panel renders once the dashboard data loads.
+    const label = await screen.findByText('Sales');
+    const tile = label.parentElement as HTMLElement; // the tile: label row + metric row
+    expect(within(tile).getByText('0')).toBeTruthy();
+    expect(within(tile).queryByText('—')).toBeNull();
   });
 
   it('the Shops tile opens the searchable shops list', async () => {

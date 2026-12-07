@@ -279,7 +279,9 @@ function WhatHappened({ data, onOpenStore }: { data: DashboardData; onOpenStore:
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
         <Tile label={S.happened.orders}><span style={{ ...adminText.metric }}>{h.orders.current}</span><Arrow t={h.orders} /></Tile>
         <Tile label={S.happened.sales} help={S.happened.salesHelp}>
-          {h.sales.length === 0 ? <span style={{ ...adminText.metric }}>—</span>
+          {/* No sales in the range: a plain 0 in the metric style, like the other tiles,
+              rather than a dash. With sales, the amount per currency is shown. */}
+          {h.sales.length === 0 ? <span style={{ ...adminText.metric }}>0</span>
             : h.sales.map((s) => <div key={s.currency} style={{ fontSize: ADMIN_FONT.body, fontWeight: 700 }}>{formatMoney(s.value, s.currency)}</div>)}
         </Tile>
         <Tile label={S.happened.signUps}><span style={{ ...adminText.metric }}>{h.signUps.current}</span><Arrow t={h.signUps} /></Tile>
