@@ -118,14 +118,13 @@ function Controls({
   customMessage: string;
 }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', justifyContent: 'space-between' }}>
-        <DateRangeControl value={value} onChange={onChange} options={ANALYTICS_RANGE_OPTIONS} ariaLabel="Date range" />
-        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--text-secondary)', cursor: 'pointer' }}>
-          <input type="checkbox" checked={compare} onChange={(e) => setCompare(e.target.checked)} />
-          Compare with previous period
-        </label>
-      </div>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'flex-start' }}>
+      {/* The date range control sits on its own row, left aligned; the compare toggle below it. */}
+      <DateRangeControl value={value} onChange={onChange} options={ANALYTICS_RANGE_OPTIONS} ariaLabel="Date range" />
+      <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--text-secondary)', cursor: 'pointer' }}>
+        <input type="checkbox" checked={compare} onChange={(e) => setCompare(e.target.checked)} />
+        Compare with previous period
+      </label>
       {customMessage && (
         <p className="text-small" style={{ color: 'var(--error-color)', margin: 0 }}>{customMessage}</p>
       )}

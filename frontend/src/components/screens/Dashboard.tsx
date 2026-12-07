@@ -114,14 +114,14 @@ export function Dashboard({ store, onNavigate, adminMerchantId }: DashboardProps
     // No side padding of its own: the shared app frame (AppShell) owns the page
     // side gap, so the dashboard lines up with Orders, Products and the rest.
     <div>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '20px' }}>
-        <div>
-          <h1 style={{ fontSize: '28px', fontWeight: 700, marginBottom: '6px' }}>Overview</h1>
-          <p style={{ color: 'var(--text-secondary)' }}>Your store at a glance, {rangeSuffix}.</p>
-        </div>
+      <div style={{ marginBottom: '20px' }}>
+        <h1 style={{ fontSize: '28px', fontWeight: 700, marginBottom: '6px' }}>Overview</h1>
+        <p style={{ color: 'var(--text-secondary)' }}>Your store at a glance, {rangeSuffix}.</p>
 
-        {/* Shared date range control */}
-        <DateRangeControl value={rangeValue} onChange={setRangeValue} options={DASHBOARD_RANGE_OPTIONS} ariaLabel="Date range" />
+        {/* The shared date range control sits on its own row under the title, left aligned. */}
+        <div style={{ marginTop: '12px' }}>
+          <DateRangeControl value={rangeValue} onChange={setRangeValue} options={DASHBOARD_RANGE_OPTIONS} ariaLabel="Date range" />
+        </div>
       </div>
 
       {error ? (
@@ -148,11 +148,14 @@ export function Dashboard({ store, onNavigate, adminMerchantId }: DashboardProps
             {/* Top products (windowed) */}
             <Card>
               <div style={{ padding: '20px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14, flexWrap: 'wrap' }}>
-                  <Star size={18} />
-                  <div style={{ fontSize: 16, fontWeight: 700 }}>Top products</div>
-                  <span className="text-xs" style={{ color: 'var(--text-muted)' }}>by units sold</span>
-                  <div style={{ marginLeft: 'auto' }}>
+                <div style={{ marginBottom: 14 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                    <Star size={18} />
+                    <div style={{ fontSize: 16, fontWeight: 700 }}>Top products</div>
+                    <span className="text-xs" style={{ color: 'var(--text-muted)' }}>by units sold</span>
+                  </div>
+                  {/* The date range control sits on its own row under the card title, left aligned. */}
+                  <div style={{ marginTop: 10 }}>
                     <DateRangeControl
                       value={topRangeValue}
                       onChange={setTopRangeValue}
