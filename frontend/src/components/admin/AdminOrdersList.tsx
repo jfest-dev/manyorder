@@ -7,6 +7,7 @@ import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { STATUS_LABEL, toggle } from '../../lib/ordersFilters';
 import { FilterGroup } from '../orders/FilterControls';
 import { Button } from '../Button';
+import { Table, type TableColumn } from '../Table';
 import { ADMIN_FONT } from './adminTokens';
 import { ADMIN_STRINGS as S } from './adminStrings';
 
@@ -126,6 +127,15 @@ export function AdminOrdersList({ range, from, to, onOpenStore }: {
   const totalPages = data?.totalPages ?? 1;
   const statusCounts = data?.statusCounts ?? {};
 
+  type OrderRow = AdminOrdersPage['content'][number];
+  const columns: TableColumn<OrderRow>[] = [
+    { key: 'order', header: S.ordersList.colOrder, cell: (o) => `#${o.id}` },
+    { key: 'shop', header: S.ordersList.colShop, cell: (o) => <span style={{ color: 'var(--primary-solid)', fontWeight: 600 }}>{o.shopName}</span> },
+    { key: 'amount', header: S.ordersList.colAmount, align: 'right', cell: (o) => formatMoney(o.amount, o.currency) },
+    { key: 'status', header: S.ordersList.colStatus, cell: (o) => <span style={{ color: 'var(--text-secondary)' }}>{titleCase(o.status)}</span> },
+    { key: 'when', header: S.ordersList.colWhen, cell: (o) => <span style={{ color: 'var(--text-secondary)' }}>{formatDateTimeCompact(o.at)}</span> },
+  ];
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -137,39 +147,21 @@ export function AdminOrdersList({ range, from, to, onOpenStore }: {
 
       {error ? <div className="text-small" style={{ color: 'var(--error-color)' }}>{error}</div>
         : rows.length === 0 ? <div className="text-small" style={{ color: 'var(--text-muted)' }}>{loading ? S.loading : S.ordersList.none}</div>
-        : isMobile ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, opacity: loading ? 0.6 : 1 }}>
-            {rows.map((o) => (
-              <button key={o.id} type="button" onClick={() => onOpenStore(o.shopId)}
-                style={{ textAlign: 'left', cursor: 'pointer', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-field)', background: 'var(--bg-card)', padding: 10 }}>
-                <div style={{ fontWeight: 700, color: 'var(--primary-solid)' }}>#{o.id} · {o.shopName}</div>
-                <div className="text-xs" style={{ color: 'var(--text-secondary)', marginTop: 2 }}>{formatMoney(o.amount, o.currency)} · {titleCase(o.status)} · {formatDateTimeCompact(o.at)}</div>
-              </button>
-            ))}
+        : (
+          <div style={{ opacity: loading ? 0.6 : 1 }}>
+            <Table
+              columns={columns}
+              rows={rows}
+              getKey={(o) => o.id}
+              onRowClick={(o) => onOpenStore(o.shopId)}
+              renderCard={(o) => (
+                <>
+                  <div style={{ fontWeight: 700, color: 'var(--primary-solid)' }}>#{o.id} · {o.shopName}</div>
+                  <div className="text-xs" style={{ color: 'var(--text-secondary)', marginTop: 2 }}>{formatMoney(o.amount, o.currency)} · {titleCase(o.status)} · {formatDateTimeCompact(o.at)}</div>
+                </>
+              )}
+            />
           </div>
-        ) : (
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: ADMIN_FONT.small, tableLayout: 'fixed', opacity: loading ? 0.6 : 1 }}>
-            <thead><tr style={{ textAlign: 'left', color: 'var(--text-secondary)' }}>
-              <th style={{ padding: '4px 8px 4px 0', width: 70 }}>{S.ordersList.colOrder}</th>
-              <th style={{ padding: '4px 8px' }}>{S.ordersList.colShop}</th>
-              <th style={{ padding: '4px 8px', textAlign: 'right', width: 110 }}>{S.ordersList.colAmount}</th>
-              <th style={{ padding: '4px 8px', width: 120 }}>{S.ordersList.colStatus}</th>
-              <th style={{ padding: '4px 0 4px 8px', width: 130 }}>{S.ordersList.colWhen}</th>
-            </tr></thead>
-            <tbody>
-              {rows.map((o) => (
-                <tr key={o.id} style={{ borderTop: '1px solid var(--border-subtle)' }}>
-                  <td style={{ padding: '6px 8px 6px 0' }}>#{o.id}</td>
-                  <td style={{ padding: '6px 8px', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    <button type="button" onClick={() => onOpenStore(o.shopId)} style={linkBtn}>{o.shopName}</button>
-                  </td>
-                  <td style={{ padding: '6px 8px', textAlign: 'right' }}>{formatMoney(o.amount, o.currency)}</td>
-                  <td style={{ padding: '6px 8px', color: 'var(--text-secondary)' }}>{titleCase(o.status)}</td>
-                  <td style={{ padding: '6px 0 6px 8px', color: 'var(--text-secondary)', overflowWrap: 'break-word' }}>{formatDateTimeCompact(o.at)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
         )}
 
       {totalPages > 1 && (
@@ -182,11 +174,6 @@ export function AdminOrdersList({ range, from, to, onOpenStore }: {
     </div>
   );
 }
-
-const linkBtn: React.CSSProperties = {
-  background: 'none', border: 'none', padding: 0, color: 'var(--primary-solid)', cursor: 'pointer',
-  fontWeight: 600, fontSize: 'inherit', textAlign: 'left',
-};
 
 function pagerBtn(disabled: boolean): React.CSSProperties {
   return {
