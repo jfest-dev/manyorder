@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Plus, Tag, Percent, X, Edit2, Trash2, TrendingUp, Award, Search, Truck } from 'lucide-react';
 import { Card } from '../Card';
-import { ReorderableList } from '../ReorderableList';
+import { Table, type TableColumn } from '../Table';
 import { Button } from '../Button';
 import { FieldInput } from '../Field';
 import { MoneyField } from '../MoneyField';
@@ -414,6 +414,55 @@ export function Marketing({ storeId, currency = 'sgd', adminMerchantId, readOnly
       : form.scope === 'DELIVERY' ? `Takes the ${form.valueType === 'PERCENTAGE' ? 'percentage' : 'amount'} off the delivery fee (delivery orders only).`
         : 'Waives the delivery fee at checkout. No amount needed.';
 
+  const discountCell = (d: DiscountResponse) => {
+    const meta = STATUS_META[statusOf(d)];
+    return (
+      <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start', minWidth: 0 }}>
+        <div style={{ width: '40px', height: '40px', borderRadius: '8px', background: `${meta.color}20`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+          {d.type === 'PERCENTAGE' ? <Percent size={18} style={{ color: meta.color }} />
+            : d.type === 'FREE_DELIVERY' ? <Truck size={18} style={{ color: meta.color }} />
+              : <Tag size={18} style={{ color: meta.color }} />}
+        </div>
+        <div style={{ minWidth: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <span style={{ fontSize: '14px', fontWeight: 600 }}>{d.name || d.code}</span>
+            <span className="text-tag" style={{ padding: '2px 8px', borderRadius: '4px', background: `${meta.color}20`, color: meta.color, fontSize: '12px', fontWeight: 500 }}>{meta.label}</span>
+            {d.isPublic && (
+              <span className="text-tag" style={{ padding: '2px 8px', borderRadius: '4px', background: '#EFF6FF', color: '#1D4ED8', fontSize: '12px', fontWeight: 500 }}>Public</span>
+            )}
+          </div>
+          <div className="text-xs" style={{ color: 'var(--text-secondary)', marginTop: '4px' }}>
+            Code <strong style={{ color: 'var(--text-primary)' }}>{d.code}</strong> · {valueLabel(d)}{d.type !== 'FREE_DELIVERY' ? ` · ${scopeLabel(d, productName)}` : ''}{d.minSpend != null ? ` · min ${formatMoney(d.minSpend, currency)}` : ''}{d.firstOrderOnly ? ' · first order only' : ''}
+          </div>
+          <div className="text-xs" style={{ color: 'var(--text-muted)', marginTop: '2px' }}>
+            Used {d.usedCount}{d.usageLimit != null ? ` / ${d.usageLimit}` : ' · unlimited'}
+            {(d.startsAt || d.endsAt) ? ` · ${fmtDate(d.startsAt) || 'now'} to ${fmtDate(d.endsAt) || 'no end'}` : ' · no date limit'}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  const discountActions = (d: DiscountResponse) => (
+    <div style={{ display: 'flex', gap: '8px', flexShrink: 0, alignItems: 'center', justifyContent: 'flex-end' }}>
+      {readOnly && (
+        <ToggleSwitch
+          checked={d.active}
+          disabled={togglingIds.has(d.id)}
+          onChange={(next) => toggleActive(d, next)}
+          label={d.active ? 'Active' : 'Off'}
+        />
+      )}
+      {!readOnly && <button onClick={() => openEdit(d)} aria-label={`Edit ${d.code}`} style={iconBtn}><Edit2 size={16} /></button>}
+      {!readOnly && <button onClick={() => handleDelete(d)} aria-label={`Delete ${d.code}`} style={{ ...iconBtn, color: '#DC2626' }}><Trash2 size={16} /></button>}
+    </div>
+  );
+
+  const columns: TableColumn<DiscountResponse>[] = [
+    { key: 'discount', header: 'Discount', cell: discountCell },
+    { key: 'actions', header: '', align: 'right', cell: discountActions },
+  ];
+
   return (
     <div>
       {/* Header */}
@@ -440,77 +489,27 @@ export function Marketing({ storeId, currency = 'sgd', adminMerchantId, readOnly
         </div>
       )}
 
-      {loading ? (
-        <p className="text-small" style={{ color: 'var(--text-secondary)' }}>Loading discounts…</p>
-      ) : error ? (
-        <Card><div className="text-small" style={{ padding: '24px', color: 'var(--error-color)' }}>{error}</div></Card>
-      ) : discounts.length === 0 ? (
-        <Card>
-          <div style={{ padding: '48px 24px', textAlign: 'center', color: 'var(--text-muted)' }}>
-            No discount codes yet. Create one for customers to use at checkout.
-          </div>
-        </Card>
-      ) : (
-        <>
-          {!readOnly && (
-            <p className="text-xs" style={{ color: 'var(--text-muted)', marginBottom: '12px' }}>
-              Drag the grip to reorder. This is the order customers see your offers on the storefront.
-            </p>
-          )}
-          <ReorderableList
-            items={discounts}
-            getKey={(d) => d.id}
-            onReorder={handleReorder}
-            renderRow={(d, { handle, setNodeRef, dragging }) => {
-              const meta = STATUS_META[statusOf(d)];
-              return (
-                <div ref={setNodeRef as (el: HTMLDivElement | null) => void} style={{ marginBottom: '12px', opacity: dragging ? 0.6 : 1 }}>
-                  <Card>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '16px', flexWrap: 'wrap' }}>
-                      <div style={{ minWidth: 0, display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
-                        {!readOnly && <div style={{ display: 'flex', alignItems: 'center', height: '40px', color: 'var(--text-muted)' }}>{handle}</div>}
-                        <div style={{ width: '40px', height: '40px', borderRadius: '8px', background: `${meta.color}20`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                          {d.type === 'PERCENTAGE' ? <Percent size={18} style={{ color: meta.color }} />
-                            : d.type === 'FREE_DELIVERY' ? <Truck size={18} style={{ color: meta.color }} />
-                              : <Tag size={18} style={{ color: meta.color }} />}
-                        </div>
-                        <div style={{ minWidth: 0 }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                            <span style={{ fontSize: '14px', fontWeight: 600 }}>{d.name || d.code}</span>
-                            <span className="text-tag" style={{ padding: '2px 8px', borderRadius: '4px', background: `${meta.color}20`, color: meta.color, fontSize: '12px', fontWeight: 500 }}>{meta.label}</span>
-                            {d.isPublic && (
-                              <span className="text-tag" style={{ padding: '2px 8px', borderRadius: '4px', background: '#EFF6FF', color: '#1D4ED8', fontSize: '12px', fontWeight: 500 }}>Public</span>
-                            )}
-                          </div>
-                          <div className="text-xs" style={{ color: 'var(--text-secondary)', marginTop: '4px' }}>
-                            Code <strong style={{ color: 'var(--text-primary)' }}>{d.code}</strong> · {valueLabel(d)}{d.type !== 'FREE_DELIVERY' ? ` · ${scopeLabel(d, productName)}` : ''}{d.minSpend != null ? ` · min ${formatMoney(d.minSpend, currency)}` : ''}{d.firstOrderOnly ? ' · first order only' : ''}
-                          </div>
-                          <div className="text-xs" style={{ color: 'var(--text-muted)', marginTop: '2px' }}>
-                            Used {d.usedCount}{d.usageLimit != null ? ` / ${d.usageLimit}` : ' · unlimited'}
-                            {(d.startsAt || d.endsAt) ? ` · ${fmtDate(d.startsAt) || 'now'} to ${fmtDate(d.endsAt) || 'no end'}` : ' · no date limit'}
-                          </div>
-                        </div>
-                      </div>
-                      <div style={{ display: 'flex', gap: '8px', flexShrink: 0, alignItems: 'center' }}>
-                        {readOnly && (
-                          <ToggleSwitch
-                            checked={d.active}
-                            disabled={togglingIds.has(d.id)}
-                            onChange={(next) => toggleActive(d, next)}
-                            label={d.active ? 'Active' : 'Off'}
-                          />
-                        )}
-                        {!readOnly && <button onClick={() => openEdit(d)} aria-label={`Edit ${d.code}`} style={iconBtn}><Edit2 size={16} /></button>}
-                        {!readOnly && <button onClick={() => handleDelete(d)} aria-label={`Delete ${d.code}`} style={{ ...iconBtn, color: '#DC2626' }}><Trash2 size={16} /></button>}
-                      </div>
-                    </div>
-                  </Card>
-                </div>
-              );
-            }}
-          />
-        </>
-      )}
+      <Table
+        columns={columns}
+        rows={discounts}
+        getKey={(d) => d.id}
+        loading={loading}
+        loadingText="Loading discounts…"
+        error={error}
+        empty="No discount codes yet. Create one for customers to use at checkout."
+        reorderable={!readOnly}
+        onReorder={handleReorder}
+        reorderNote={!readOnly ? 'Drag the grip to reorder. This is the order customers see your offers on the storefront.' : undefined}
+        renderCard={(d, { handle }) => (
+          <>
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'flex-start' }}>
+              {handle && <div style={{ color: 'var(--text-muted)', marginTop: '8px' }}>{handle}</div>}
+              <div style={{ flex: 1, minWidth: 0 }}>{discountCell(d)}</div>
+            </div>
+            <div style={{ marginTop: '12px' }}>{discountActions(d)}</div>
+          </>
+        )}
+      />
 
       {/* Add / Edit modal */}
       {formOpen && (
