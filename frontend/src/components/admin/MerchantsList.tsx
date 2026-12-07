@@ -2,15 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { SlidersHorizontal } from 'lucide-react';
 import { adminApi, AdminMerchantPage, AdminMerchantSummary, ApiError } from '../../lib/api';
 import { Select, SelectOption } from '../Select';
+import { Table, type TableColumn } from '../Table';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { ADMIN_FONT, ADMIN_SIZE } from './adminTokens';
 import { BUSINESS_TYPES } from '../../lib/storeFields';
 
 const PAGE_SIZE = 20;
-
-// Column indices of the numeric (count) columns in the desktop table, so the heading and
-// its numbers are both right-aligned and line up: Products, Orders, Customers.
-const NUMERIC_COLS = new Set([3, 4, 5]);
 
 const STATUS_STYLE: Record<AdminMerchantSummary['status'], { bg: string; color: string; label: string }> = {
   ACTIVE: { bg: '#ECFDF5', color: '#047857', label: 'Active' },
@@ -114,6 +111,45 @@ export function MerchantsList({ onView, onToggleSuspend, busyId, reloadToken }: 
   const currentPage = data?.page ?? page;
   const rows = data?.content ?? [];
 
+  const statusTag = (m: AdminMerchantSummary) => {
+    const s = STATUS_STYLE[m.status];
+    return <span style={{ padding: '2px 8px', borderRadius: 999, background: s.bg, color: s.color, fontSize: ADMIN_FONT.caption, fontWeight: 600 }}>{s.label}</span>;
+  };
+  const merchantActions = (m: AdminMerchantSummary, mobile: boolean) => (
+    <div style={{ display: 'flex', gap: mobile ? 8 : 0, alignItems: 'center', justifyContent: 'flex-end' }}>
+      <button type="button" onClick={() => onView(m)} aria-label={`View ${m.name}`}
+        style={mobile
+          ? { flex: 1, minHeight: 44, borderRadius: 'var(--radius-field)', border: '1px solid var(--border-subtle)', background: 'var(--bg-card)', color: 'var(--primary-solid)', fontWeight: 600, cursor: 'pointer' }
+          : { marginRight: 12, background: 'none', border: 'none', color: 'var(--primary-solid)', cursor: 'pointer', fontWeight: 600 }}>
+        View
+      </button>
+      <button type="button" onClick={() => onToggleSuspend(m)} disabled={busyId === m.id || m.status === 'ARCHIVED'}
+        aria-label={`${m.status === 'SUSPENDED' ? 'Unsuspend' : 'Suspend'} ${m.name}`}
+        style={mobile
+          ? { flex: 1, minHeight: 44, borderRadius: 'var(--radius-field)', border: '1px solid var(--border-subtle)', background: 'var(--bg-card)', cursor: m.status === 'ARCHIVED' ? 'not-allowed' : 'pointer', color: m.status === 'SUSPENDED' ? '#047857' : '#B91C1C', fontWeight: 600, opacity: busyId === m.id ? 0.5 : 1 }
+          : { background: 'none', border: 'none', cursor: m.status === 'ARCHIVED' ? 'not-allowed' : 'pointer', color: m.status === 'SUSPENDED' ? '#047857' : '#B91C1C', fontWeight: 600, opacity: busyId === m.id ? 0.5 : 1 }}>
+        {m.status === 'SUSPENDED' ? 'Unsuspend' : 'Suspend'}
+      </button>
+    </div>
+  );
+
+  const columns: TableColumn<AdminMerchantSummary>[] = [
+    {
+      key: 'store', header: 'Store', cell: (m) => (
+        <div>
+          <div style={{ fontWeight: 600 }}>{m.name}</div>
+          <div className="text-xs" style={{ color: 'var(--text-muted)' }}>/{m.slug}</div>
+        </div>
+      ),
+    },
+    { key: 'owner', header: 'Owner', cell: (m) => <span style={{ color: 'var(--text-secondary)' }}>{m.ownerEmail}</span> },
+    { key: 'status', header: 'Status', cell: statusTag },
+    { key: 'products', header: 'Products', align: 'right', cell: (m) => m.productCount },
+    { key: 'orders', header: 'Orders', align: 'right', cell: (m) => m.orderCount },
+    { key: 'customers', header: 'Customers', align: 'right', cell: (m) => m.customerCount },
+    { key: 'actions', header: '', align: 'right', cell: (m) => merchantActions(m, false) },
+  ];
+
   return (
     <>
       <h2 style={{ fontSize: ADMIN_FONT.heading, fontWeight: 700, margin: '0 0 12px' }}>Merchants</h2>
@@ -164,91 +200,28 @@ export function MerchantsList({ onView, onToggleSuspend, busyId, reloadToken }: 
         <p className="text-small" style={{ color: 'var(--text-secondary)' }}>Loading…</p>
       ) : (
         <>
-          {rows.length === 0 ? (
-            <p className="text-small" style={{ color: 'var(--text-secondary)', padding: '8px 0' }}>No stores match your search</p>
-          ) : isMobile ? (
-            <div>
-              {rows.map((m) => {
-                const s = STATUS_STYLE[m.status];
-                const archived = m.status === 'ARCHIVED';
-                return (
-                  <div key={m.id} style={{ border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-medium)', padding: '12px 14px', marginBottom: 10 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'flex-start' }}>
-                      <div style={{ minWidth: 0 }}>
-                        <div style={{ fontWeight: 600, wordBreak: 'break-word' }}>{m.name}</div>
-                        <div className="text-xs" style={{ color: 'var(--text-muted)', wordBreak: 'break-all' }}>/{m.slug}</div>
-                      </div>
-                      <span style={{ flexShrink: 0, padding: '2px 8px', borderRadius: 999, background: s.bg, color: s.color, fontSize: ADMIN_FONT.caption, fontWeight: 600 }}>{s.label}</span>
-                    </div>
-                    <div className="text-xs" style={{ color: 'var(--text-secondary)', wordBreak: 'break-all', marginTop: 6 }}>{m.ownerEmail}</div>
-                    <div className="text-xs" style={{ color: 'var(--text-secondary)', marginTop: 6 }}>
-                      {m.productCount} products · {m.orderCount} orders · {m.customerCount} customers
-                    </div>
-                    <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-                      <button type="button" onClick={() => onView(m)} aria-label={`View ${m.name}`}
-                        style={{ flex: 1, minHeight: 44, borderRadius: 'var(--radius-field)', border: '1px solid var(--border-subtle)',
-                          background: 'var(--bg-card)', color: 'var(--primary-solid)', fontWeight: 600, cursor: 'pointer' }}>
-                        View
-                      </button>
-                      <button type="button" onClick={() => onToggleSuspend(m)} disabled={busyId === m.id || archived}
-                        aria-label={`${m.status === 'SUSPENDED' ? 'Unsuspend' : 'Suspend'} ${m.name}`}
-                        style={{ flex: 1, minHeight: 44, borderRadius: 'var(--radius-field)', border: '1px solid var(--border-subtle)',
-                          background: 'var(--bg-card)', cursor: archived ? 'not-allowed' : 'pointer',
-                          color: m.status === 'SUSPENDED' ? '#047857' : '#B91C1C', fontWeight: 600, opacity: busyId === m.id ? 0.5 : 1 }}>
-                        {m.status === 'SUSPENDED' ? 'Unsuspend' : 'Suspend'}
-                      </button>
-                    </div>
+          <Table
+            columns={columns}
+            rows={rows}
+            getKey={(m) => m.id}
+            empty="No stores match your search"
+            renderCard={(m) => (
+              <>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'flex-start' }}>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontWeight: 600, wordBreak: 'break-word' }}>{m.name}</div>
+                    <div className="text-xs" style={{ color: 'var(--text-muted)', wordBreak: 'break-all' }}>/{m.slug}</div>
                   </div>
-                );
-              })}
-            </div>
-          ) : (
-            <div style={{ overflowX: 'auto', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-medium)' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: ADMIN_FONT.body }}>
-                <thead>
-                  <tr style={{ background: 'var(--bg-card-subtle)' }}>
-                    {['Store', 'Owner', 'Status', 'Products', 'Orders', 'Customers', ''].map((h, i) => (
-                      // The count columns (Products, Orders, Customers) are numeric, so both
-                      // the heading and its numbers sit to the right and line up down the column.
-                      <th key={i} style={{ textAlign: NUMERIC_COLS.has(i) ? 'right' : 'left', padding: '10px 14px', fontWeight: 500, color: 'var(--text-secondary)' }}>{h}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((m) => {
-                    const s = STATUS_STYLE[m.status];
-                    return (
-                      <tr key={m.id} style={{ borderTop: '1px solid var(--border-subtle)' }}>
-                        <td style={{ padding: '10px 14px' }}>
-                          <div style={{ fontWeight: 600 }}>{m.name}</div>
-                          <div className="text-xs" style={{ color: 'var(--text-muted)' }}>/{m.slug}</div>
-                        </td>
-                        <td style={{ padding: '10px 14px', color: 'var(--text-secondary)' }}>{m.ownerEmail}</td>
-                        <td style={{ padding: '10px 14px' }}>
-                          <span style={{ padding: '2px 8px', borderRadius: 999, background: s.bg, color: s.color, fontSize: ADMIN_FONT.caption, fontWeight: 600 }}>{s.label}</span>
-                        </td>
-                        <td style={{ padding: '10px 14px', textAlign: 'right' }}>{m.productCount}</td>
-                        <td style={{ padding: '10px 14px', textAlign: 'right' }}>{m.orderCount}</td>
-                        <td style={{ padding: '10px 14px', textAlign: 'right' }}>{m.customerCount}</td>
-                        <td style={{ padding: '10px 14px', textAlign: 'right', whiteSpace: 'nowrap' }}>
-                          <button type="button" onClick={() => onView(m)} aria-label={`View ${m.name}`}
-                            style={{ marginRight: 12, background: 'none', border: 'none', color: 'var(--primary-solid)', cursor: 'pointer', fontWeight: 600 }}>
-                            View
-                          </button>
-                          <button type="button" onClick={() => onToggleSuspend(m)} disabled={busyId === m.id || m.status === 'ARCHIVED'}
-                            aria-label={`${m.status === 'SUSPENDED' ? 'Unsuspend' : 'Suspend'} ${m.name}`}
-                            style={{ background: 'none', border: 'none', cursor: m.status === 'ARCHIVED' ? 'not-allowed' : 'pointer',
-                              color: m.status === 'SUSPENDED' ? '#047857' : '#B91C1C', fontWeight: 600, opacity: busyId === m.id ? 0.5 : 1 }}>
-                            {m.status === 'SUSPENDED' ? 'Unsuspend' : 'Suspend'}
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
+                  {statusTag(m)}
+                </div>
+                <div className="text-xs" style={{ color: 'var(--text-secondary)', wordBreak: 'break-all', marginTop: 6 }}>{m.ownerEmail}</div>
+                <div className="text-xs" style={{ color: 'var(--text-secondary)', marginTop: 6 }}>
+                  {m.productCount} products · {m.orderCount} orders · {m.customerCount} customers
+                </div>
+                <div style={{ marginTop: 12 }}>{merchantActions(m, true)}</div>
+              </>
+            )}
+          />
 
           {total > 0 && (
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 12, flexWrap: 'wrap' }}>
