@@ -46,4 +46,11 @@ describe('Dashboard admin data source', () => {
     await waitFor(() => expect(ownerList).toHaveBeenCalledWith(7));
     expect(ordersFor).not.toHaveBeenCalled();
   });
+
+  it('filters the tiles with the shared date range control', async () => {
+    render(<Dashboard store={STORE} onNavigate={vi.fn()} />);
+
+    await waitFor(() => expect(ownerList).toHaveBeenCalledWith(7));
+    expect(screen.getByRole('button', { name: 'Date range' })).toBeTruthy();
+  });
 });

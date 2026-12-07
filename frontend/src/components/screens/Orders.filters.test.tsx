@@ -57,6 +57,8 @@ describe('Orders — filter panel', () => {
     expect(within(panel).getByText('TYPE')).toBeTruthy();
     expect(within(panel).getByText('SOURCE')).toBeTruthy();
     expect(within(panel).getByText('DATE')).toBeTruthy();
+    // The DATE group uses the shared date range control.
+    expect(within(panel).getByRole('button', { name: 'Date range' })).toBeTruthy();
     // Counts reflect the data.
     expect(within(panel).getByRole('button', { name: 'Confirmed (2)' })).toBeTruthy();
     expect(within(panel).getByRole('button', { name: 'Pending (1)' })).toBeTruthy();
