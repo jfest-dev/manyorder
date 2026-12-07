@@ -11,8 +11,9 @@ import { ordersApi, adminApi, OrderResponse, OrderStatus, PaymentStatus, OrderTy
 import { WhatsappRequests } from './WhatsappRequests';
 import { formatMoney } from '../../lib/currency';
 import { orderSummaryLines, waLink, type WaOrderSection } from '../../lib/whatsapp';
-import { computeOrderStats, ordersWithinRange, ordersInDateRange, ordersToday, type RangeKey } from '../../lib/orderStats';
-import { DatePicker } from '../DatePicker';
+import { computeOrderStats, ordersInDateRange } from '../../lib/orderStats';
+import { DateRangeControl } from '../DateRangeControl';
+import { resolveRange, RANGE_PRESET_LABEL, type DateRangeValue, type RangePreset } from '../../lib/dateRange';
 import { TagChip } from '../TagChip';
 import type { Store } from '../../App';
 import { useConfirm, useAlert } from '../ConfirmDialog';
@@ -119,16 +120,9 @@ function CopyValue({ text, muted = false }: { text: string; muted?: boolean }) {
   );
 }
 
-// Time-range scope for the whole screen: 'today', rolling presets, custom range.
-type TileRange = RangeKey | 'today' | 'custom';
-const RANGE_OPTIONS: { key: TileRange; label: string }[] = [
-  { key: 'today', label: 'Today' },
-  { key: '7d', label: '7 days' },
-  { key: '30d', label: '30 days' },
-  { key: '90d', label: '90 days' },
-  { key: 'all', label: 'All time' },
-  { key: 'custom', label: 'Custom' },
-];
+// Time-range scope for the whole screen: the guideline seven presets plus All time
+// (the Orders list defaults to all time).
+const ORDERS_RANGE_OPTIONS: RangePreset[] = ['today', 'yesterday', '7d', '30d', 'month', 'last_month', 'custom', 'all'];
 
 function StatCard({ icon, tint, label, value }: { icon: ReactNode; tint: string; label: string; value: string }) {
   return (
@@ -205,13 +199,9 @@ interface FilterPanelProps {
   onTogglePayment: (p: PaymentKey) => void;
   onToggleType: (t: OrderType) => void;
   onToggleSource: (s: SourceKey) => void;
-  range: TileRange;
-  onRange: (r: TileRange) => void;
-  customStart: string;
-  customEnd: string;
-  onCustomStart: (v: string) => void;
-  onCustomEnd: (v: string) => void;
-  customInvalid: boolean;
+  rangeValue: DateRangeValue;
+  onRangeChange: (v: DateRangeValue) => void;
+  rangeOptions: RangePreset[];
   onClearAll: () => void;
   resultCount: number;
 }
@@ -239,37 +229,7 @@ function FilterPanel(p: FilterPanelProps) {
       }))} />
       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
         <p className="text-xs" style={{ fontWeight: 700, color: 'var(--text-secondary)', letterSpacing: '0.03em', margin: 0 }}>DATE</p>
-        <div role="group" aria-label="Date range" style={{ display: 'inline-flex', flexWrap: 'wrap', border: '1px solid var(--border-strong)', borderRadius: 'var(--radius-field)', overflow: 'hidden', background: 'var(--bg-card)', alignSelf: 'flex-start' }}>
-          {RANGE_OPTIONS.map((opt, i) => {
-            const active = opt.key === p.range;
-            return (
-              <button key={opt.key} type="button" onClick={() => p.onRange(opt.key)} aria-pressed={active} className="text-small"
-                style={{ padding: '8px 12px', fontWeight: 600, cursor: 'pointer', border: 'none',
-                  borderLeft: i === 0 ? 'none' : '1px solid var(--border-subtle)',
-                  background: active ? 'var(--primary-solid)' : 'transparent',
-                  color: active ? 'var(--text-on-dark)' : 'var(--text-secondary)' }}>
-                {opt.label}
-              </button>
-            );
-          })}
-        </div>
-        {p.range === 'custom' && (
-          <div style={{ marginTop: '4px' }}>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'flex-end' }}>
-              <div style={{ minWidth: '150px' }}>
-                <label className="text-xs" style={{ color: 'var(--text-secondary)', display: 'block', marginBottom: '6px' }}>Start date</label>
-                <DatePicker value={p.customStart} onChange={p.onCustomStart} placeholder="Start date" ariaLabel="Custom range start date" />
-              </div>
-              <div style={{ minWidth: '150px' }}>
-                <label className="text-xs" style={{ color: 'var(--text-secondary)', display: 'block', marginBottom: '6px' }}>End date</label>
-                <DatePicker value={p.customEnd} onChange={p.onCustomEnd} min={p.customStart || undefined} placeholder="End date" ariaLabel="Custom range end date" />
-              </div>
-            </div>
-            {p.customInvalid && (
-              <p className="text-small" style={{ color: 'var(--error-color)', margin: '8px 0 0' }}>Start date must be on or before the end date.</p>
-            )}
-          </div>
-        )}
+        <DateRangeControl value={p.rangeValue} onChange={p.onRangeChange} options={p.rangeOptions} ariaLabel="Date range" />
       </div>
     </div>
   );
@@ -352,12 +312,18 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
     types: getList<OrderType>('otype', TYPE_KEYS),
     sources: getList<SourceKey>('osrc', SOURCE_KEYS),
   };
-  const range = (searchParams.get('orange') as TileRange) || 'all';
+  const range = (searchParams.get('orange') as RangePreset) || 'all';
   const customStart = searchParams.get('ofrom') ?? '';
   const customEnd = searchParams.get('oto') ?? '';
-  const setRange = (r: TileRange) => patchParams((p) => { p.set('orange', r); if (r !== 'custom') { p.delete('ofrom'); p.delete('oto'); } });
-  const setCustomStart = (v: string) => setParam('ofrom', v);
-  const setCustomEnd = (v: string) => setParam('oto', v);
+  const rangeValue: DateRangeValue = { preset: range, from: customStart, to: customEnd };
+  const setRangeValue = (v: DateRangeValue) => patchParams((p) => {
+    p.set('orange', v.preset);
+    if (v.preset === 'custom') {
+      v.from ? p.set('ofrom', v.from) : p.delete('ofrom');
+      v.to ? p.set('oto', v.to) : p.delete('oto');
+    } else { p.delete('ofrom'); p.delete('oto'); }
+  });
+  const clearDate = () => setRangeValue({ preset: 'all', from: '', to: '' });
   const toggleStatus = (s: StatusKey) => setListParam('ostatus', toggle(filters.statuses, s));
   const togglePayment = (p: PaymentKey) => setListParam('opay', toggle(filters.payments, p));
   const toggleType = (t: OrderType) => setListParam('otype', toggle(filters.types, t));
@@ -418,19 +384,13 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
   // customer name, phone, product names, the status label (Pending … Cancelled),
   // and payment status (Unpaid / Paid / Refunded). Status is included both
   // as-shown and collapsed, so "out for delivery" and "outfordelivery" both match.
-  // The time range scopes the whole screen. Custom-range validity mirrors the
-  // Dashboard: both dates required and start on or before end (single day OK).
-  const isCustom = range === 'custom';
-  const customComplete = isCustom && customStart !== '' && customEnd !== '';
-  const customInvalid = customComplete && customStart > customEnd;
-  const customValid = customComplete && !customInvalid;
-  const rangeReady = !isCustom || customValid;
-
-  const rangedOrders = useMemo(() => {
-    if (isCustom) return customValid ? ordersInDateRange(orders, customStart, customEnd) : [];
-    if (range === 'today') return ordersToday(orders);
-    return ordersWithinRange(orders, range as RangeKey);
-  }, [orders, range, isCustom, customValid, customStart, customEnd]);
+  // The time range scopes the whole screen. The shared control only commits a valid
+  // custom range, so the resolved [from, to] is always usable here.
+  const { from: rangeFrom, to: rangeTo } = resolveRange(rangeValue);
+  const rangedOrders = useMemo(
+    () => (range === 'all' ? orders : ordersInDateRange(orders, rangeFrom, rangeTo)),
+    [orders, range, rangeFrom, rangeTo],
+  );
 
   // The merchant list is filtered in the browser (no round-trip per filter). The filter
   // and search pass itself is cheap — measured at about 1 ms over 5,000 generated orders
@@ -789,7 +749,7 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
       </div>
 
       {/* Summary stats (same pattern as the Products/Marketing screens). */}
-      {!loading && orders.length > 0 && rangeReady && (
+      {!loading && orders.length > 0 && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px', marginBottom: '24px' }}>
           <StatCard icon={<DollarSign size={20} style={{ color: '#10B981' }} />} tint="#10B981" label="Total Revenue" value={formatMoney(totalRevenue, store.currency)} />
           <StatCard icon={<ShoppingBag size={20} style={{ color: '#3B82F6' }} />} tint="#3B82F6" label="Total Orders" value={String(rangedOrders.length)} />
@@ -827,7 +787,7 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
       {(chips.length > 0 || dateActive || query) && (
         <div style={{ display: 'flex', gap: '8px', marginBottom: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
           {dateActive && (
-            <RemovableChip label={`Date: ${RANGE_OPTIONS.find((r) => r.key === range)?.label ?? range}`} onRemove={() => setRange('all')} />
+            <RemovableChip label={`Date: ${RANGE_PRESET_LABEL[range]}`} onRemove={clearDate} />
           )}
           {chips.map((c) => (
             <RemovableChip key={`${c.group}:${c.value}`} label={c.label} onRemove={() => removeChip(c)} />
@@ -850,13 +810,9 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
           onTogglePayment={togglePayment}
           onToggleType={toggleType}
           onToggleSource={toggleSource}
-          range={range}
-          onRange={setRange}
-          customStart={customStart}
-          customEnd={customEnd}
-          onCustomStart={setCustomStart}
-          onCustomEnd={setCustomEnd}
-          customInvalid={customInvalid}
+          rangeValue={rangeValue}
+          onRangeChange={setRangeValue}
+          rangeOptions={ORDERS_RANGE_OPTIONS}
           onClearAll={clearAll}
           resultCount={filtered.length}
         />
@@ -866,15 +822,13 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
           as Products and Customers, with an expandable detail row per order. */}
       <Table
         columns={orderColumns}
-        rows={loading || !rangeReady ? [] : filtered}
+        rows={loading ? [] : filtered}
         getKey={(o) => o.id}
         loading={loading}
         loadingText="Loading orders…"
         empty={
-          <p className="text-small" style={{ padding: '32px 20px', color: !rangeReady ? 'var(--text-muted)' : 'var(--text-secondary)' }}>
-            {!rangeReady
-              ? (customInvalid ? 'Adjust the dates above to see orders.' : 'Pick a start and end date to see orders.')
-              : (filterCount > 0 || query ? 'No orders match these filters.' : 'No orders in this range.')}
+          <p className="text-small" style={{ padding: '32px 20px', color: 'var(--text-secondary)' }}>
+            {filterCount > 0 || query ? 'No orders match these filters.' : 'No orders in this range.'}
           </p>
         }
         expandable
@@ -887,11 +841,9 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
         aria-label="Orders"
       />
 
-      {rangeReady && (
-        <p className="text-small" style={{ color: 'var(--text-secondary)', marginTop: '16px' }}>
-          Total {filtered.length} order{filtered.length === 1 ? '' : 's'}
-        </p>
-      )}
+      <p className="text-small" style={{ color: 'var(--text-secondary)', marginTop: '16px' }}>
+        Total {filtered.length} order{filtered.length === 1 ? '' : 's'}
+      </p>
 
       <style>{`
         .orders-detail { display: grid; grid-template-columns: 1.5fr 1fr; gap: 20px; padding: 0 20px 20px; }

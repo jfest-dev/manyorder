@@ -32,34 +32,6 @@ export function computeOrderStats(orders: OrderResponse[]): OrderStats {
 }
 
 /** Preset time windows for the Dashboard tiles and top-products list. */
-export type RangeKey = '7d' | '30d' | '90d' | 'all';
-
-const RANGE_DAYS: Record<Exclude<RangeKey, 'all'>, number> = { '7d': 7, '30d': 30, '90d': 90 };
-
-/**
- * Orders whose createdAt falls within the given window, measured back from `now`.
- * 'all' returns the list unchanged. Orders with an unparseable createdAt are
- * excluded from bounded windows (kept only for 'all').
- */
-export function ordersWithinRange(orders: OrderResponse[], range: RangeKey, now: number = Date.now()): OrderResponse[] {
-  if (range === 'all') return orders;
-  const cutoff = now - RANGE_DAYS[range] * 86400000;
-  return orders.filter((o) => {
-    const t = new Date(o.createdAt).getTime();
-    return !Number.isNaN(t) && t >= cutoff;
-  });
-}
-
-/**
- * Orders whose local calendar date is today. Reuses the inclusive date-range
- * filter with today as both bounds (built from local Y/M/D, not toISOString,
- * so it doesn't shift a day near midnight).
- */
-export function ordersToday(orders: OrderResponse[], now: Date = new Date()): OrderResponse[] {
-  const key = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  return ordersInDateRange(orders, key, key);
-}
-
 /** Local-time 'YYYY-MM-DD' key for an ISO datetime, or null if unparseable. */
 function dayKey(iso: string): string | null {
   const d = new Date(iso);

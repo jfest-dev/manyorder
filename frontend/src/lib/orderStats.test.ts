@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { OrderResponse, OrderItemResponse, OrderStatus, PaymentStatus } from './api';
-import { computeOrderStats, ordersWithinRange, ordersInDateRange, ordersToday, ordersInMonth, monthsWithSales, monthLabel, topProductsByUnits } from './orderStats';
+import { computeOrderStats, ordersInDateRange, ordersInMonth, monthsWithSales, monthLabel, topProductsByUnits } from './orderStats';
 
 // --- fixtures --------------------------------------------------------------
 
@@ -68,42 +68,6 @@ describe('computeOrderStats', () => {
   });
 });
 
-// --- ordersWithinRange -----------------------------------------------------
-
-describe('ordersWithinRange', () => {
-  const now = new Date('2026-09-13T12:00:00Z').getTime();
-  const daysAgo = (n: number) => new Date(now - n * 86400000).toISOString();
-
-  const orders = [
-    order({ createdAt: daysAgo(1) }),
-    order({ createdAt: daysAgo(10) }),
-    order({ createdAt: daysAgo(45) }),
-    order({ createdAt: daysAgo(200) }),
-  ];
-
-  it('7d keeps only the last week', () => {
-    expect(ordersWithinRange(orders, '7d', now)).toHaveLength(1);
-  });
-
-  it('30d keeps orders up to 30 days back', () => {
-    expect(ordersWithinRange(orders, '30d', now)).toHaveLength(2);
-  });
-
-  it('90d keeps orders up to 90 days back', () => {
-    expect(ordersWithinRange(orders, '90d', now)).toHaveLength(3);
-  });
-
-  it('all keeps everything, unfiltered', () => {
-    expect(ordersWithinRange(orders, 'all', now)).toHaveLength(4);
-  });
-
-  it('excludes an unparseable createdAt from bounded windows but keeps it for all', () => {
-    const withBad = [...orders, order({ createdAt: 'not-a-date' })];
-    expect(ordersWithinRange(withBad, '30d', now)).toHaveLength(2);
-    expect(ordersWithinRange(withBad, 'all', now)).toHaveLength(5);
-  });
-});
-
 // --- ordersInDateRange -----------------------------------------------------
 
 describe('ordersInDateRange', () => {
@@ -147,27 +111,6 @@ describe('ordersInDateRange', () => {
 
   it('excludes an unparseable createdAt', () => {
     expect(ordersInDateRange([order({ createdAt: 'nope' })], '2026-09-01', '2026-09-30')).toEqual([]);
-  });
-});
-
-// --- ordersToday -----------------------------------------------------------
-
-describe('ordersToday', () => {
-  const now = new Date(2026, 8, 14, 10, 0, 0); // 14 Sep 2026, local
-  const at = (y: number, m: number, d: number, h = 12) => new Date(y, m - 1, d, h, 0, 0).toISOString();
-
-  it('includes only orders whose local calendar date is today (incl. late in the day)', () => {
-    const orders = [
-      order({ createdAt: at(2026, 9, 14, 9) }),   // today morning
-      order({ createdAt: at(2026, 9, 14, 23) }),  // today, 11pm
-      order({ createdAt: at(2026, 9, 13, 23) }),  // yesterday
-      order({ createdAt: at(2026, 9, 15, 0) }),   // tomorrow (midnight)
-    ];
-    expect(ordersToday(orders, now)).toHaveLength(2);
-  });
-
-  it('is empty when nothing was placed today', () => {
-    expect(ordersToday([order({ createdAt: at(2026, 9, 13) })], now)).toEqual([]);
   });
 });
 
