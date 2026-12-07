@@ -214,6 +214,14 @@
     -webkit-appearance: none;
   }
 
+  /* Shared SearchField (components/SearchField.tsx): drop the browser's own clear
+     button so every search box looks identical across browsers and matches the
+     custom field styling. Typing still clears the box; this hides only the chrome. */
+  .mo-search-field::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
   ::-webkit-date-and-time-value {
     min-height: 1lh;
     text-align: inherit;
