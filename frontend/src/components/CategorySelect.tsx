@@ -3,11 +3,6 @@ import { Plus } from 'lucide-react';
 import { FieldSelect } from './Field';
 import { categoriesApi, ApiError, type CategoryResponse } from '../lib/api';
 
-// Same palette as the Categories management screen, so a quick-added category
-// looks identical whether it's created here or there.
-const COLORS = ['#8B5CF6', '#3B82F6', '#10B981', '#F59E0B', '#EC4899', '#F97316'];
-const DEFAULT_COLOR = COLORS[0];
-
 interface CategorySelectProps {
   storeId: number;
   /** Selected category id as a string; '' = no category. */
@@ -30,7 +25,6 @@ export function CategorySelect({ storeId, value, onChange, label = 'Category', o
 
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
-  const [color, setColor] = useState(DEFAULT_COLOR);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -49,7 +43,6 @@ export function CategorySelect({ storeId, value, onChange, label = 'Category', o
 
   const openAdd = () => {
     setName('');
-    setColor(DEFAULT_COLOR);
     setError(null);
     setAdding(true);
   };
@@ -60,7 +53,7 @@ export function CategorySelect({ storeId, value, onChange, label = 'Category', o
     setSaving(true);
     setError(null);
     try {
-      const created = await categoriesApi.create(storeId, { name: trimmed, color });
+      const created = await categoriesApi.create(storeId, { name: trimmed });
       setCategories((prev) => [...prev, created]);
       onChange(String(created.id)); // auto-select the new category
       setAdding(false);
@@ -108,22 +101,6 @@ export function CategorySelect({ storeId, value, onChange, label = 'Category', o
               background: 'var(--bg-card)', fontSize: '13px', outline: 'none',
             }}
           />
-
-          <div style={{ display: 'flex', gap: '6px', marginTop: '10px' }}>
-            {COLORS.map((swatch) => (
-              <button
-                key={swatch}
-                type="button"
-                aria-label={`Colour ${swatch}`}
-                onClick={() => setColor(swatch)}
-                style={{
-                  width: '26px', height: '26px', borderRadius: '50%', background: swatch,
-                  border: color === swatch ? '3px solid var(--primary-solid)' : '2px solid var(--border-subtle)',
-                  cursor: 'pointer', padding: 0,
-                }}
-              />
-            ))}
-          </div>
 
           {error && <p className="text-xs" style={{ color: '#DC2626', marginTop: '8px' }}>{error}</p>}
 

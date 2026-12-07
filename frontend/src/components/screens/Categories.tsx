@@ -5,9 +5,6 @@ import { Table, type TableColumn } from '../Table';
 import { EmptyState } from '../EmptyState';
 import { categoriesApi, ApiError, type CategoryResponse } from '../../lib/api';
 
-const COLORS = ['#8B5CF6', '#3B82F6', '#10B981', '#F59E0B', '#EC4899', '#F97316'];
-const DEFAULT_COLOR = COLORS[0];
-
 interface CategoriesProps {
   storeId: number;
 }
@@ -22,7 +19,6 @@ export function Categories({ storeId }: CategoriesProps) {
   const [deletingCategory, setDeletingCategory] = useState<CategoryResponse | null>(null);
 
   const [name, setName] = useState('');
-  const [color, setColor] = useState(DEFAULT_COLOR);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -45,7 +41,6 @@ export function Categories({ storeId }: CategoriesProps) {
 
   const openAdd = () => {
     setName('');
-    setColor(DEFAULT_COLOR);
     setFormError(null);
     setShowAddModal(true);
   };
@@ -53,7 +48,6 @@ export function Categories({ storeId }: CategoriesProps) {
   const openEdit = (category: CategoryResponse) => {
     setEditingCategory(category);
     setName(category.name);
-    setColor(category.color || DEFAULT_COLOR);
     setFormError(null);
   };
 
@@ -68,7 +62,7 @@ export function Categories({ storeId }: CategoriesProps) {
     setSaving(true);
     setFormError(null);
     try {
-      await categoriesApi.create(storeId, { name: name.trim(), color });
+      await categoriesApi.create(storeId, { name: name.trim() });
       closeForm();
       await load();
     } catch (err) {
@@ -83,7 +77,7 @@ export function Categories({ storeId }: CategoriesProps) {
     setSaving(true);
     setFormError(null);
     try {
-      await categoriesApi.update(storeId, editingCategory.id, { name: name.trim(), color });
+      await categoriesApi.update(storeId, editingCategory.id, { name: name.trim() });
       closeForm();
       await load();
     } catch (err) {
@@ -120,14 +114,12 @@ export function Categories({ storeId }: CategoriesProps) {
     }
   };
 
-  const iconSquare = (category: CategoryResponse) => {
-    const c = category.color || DEFAULT_COLOR;
-    return (
-      <div style={{ width: '40px', height: '40px', borderRadius: '10px', flexShrink: 0, background: `${c}20`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <Package size={20} style={{ color: c }} />
-      </div>
-    );
-  };
+  // Neutral icon square (category colour is no longer used on the frontend).
+  const iconSquare = () => (
+    <div style={{ width: '40px', height: '40px', borderRadius: '10px', flexShrink: 0, background: 'var(--bg-app)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <Package size={20} style={{ color: 'var(--text-muted)' }} />
+    </div>
+  );
 
   const editBtn = (category: CategoryResponse) => (
     <button
@@ -152,7 +144,7 @@ export function Categories({ storeId }: CategoriesProps) {
     {
       key: 'category', header: 'Category', cell: (category) => (
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          {iconSquare(category)}
+          {iconSquare()}
           <span style={{ fontWeight: 600 }}>{category.name}</span>
         </div>
       ),
@@ -207,7 +199,7 @@ export function Categories({ storeId }: CategoriesProps) {
           <>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
               {handle}
-              {iconSquare(category)}
+              {iconSquare()}
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div className="text-small" style={{ fontWeight: 600 }}>{category.name}</div>
                 <p className="text-xs" style={{ color: 'var(--text-secondary)', margin: 0 }}>
@@ -243,7 +235,7 @@ export function Categories({ storeId }: CategoriesProps) {
           >
             <h2 style={{ marginBottom: '16px' }}>{editingCategory ? 'Edit Category' : 'Add New Category'}</h2>
 
-            <div style={{ marginBottom: '16px' }}>
+            <div style={{ marginBottom: formError ? '12px' : '24px' }}>
               <label className="text-xs" style={{ color: 'var(--text-secondary)', display: 'block', marginBottom: '8px' }}>
                 Category Name
               </label>
@@ -259,26 +251,6 @@ export function Categories({ storeId }: CategoriesProps) {
                   background: 'var(--bg-base)', fontSize: '13px', outline: 'none',
                 }}
               />
-            </div>
-
-            <div style={{ marginBottom: formError ? '12px' : '24px' }}>
-              <label className="text-xs" style={{ color: 'var(--text-secondary)', display: 'block', marginBottom: '8px' }}>
-                Category Color
-              </label>
-              <div style={{ display: 'flex', gap: '8px' }}>
-                {COLORS.map((swatch) => (
-                  <button
-                    key={swatch}
-                    onClick={() => setColor(swatch)}
-                    style={{
-                      width: '36px', height: '36px', borderRadius: '50%',
-                      background: swatch,
-                      border: color === swatch ? '3px solid var(--primary-solid)' : '2px solid var(--border-subtle)',
-                      cursor: 'pointer',
-                    }}
-                  />
-                ))}
-              </div>
             </div>
 
             {formError && (
