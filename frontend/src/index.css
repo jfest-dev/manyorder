@@ -869,17 +869,20 @@ select:autofill {
 }
 .mo-table thead th {
   text-align: left;
-  font-size: 13px;
+  /* Header is Body style at 600 — a little bigger than the 13px body rows. */
+  font-size: 14px;
   font-weight: 600;
   color: #000000;
-  padding: 12px;
+  padding: 14px 16px;
   /* White like the body rows: a grey fill blends into the page background. */
   background: var(--bg-card);
+  /* 1px #DDDDDD line under the header — never a black or heavier line. */
   border-bottom: 1px solid var(--border-subtle);
   white-space: nowrap;
 }
 .mo-table tbody td {
-  padding: 12px;
+  /* Roomier rows (~46px tall); body text stays 13/400 black. */
+  padding: 14px 16px;
   font-size: 13px;
   font-weight: 400;
   color: #000000;
@@ -891,7 +894,8 @@ select:autofill {
 /* An expanded row joins its detail: drop the line between them, keep the line below. */
 .mo-table tbody tr.mo-table-row-expanded td { border-bottom: none; }
 .mo-table-chevron-col { width: 36px; }
-.mo-table tbody td.mo-table-chevron { width: 36px; text-align: center; color: var(--text-muted); }
+/* The chevron keeps the row height (14px top/bottom) but a narrow 36px column. */
+.mo-table tbody td.mo-table-chevron { width: 36px; padding: 14px 8px; text-align: center; color: var(--text-muted); }
 /* The detail panel spans the whole width and brings its own padding. */
 .mo-table tbody td.mo-table-detail-cell { padding: 0; }
 .mo-table-grip-col { width: 40px; }

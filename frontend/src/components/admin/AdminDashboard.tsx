@@ -570,7 +570,7 @@ function RecentActions({ actions, onOpenActivity }: { actions: AdminAuditLogEntr
   };
   const actionCell = (a: AdminAuditLogEntry) => {
     const sp = storePartOf(a);
-    return <span style={{ fontSize: ADMIN_FONT.body }}>{readableAction(a.action)}{sp ? <span style={{ color: 'var(--text-secondary)' }}> · {sp}</span> : null}</span>;
+    return <span>{readableAction(a.action)}{sp ? <span style={{ color: 'var(--text-secondary)' }}> · {sp}</span> : null}</span>;
   };
   const whenCell = (a: AdminAuditLogEntry) => (
     <span style={{ fontSize: ADMIN_FONT.caption, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>{(a.actorName || 'Platform Admin')} · {formatDateTime(a.createdAt)}</span>

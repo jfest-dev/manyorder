@@ -87,11 +87,12 @@ export interface TableProps<T> {
 
 /**
  * One table design for every list of rows (merchant and admin, draggable or not).
- * Desktop: a Card with no padding wrapping a <table> — header row 13/600 black on
- * #F5F5F5 with a line under it, body rows 13/400 black with 12px padding, 1px lines
- * between rows and none under the last, hover #F5F5F5. Phones: each row becomes a
- * Card in an 8px-gap list. Columns, content, click, sort/filter and data all come
- * from the caller; this owns appearance and structure only.
+ * Desktop: a Card with no padding wrapping a <table> — header row 14/600 black on
+ * white with a 1px #DDDDDD line under it, body rows 13/400 black with 14px 16px
+ * padding (roomy ~46px rows), 1px lines between rows and none under the last, hover
+ * #F5F5F5. Phones: each row becomes a Card in an 8px-gap list, body text 13px.
+ * Columns, content, click, sort/filter and data all come from the caller; this owns
+ * appearance and structure only.
  */
 export function Table<T>({
   columns, rows, getKey, onRowClick, rowStyle,

@@ -186,11 +186,17 @@ describe('Table', () => {
     const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8');
     expect(css).toMatch(/\.mo-table tbody tr:last-child td\s*{\s*border-bottom:\s*none;?\s*}/);
     expect(css).toContain('.mo-table tbody tr:not(.mo-table-detail-row):hover td { background: #f5f5f5; }');
-    const head = css.slice(css.indexOf('.mo-table thead th'), css.indexOf('.mo-table thead th') + 300);
+    const head = css.slice(css.indexOf('.mo-table thead th'), css.indexOf('.mo-table thead th') + 420);
     // The header is white (like the body rows), not a grey fill that blends into
-    // the page background.
+    // the page background, at 14/600 (a little bigger than the 13px body rows).
     expect(head).toContain('background: var(--bg-card)');
     expect(head).not.toContain('background: #f5f5f5');
+    expect(head).toContain('font-size: 14px');
     expect(head).toContain('font-weight: 600');
+    // Roomy rows: header and body cells both pad 14px 16px.
+    expect(head).toContain('padding: 14px 16px');
+    const body = css.slice(css.indexOf('.mo-table tbody td {'), css.indexOf('.mo-table tbody td {') + 220);
+    expect(body).toContain('padding: 14px 16px');
+    expect(body).toContain('font-size: 13px');
   });
 });
