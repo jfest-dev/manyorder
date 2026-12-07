@@ -11,7 +11,6 @@ import { StorefrontStore, isOrderable, maxOrderQuantity, lowStockRemaining } fro
 import { ShopPicture } from '../ShopPicture';
 import { EmptyState } from '../EmptyState';
 import { Toast } from '../Toast';
-import { StoreDescription } from './StoreDescription';
 import { QuantityStepper } from './QuantityStepper';
 
 interface StorefrontViewProps {
@@ -265,7 +264,21 @@ export function StorefrontView({
             <h1 style={{ fontSize: '20px', fontWeight: 700, margin: 0, color: '#111827', overflowWrap: 'anywhere' }}>
               {store.name || 'My Store'}
             </h1>
-            {store.storeDescription && <StoreDescription text={store.storeDescription} />}
+            {store.storeDescription && (
+              // Capped at 200 chars upstream, so show it in full. Plain text (React
+              // escapes it: no HTML is interpreted and links are not clickable).
+              // pre-line keeps the merchant's line breaks; overflow-wrap:anywhere
+              // breaks a long unbroken word or pasted link so it can never widen the
+              // card (checked at a 360px phone width).
+              <p
+                style={{
+                  fontSize: '13px', color: '#6B7280', margin: '4px 0 0', lineHeight: 1.45,
+                  whiteSpace: 'pre-line', overflowWrap: 'anywhere',
+                }}
+              >
+                {store.storeDescription}
+              </p>
+            )}
             {/* "X sold" count is intentionally hidden on the storefront (tracking kept
                 on store.totalItemsSold). See docs/backlog.md - to be replaced by a
                 seller gamification/badge system rather than a raw sold count. */}

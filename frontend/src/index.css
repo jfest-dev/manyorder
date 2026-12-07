@@ -839,9 +839,3 @@ select:autofill {
   from { opacity: 0; transform: translate(-50%, 8px); }
   to { opacity: 1; transform: translate(-50%, 0); }
 }
-/* Storefront "More"/"Less" description toggle: a visible keyboard focus ring. */
-.sf-more:focus-visible {
-  outline: 2px solid #000000;
-  outline-offset: 2px;
-  border-radius: 2px;
-}
