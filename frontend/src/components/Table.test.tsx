@@ -1,0 +1,117 @@
+// @vitest-environment jsdom
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { render, screen, cleanup, within } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { Table, type TableColumn } from './Table';
+
+interface Row { id: number; name: string; qty: number; }
+const ROWS: Row[] = [
+  { id: 1, name: 'Coffee', qty: 12 },
+  { id: 2, name: 'Pastry', qty: 7 },
+  { id: 3, name: 'Tea', qty: 3 },
+];
+const COLS: TableColumn<Row>[] = [
+  { key: 'name', header: 'Category', cell: (r) => <strong>{r.name}</strong> },
+  { key: 'qty', header: 'Products', cell: (r) => r.qty, align: 'right' },
+];
+
+beforeEach(() => cleanup());
+
+describe('Table', () => {
+  it('renders a header row and one body row per item on desktop', () => {
+    const { container } = render(<Table columns={COLS} rows={ROWS} getKey={(r) => r.id} />);
+    const desktop = container.querySelector('.mo-table-desktop') as HTMLElement;
+    expect(desktop).toBeTruthy();
+    const headers = within(desktop).getAllByRole('columnheader').map((th) => th.textContent);
+    expect(headers).toEqual(['Category', 'Products']);
+    // One <tr> per row in the body.
+    expect(desktop.querySelectorAll('tbody tr').length).toBe(3);
+    expect(within(desktop).getByText('Coffee')).toBeTruthy();
+    expect(within(desktop).getByText('Pastry')).toBeTruthy();
+  });
+
+  it('shows the empty state inside the card when there are no rows', () => {
+    render(<Table columns={COLS} rows={[]} getKey={(r) => r.id} empty="No categories yet." />);
+    expect(screen.getByText('No categories yet.')).toBeTruthy();
+    // No data rows.
+    expect(document.querySelector('.mo-table tbody tr')).toBeNull();
+  });
+
+  it('adds a grip handle column as the first column when reorderable', () => {
+    const { container } = render(
+      <Table columns={COLS} rows={ROWS} getKey={(r) => r.id} reorderable onReorder={() => {}} />,
+    );
+    const desktop = container.querySelector('.mo-table-desktop') as HTMLElement;
+    // Header has the leading grip column.
+    expect(desktop.querySelector('thead th.mo-table-grip-col')).toBeTruthy();
+    // Every body row leads with a grip cell holding the drag handle.
+    const firstRow = desktop.querySelector('tbody tr') as HTMLElement;
+    const firstCell = firstRow.children[0] as HTMLElement;
+    expect(firstCell.classList.contains('mo-table-grip')).toBe(true);
+    expect(within(firstRow).getByRole('button', { name: 'Drag to reorder' })).toBeTruthy();
+  });
+
+  it('has no grip column when not reorderable', () => {
+    const { container } = render(<Table columns={COLS} rows={ROWS} getKey={(r) => r.id} />);
+    const desktop = container.querySelector('.mo-table-desktop') as HTMLElement;
+    expect(desktop.querySelector('.mo-table-grip-col')).toBeNull();
+    expect(desktop.querySelector('.mo-table-grip')).toBeNull();
+  });
+
+  it('renders each row as a card in the phone layout using the supplied card body', () => {
+    const { container } = render(
+      <Table
+        columns={COLS}
+        rows={ROWS}
+        getKey={(r) => r.id}
+        renderCard={(r) => <div className="phone-body">{r.name} · {r.qty}</div>}
+      />,
+    );
+    const phone = container.querySelector('.mo-table-phone') as HTMLElement;
+    const cards = phone.querySelectorAll('.mo-table-card-row');
+    expect(cards.length).toBe(3);
+    expect(cards[0].querySelector('.phone-body')?.textContent).toBe('Coffee · 12');
+  });
+
+  it('calls onRowClick with the row when a desktop row is clicked', () => {
+    const onRowClick = vi.fn();
+    const { container } = render(
+      <Table columns={COLS} rows={ROWS} getKey={(r) => r.id} onRowClick={onRowClick} />,
+    );
+    const desktop = container.querySelector('.mo-table-desktop') as HTMLElement;
+    (desktop.querySelectorAll('tbody tr')[1] as HTMLElement).click();
+    expect(onRowClick).toHaveBeenCalledWith(ROWS[1]);
+  });
+
+  it('shows loading and error states inside the card instead of rows', () => {
+    const { rerender } = render(<Table columns={COLS} rows={[]} getKey={(r) => r.id} loading loadingText="Loading products…" />);
+    expect(screen.getByText('Loading products…')).toBeTruthy();
+    rerender(<Table columns={COLS} rows={ROWS} getKey={(r) => r.id} error="Could not load." />);
+    expect(screen.getByText('Could not load.')).toBeTruthy();
+    expect(document.querySelector('.mo-table')).toBeNull();
+  });
+
+  it('places the reorder note above the card (never inside it)', () => {
+    const { container } = render(
+      <Table columns={COLS} rows={ROWS} getKey={(r) => r.id} reorderable onReorder={() => {}} reorderNote="Drag the grip to reorder." />,
+    );
+    const note = container.querySelector('.mo-table-note') as HTMLElement;
+    expect(note).toBeTruthy();
+    expect(note.textContent).toBe('Drag the grip to reorder.');
+    // The note is a sibling before the card, not within it.
+    expect(note.nextElementSibling?.classList.contains('mo-table-card')).toBe(true);
+    expect(container.querySelector('.mo-table-card .mo-table-note')).toBeNull();
+  });
+
+  it('keeps the no-line-after-last-row and header-fill rules in the stylesheet', () => {
+    // These are enforced in CSS (jsdom does not apply it); assert the stylesheet
+    // still carries the guards so a future edit cannot silently drop them.
+    const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8');
+    expect(css).toMatch(/\.mo-table tbody tr:last-child td\s*{\s*border-bottom:\s*none;?\s*}/);
+    expect(css).toContain('.mo-table tbody tr:hover td { background: #f5f5f5; }');
+    const head = css.slice(css.indexOf('.mo-table thead th'), css.indexOf('.mo-table thead th') + 260);
+    expect(head).toContain('background: #f5f5f5');
+    expect(head).toContain('font-weight: 600');
+  });
+});
