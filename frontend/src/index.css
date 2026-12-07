@@ -701,6 +701,11 @@ body {
   .mo-select-item { font-size: 16px; min-height: 44px; }
 }
 
+/* Date range control options: hover and keyboard focus use the background grey,
+   matching the shared Dropdown. */
+.mo-daterange-option:hover { background: var(--bg-card-subtle); }
+.mo-daterange-option:focus-visible { background: var(--bg-card-subtle); }
+
 /* Date picker popover + calendar */
 .mo-popover-content {
   background: var(--bg-card); border: 1px solid var(--border-strong);
