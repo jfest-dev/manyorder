@@ -84,13 +84,13 @@ describe('AdminAnalytics', () => {
     await waitFor(() => expect(analytics).toHaveBeenCalledWith({ range: '30d', compare: true }));
   });
 
-  it('reveals the custom date fields when Custom is selected', async () => {
+  it('reveals the custom date fields when Pick dates is selected', async () => {
     const user = userEvent.setup();
     render(<AdminAnalytics onOpenStore={vi.fn()} />);
     await waitFor(() => expect(analytics).toHaveBeenCalled());
 
     await user.click(screen.getByRole('button', { name: 'Date range' }));
-    await user.click(screen.getByRole('menuitemradio', { name: 'Custom' }));
+    await user.click(screen.getByRole('menuitemradio', { name: 'Pick dates' }));
     expect(screen.getByLabelText('Custom range start date')).toBeTruthy();
     expect(screen.getByLabelText('Custom range end date')).toBeTruthy();
   });
@@ -102,7 +102,7 @@ describe('AdminAnalytics', () => {
     analytics.mockClear();
 
     await user.click(screen.getByRole('button', { name: 'Date range' }));
-    await user.click(screen.getByRole('menuitemradio', { name: 'Custom' }));
+    await user.click(screen.getByRole('menuitemradio', { name: 'Pick dates' }));
     // DatePicker is mocked (above) to a plain date input keyed by its aria-label.
     await user.type(screen.getByLabelText('Custom range start date'), '2026-01-01');
     await user.type(screen.getByLabelText('Custom range end date'), '2027-06-01');

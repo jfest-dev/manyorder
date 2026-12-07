@@ -45,7 +45,7 @@ describe('DateRangeControl options', () => {
     await user.click(screen.getByRole('button', { name: 'Date range' }));
     const menu = screen.getByRole('menu');
     const labels = within(menu).getAllByRole('menuitemradio').map((b) => b.textContent);
-    expect(labels).toEqual(['Today', 'Yesterday', 'Last 7 days', 'Last 30 days', 'This month', 'Last month', 'Custom']);
+    expect(labels).toEqual(['Today', 'Yesterday', 'Last 7 days', 'Last 30 days', 'This month', 'Last month', 'Pick dates']);
   });
 
   it('adds All time at the end only when asked', async () => {
@@ -79,8 +79,8 @@ describe('DateRangeControl custom range', () => {
     const user = userEvent.setup();
     const { onChange } = setup({ preset: '30d', from: '', to: '' });
     await user.click(screen.getByRole('button', { name: 'Date range' }));
-    await user.click(screen.getByRole('menuitemradio', { name: 'Custom' }));
-    // Choosing Custom must not commit anything on its own.
+    await user.click(screen.getByRole('menuitemradio', { name: 'Pick dates' }));
+    // Choosing Pick dates must not commit anything on its own.
     expect(onChange).not.toHaveBeenCalled();
     const start = screen.getByLabelText('Custom range start date');
     const end = screen.getByLabelText('Custom range end date');

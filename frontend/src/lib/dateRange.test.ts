@@ -14,7 +14,7 @@ describe('STANDARD_PRESETS', () => {
   });
   it('labels each preset as the guideline names them', () => {
     expect(STANDARD_PRESETS.map((p) => RANGE_PRESET_LABEL[p])).toEqual([
-      'Today', 'Yesterday', 'Last 7 days', 'Last 30 days', 'This month', 'Last month', 'Custom',
+      'Today', 'Yesterday', 'Last 7 days', 'Last 30 days', 'This month', 'Last month', 'Pick dates',
     ]);
     expect(RANGE_PRESET_LABEL.all).toBe('All time');
   });

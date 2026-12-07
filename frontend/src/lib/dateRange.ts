@@ -35,7 +35,7 @@ export const RANGE_PRESET_LABEL: Record<RangePreset, string> = {
   '30d': 'Last 30 days',
   month: 'This month',
   last_month: 'Last month',
-  custom: 'Custom',
+  custom: 'Pick dates',
   all: 'All time',
 };
 
