@@ -191,7 +191,9 @@ export function MerchantsList({ onView, onToggleSuspend, busyId, reloadToken }: 
       ) : loading && !data ? (
         <p className="text-small" style={{ color: 'var(--text-secondary)' }}>Loading…</p>
       ) : (
-        <>
+        // Keep the current results on screen while a filter, sort or page change refetches,
+        // faded rather than blanked, so the list never jumps or empties under the person.
+        <div style={{ opacity: loading ? 0.6 : 1, transition: 'opacity 120ms ease' }}>
           <Table
             columns={columns}
             rows={rows}
@@ -229,7 +231,7 @@ export function MerchantsList({ onView, onToggleSuspend, busyId, reloadToken }: 
               </div>
             </div>
           )}
-        </>
+        </div>
       )}
     </>
   );

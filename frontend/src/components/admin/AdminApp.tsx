@@ -73,6 +73,13 @@ export function AdminApp() {
   type Tab = typeof TABS[number];
   const tab: Tab = TABS.includes(searchParams.get('tab') as Tab) ? (searchParams.get('tab') as Tab) : 'overview';
 
+  // The identity of the current screen: its section, the opened store and its tab. Only a
+  // change here is a real screen change. Scrolling to the top is gated on this key, never
+  // on the history operation, so an in-page change (the date range, a drill-down, any
+  // filter) can never jump the page even if it were to push a new history entry.
+  const screenKey = `${section}:${storeId ?? ''}:${tab}`;
+  const lastScreenKeyRef = useRef(screenKey);
+
   // The opened store's summary, fetched from the store id in the URL.
   const [selected, setSelected] = useState<AdminMerchantSummary | null>(null);
 
@@ -94,8 +101,9 @@ export function AdminApp() {
   // dashboard, so the browser's own restore fires before the dashboard has reloaded its
   // data and lands at the top. We take manual control: remember each entry's scroll
   // position by its history key, and on Back (POP) re-apply it across a few frames until
-  // the async content has grown tall enough to reach it. A new screen (PUSH) starts at
-  // the top; an in-place query change (REPLACE, e.g. opening a drill-down) is left alone.
+  // the async content has grown tall enough to reach it. A real screen change (a different
+  // section, store or tab) starts at the top; any other change (an in-page filter, the
+  // date range, a drill-down) keeps the same screen key and is left exactly where it was.
   const location = useLocation();
   const navType = useNavigationType();
 
@@ -107,12 +115,13 @@ export function AdminApp() {
   }, []);
 
   // On Back/forward (POP), re-apply the scroll position that was stamped into this history
-  // entry's state when we navigated away from it (see rememberScroll in update). The value
-  // travels with the exact browser entry, so there is no key bookkeeping and no scroll
-  // listener racing a Back-triggered reflow. Re-apply across a few frames (up to ~3s)
-  // because the dashboard reloads its data and a reopened drill-down asynchronously, so
-  // the page can still be short for several frames after Back; a new screen (PUSH) opens
-  // at the top, and an in-place query change (REPLACE) is left alone.
+  // entry's state when we navigated away from it (see update). The value travels with the
+  // exact browser entry, so there is no key bookkeeping and no scroll listener racing a
+  // Back-triggered reflow. Re-apply across a few frames (up to ~3s) because the dashboard
+  // reloads its data and a reopened drill-down asynchronously, so the page can still be
+  // short for several frames after Back. Otherwise (a forward navigation, not Back) scroll
+  // to the top only when the screen key actually changed; an in-page change keeps the same
+  // key and the page stays put, whatever history operation produced it.
   useLayoutEffect(() => {
     let cancelled = false;
     if (navType === 'POP') {
@@ -125,11 +134,12 @@ export function AdminApp() {
         if (Math.abs(window.scrollY - y) > 2 && performance.now() - start < 3000) requestAnimationFrame(settle);
       };
       requestAnimationFrame(settle);
-    } else if (navType === 'PUSH') {
+    } else if (screenKey !== lastScreenKeyRef.current) {
       window.scrollTo(0, 0);
     }
+    lastScreenKeyRef.current = screenKey;
     return () => { cancelled = true; };
-  }, [location.key, navType]);
+  }, [location.key, navType, screenKey]);
   const tabStripRef = useRef<HTMLDivElement>(null);
   const activeTabRef = useRef<HTMLButtonElement>(null);
 

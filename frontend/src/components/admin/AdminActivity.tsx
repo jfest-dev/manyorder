@@ -112,14 +112,16 @@ export function AdminActivity({ onOpenStore }: Props) {
         <Select value={storeFilter} onChange={setStoreFilter} options={storeOptions} ariaLabel="Filter by store" />
       </div>
 
-      {loading ? (
-        <p className="text-small" style={{ color: 'var(--text-secondary)' }}>Loading activity…</p>
-      ) : error ? (
+      {error && entries.length === 0 ? (
         <p className="text-small" style={{ color: 'var(--error-color)' }}>{error}</p>
+      ) : loading && entries.length === 0 ? (
+        <p className="text-small" style={{ color: 'var(--text-secondary)' }}>Loading activity…</p>
       ) : entries.length === 0 ? (
         <p className="text-small" style={{ color: 'var(--text-muted)' }}>No admin activity yet.</p>
       ) : (
-        <>
+        // Keep the current feed on screen while a store-filter change refetches, faded
+        // rather than blanked, so changing the filter never replaces it with a Loading line.
+        <div style={{ opacity: loading ? 0.6 : 1, transition: 'opacity 120ms ease' }}>
           <Table
             columns={columns}
             rows={pageItems}
@@ -144,7 +146,7 @@ export function AdminActivity({ onOpenStore }: Props) {
               <Button variant="secondary" size="small" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={currentPage >= totalPages}>Next</Button>
             </div>
           </div>
-        </>
+        </div>
       )}
     </div>
   );

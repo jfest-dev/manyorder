@@ -40,6 +40,9 @@ export function AdminDashboard({ onOpenStore, onOpenActivity, metrics, recentAct
   const from = searchParams.get('from') || '';
   const to = searchParams.get('to') || '';
   const rangeValue: DateRangeValue = { preset, from, to };
+  // Changing the date range is an in-page change, not a new screen: edit the current
+  // history entry in place (replace) so Back does not step through every range the person
+  // tried, and the page stays exactly where they were instead of jumping to the top.
   const setRangeValue = (v: DateRangeValue) => setSearchParams((prev) => {
     const p = new URLSearchParams(prev); p.set('range', v.preset);
     if (v.preset === 'custom') {
@@ -47,7 +50,7 @@ export function AdminDashboard({ onOpenStore, onOpenActivity, metrics, recentAct
       v.to ? p.set('to', v.to) : p.delete('to');
     } else { p.delete('from'); p.delete('to'); }
     return p;
-  }, { replace: false });
+  }, { replace: true });
   const [data, setData] = useState<DashboardData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
