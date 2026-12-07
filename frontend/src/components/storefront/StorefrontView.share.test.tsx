@@ -39,13 +39,20 @@ afterEach(() => {
 });
 
 describe('StorefrontView share fallback chain', () => {
-  it('step 1: uses the native share sheet with the shop link', async () => {
+  it('step 1: uses the native share sheet first, and does not copy when it is available', async () => {
     const share = vi.fn().mockResolvedValue(undefined);
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    const exec = vi.fn().mockReturnValue(true);
     setNav('share', share);
+    setNav('clipboard', { writeText });
+    (document as unknown as { execCommand: unknown }).execCommand = exec;
     render(<StorefrontView store={STORE} products={[]} />);
     await clickShare();
+    // Called first, with the shop name and the same link (origin + path).
     await waitFor(() => expect(share).toHaveBeenCalledWith({ title: 'Kiri Brew', url: URL_EXPECTED }));
-    // Nothing copied, no last-resort toast.
+    // The clipboard copy and the "Copy this link" toast only run when share is absent.
+    expect(writeText).not.toHaveBeenCalled();
+    expect(exec).not.toHaveBeenCalled();
     expect(screen.queryByText('Copied')).toBeNull();
     expect(screen.queryByText(/Copy this link/)).toBeNull();
   });
