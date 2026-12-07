@@ -2,9 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { adminApi, AdminAuditLogEntry, AdminMerchantSummary, ApiError } from '../../lib/api';
 import { formatDateTime } from '../../lib/adminDatetime';
 import { Select } from '../Select';
+import { Button } from '../Button';
 import { Table, type TableColumn } from '../Table';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
-import { ADMIN_FONT } from './adminTokens';
+import { adminText } from './adminTokens';
 import { readableAction } from './adminActions';
 
 const PAGE_SIZE = 20;
@@ -104,7 +105,7 @@ export function AdminActivity({ onOpenStore }: Props) {
 
   return (
     <div>
-      <h2 style={{ fontSize: ADMIN_FONT.heading, fontWeight: 700, margin: '0 0 4px' }}>Activity</h2>
+      <h2 style={{ ...adminText.heading, margin: '0 0 4px' }}>Activity</h2>
       <p className="text-xs" style={{ color: 'var(--text-muted)', margin: '0 0 14px' }}>Changes platform admins made across all stores.</p>
 
       <div style={{ maxWidth: isMobile ? '100%' : 280, marginBottom: 14 }}>
@@ -138,23 +139,13 @@ export function AdminActivity({ onOpenStore }: Props) {
               Showing {(currentPage - 1) * PAGE_SIZE + 1} to {Math.min(currentPage * PAGE_SIZE, entries.length)} of {entries.length}
             </span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <button type="button" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={currentPage <= 1}
-                style={pagerBtn(currentPage <= 1)}>Prev</button>
+              <Button variant="secondary" size="small" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={currentPage <= 1}>Prev</Button>
               <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>Page {currentPage} of {totalPages}</span>
-              <button type="button" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={currentPage >= totalPages}
-                style={pagerBtn(currentPage >= totalPages)}>Next</button>
+              <Button variant="secondary" size="small" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={currentPage >= totalPages}>Next</Button>
             </div>
           </div>
         </>
       )}
     </div>
   );
-}
-
-function pagerBtn(disabled: boolean): React.CSSProperties {
-  return {
-    padding: '8px 14px', minHeight: 40, borderRadius: 'var(--radius-field)', border: '1px solid var(--border-subtle)',
-    background: 'var(--bg-card)', cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.5 : 1,
-    fontSize: ADMIN_FONT.body, fontWeight: 600, color: 'var(--text-primary)',
-  };
 }

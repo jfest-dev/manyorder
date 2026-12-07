@@ -100,7 +100,7 @@ export function AdminAnalytics({ onOpenStore }: Props) {
 function Panel({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section style={{ border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-medium)', background: 'var(--bg-card)', padding: 16 }}>
-      <h3 style={{ fontSize: ADMIN_FONT.heading, fontWeight: 700, margin: '0 0 12px' }}>{title}</h3>
+      <h3 style={{ ...adminText.heading, margin: '0 0 12px' }}>{title}</h3>
       {children}
     </section>
   );

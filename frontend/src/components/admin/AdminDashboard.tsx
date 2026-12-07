@@ -515,7 +515,7 @@ function ReminderDialog({ dialog, onChange, onSend, onCancel }: {
     <div role="dialog" aria-modal="true" aria-label={S.needsAction.reminderTitle} onClick={onCancel}
       style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', zIndex: 1200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
       <div onClick={(e) => e.stopPropagation()} style={{ width: '100%', maxWidth: 480, background: 'var(--bg-card)', borderRadius: 'var(--radius-medium)', padding: 20, display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <h3 style={{ fontSize: ADMIN_FONT.heading, fontWeight: 700, margin: 0 }}>{S.needsAction.reminderTitle}</h3>
+        <h3 style={{ ...adminText.heading, margin: 0 }}>{S.needsAction.reminderTitle}</h3>
         <label className="text-xs" style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>
           {S.needsAction.reminderSubjectLabel}
           <input value={dialog.subject} maxLength={150} onChange={(e) => onChange({ ...dialog, subject: e.target.value })}

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { AdminMerchantSummary } from '../../lib/api';
 import { formatDateTime, formatDateTimeCompact } from '../../lib/adminDatetime';
 import { Table, type TableColumn } from '../Table';
+import { Button } from '../Button';
 import { ADMIN_FONT } from './adminTokens';
 import { ADMIN_STRINGS as S } from './adminStrings';
 
@@ -73,19 +74,11 @@ export function AdminDeletedList({ shops }: { shops: AdminMerchantSummary[] }) {
 
       {matched.length > PAGE_SIZE && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <button type="button" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={current <= 1} style={pagerBtn(current <= 1)}>{S.deleted.prev}</button>
+          <Button variant="secondary" size="small" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={current <= 1}>{S.deleted.prev}</Button>
           <span className="text-xs" style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>{S.deleted.page(current, totalPages)}</span>
-          <button type="button" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={current >= totalPages} style={pagerBtn(current >= totalPages)}>{S.deleted.next}</button>
+          <Button variant="secondary" size="small" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={current >= totalPages}>{S.deleted.next}</Button>
         </div>
       )}
     </div>
   );
-}
-
-function pagerBtn(disabled: boolean): React.CSSProperties {
-  return {
-    padding: '6px 12px', fontSize: 13, fontWeight: 600, borderRadius: 'var(--radius-field)',
-    border: '1px solid var(--border-strong)', background: 'var(--bg-card)',
-    color: disabled ? 'var(--text-muted)' : 'var(--text-secondary)', cursor: disabled ? 'default' : 'pointer', opacity: disabled ? 0.6 : 1,
-  };
 }

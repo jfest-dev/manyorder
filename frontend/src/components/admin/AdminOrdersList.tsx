@@ -8,7 +8,7 @@ import { STATUS_LABEL, toggle } from '../../lib/ordersFilters';
 import { FilterGroup } from '../orders/FilterControls';
 import { Button } from '../Button';
 import { Table, type TableColumn } from '../Table';
-import { ADMIN_FONT } from './adminTokens';
+import { ADMIN_FONT, adminText } from './adminTokens';
 import { ADMIN_STRINGS as S } from './adminStrings';
 
 const PAGE_SIZE = 25;
@@ -69,7 +69,7 @@ function StatusFilter({ selected, counts, onChange, isMobile }: {
             style={{ width: '100%', maxHeight: '85vh', overflowY: 'auto', background: 'var(--bg-card)',
               borderTopLeftRadius: 'var(--radius-card)', borderTopRightRadius: 'var(--radius-card)', padding: '16px 16px 20px', boxShadow: 'var(--shadow-overlay)' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-              <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>{S.ordersList.statusLabel}</h3>
+              <h3 style={{ ...adminText.heading, margin: 0 }}>{S.ordersList.statusLabel}</h3>
               <button type="button" onClick={() => setOpen(false)} aria-label="Close status filter"
                 style={{ display: 'inline-flex', width: 36, height: 36, alignItems: 'center', justifyContent: 'center', border: 'none', background: 'var(--bg-card-subtle)', borderRadius: 999, cursor: 'pointer', color: 'var(--text-secondary)' }}>
                 <X size={18} />

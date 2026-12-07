@@ -59,7 +59,7 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div style={{ flex: '1 1 120px', minWidth: 120, padding: '12px', borderRadius: 'var(--radius-medium)', background: 'var(--bg-card-subtle)', border: '1px solid var(--border-subtle)' }}>
-      <div style={{ fontSize: ADMIN_FONT.title, fontWeight: 700 }}>{value}</div>
+      <div style={adminText.title}>{value}</div>
       <div className="text-xs" style={{ color: 'var(--text-secondary)', marginTop: 4 }}>{label}</div>
     </div>
   );

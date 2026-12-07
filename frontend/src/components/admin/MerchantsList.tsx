@@ -4,7 +4,7 @@ import { adminApi, AdminMerchantPage, AdminMerchantSummary, ApiError } from '../
 import { Select, SelectOption } from '../Select';
 import { Table, type TableColumn } from '../Table';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
-import { ADMIN_FONT, ADMIN_SIZE } from './adminTokens';
+import { ADMIN_FONT, ADMIN_SIZE, adminText } from './adminTokens';
 import { BUSINESS_TYPES } from '../../lib/storeFields';
 
 const PAGE_SIZE = 20;
@@ -152,7 +152,7 @@ export function MerchantsList({ onView, onToggleSuspend, busyId, reloadToken }: 
 
   return (
     <>
-      <h2 style={{ fontSize: ADMIN_FONT.heading, fontWeight: 700, margin: '0 0 12px' }}>Merchants</h2>
+      <h2 style={{ ...adminText.heading, margin: '0 0 12px' }}>Merchants</h2>
 
       <div style={{ marginBottom: 14 }}>
         <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
