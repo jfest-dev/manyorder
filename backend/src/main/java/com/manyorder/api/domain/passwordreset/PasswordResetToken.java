@@ -17,8 +17,8 @@ import jakarta.persistence.Table;
 /**
  * A single-use, time-boxed password-reset grant tied to one user.
  *
- * Only the SHA-256 HASH of the emailed token is stored — never the token
- * itself — so a database leak can't be used to reset anyone's password. The
+ * Only the SHA-256 HASH of the emailed token is stored, never the token
+ * itself, so a database leak can't be used to reset anyone's password. The
  * raw token exists only in the emailed link and in the incoming reset request.
  */
 @Entity

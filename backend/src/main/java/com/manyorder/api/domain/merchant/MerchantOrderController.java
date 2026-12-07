@@ -34,7 +34,7 @@ import jakarta.validation.Valid;
  *   read orders / update order status / update payment status -> owner OR staff of this store
  *   create manual orders                                      -> owner only
  * Store identity always comes from the path and is verified against the JWT
- * user — never from a client-supplied body/query parameter.
+ * user, never from a client-supplied body/query parameter.
  */
 @RestController
 @RequestMapping("/merchant/stores/{storeId}/orders")

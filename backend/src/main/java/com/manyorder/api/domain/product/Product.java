@@ -48,7 +48,7 @@ public class Product {
     /**
      * Optional temporary sale price and its window. When {@code salePrice} is set
      * and now is within [saleStartsAt, saleEndsAt] (null bound = open-ended), the
-     * product sells at the sale price automatically — no code needed. Evaluated
+     * product sells at the sale price automatically, no code needed. Evaluated
      * live at read/checkout time (see {@link #effectivePriceAt}); nothing flips a
      * stored flag, so the sale reverts on its own once the window passes.
      */
@@ -74,7 +74,7 @@ public class Product {
     @Column(nullable = false, columnDefinition = "integer default 0 not null")
     private Integer displayOrder = 0;
 
-    /** Stock-keeping unit — free text, not enforced unique. */
+    /** Stock-keeping unit: free text, not enforced unique. */
     @Column(length = 255)
     private String sku;
 

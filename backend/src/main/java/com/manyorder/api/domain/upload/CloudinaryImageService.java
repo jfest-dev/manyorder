@@ -15,7 +15,7 @@ import com.cloudinary.utils.ObjectUtils;
 
 /**
  * Uploads image bytes to the image host and returns the hosted URL. The host is
- * an implementation detail — nothing about it leaks into API responses or
+ * an implementation detail, nothing about it leaks into API responses or
  * user-facing copy; callers just get back an absolute https URL.
  *
  * Credentials come from the CLOUDINARY_* env vars via config. When any is
@@ -31,7 +31,7 @@ import com.cloudinary.utils.ObjectUtils;
  *   {rootFolder}/{userId}/{storeId}/products/{productId}/...  store-scoped product photos (later)
  * </pre>
  * The logo is owner-level (not store-scoped) because it is uploaded during
- * onboarding, before any store exists — so no {@code storeId} is available yet.
+ * onboarding, before any store exists, so no {@code storeId} is available yet.
  * Product uploads, added later, are store-scoped and slot in beside it under the
  * same {@code {userId}} prefix. When Products lands, add an {@code uploadProduct}
  * method here that builds {@code {rootFolder}/{userId}/{storeId}/products/{productId}}
@@ -59,7 +59,7 @@ public class CloudinaryImageService {
         this.rootFolder = rootFolder;
         if (isBlank(cloudName) || isBlank(apiKey) || isBlank(apiSecret)) {
             this.cloudinary = null;
-            log.info("Image host not configured — logo uploads are disabled (endpoint returns 503).");
+            log.info("Image host not configured, logo uploads are disabled (endpoint returns 503).");
         } else {
             this.cloudinary = new Cloudinary(ObjectUtils.asMap(
                     "cloud_name", cloudName.trim(),
@@ -135,14 +135,14 @@ public class CloudinaryImageService {
             return;
         }
         String publicId = extractPublicId(url);
-        // Only touch assets under our own root prefix — never delete arbitrary ids.
+        // Only touch assets under our own root prefix, never delete arbitrary ids.
         if (publicId == null || !publicId.startsWith(rootFolder + "/")) {
             return;
         }
         try {
             cloudinary.uploader().destroy(publicId, ObjectUtils.asMap("invalidate", true));
         } catch (Exception e) {
-            log.warn("Failed to delete old logo '{}' from image host — leaving it orphaned", publicId, e);
+            log.warn("Failed to delete old logo '{}' from image host, leaving it orphaned", publicId, e);
         }
     }
 

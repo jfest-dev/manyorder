@@ -12,7 +12,7 @@ public interface LowStockMailer {
     /**
      * Send a low-stock alert to the store's contact address for one product that
      * has just crossed at or below the low-stock threshold. Implementations must
-     * not throw — a send failure can never break the product save.
+     * not throw: a send failure can never break the product save.
      */
     void sendLowStock(Merchant merchant, Product product, int stock);
 }

@@ -57,11 +57,11 @@ public class ResendOrderNotificationMailer implements OrderNotificationMailer {
         // Owner login email always, plus the store email only when verified, deduped.
         List<String> to = StoreEmail.alertRecipients(merchant);
         if (to.isEmpty()) {
-            log.info("Store {} has no alert recipients — skipping new-order notification", merchant.getId());
+            log.info("Store {} has no alert recipients, skipping new-order notification", merchant.getId());
             return;
         }
         if (apiKey.isEmpty()) {
-            log.info("Resend API key not configured — skipping new-order email (store {})", merchant.getId());
+            log.info("Resend API key not configured, skipping new-order email (store {})", merchant.getId());
             return;
         }
 

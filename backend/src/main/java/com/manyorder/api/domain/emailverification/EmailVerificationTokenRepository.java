@@ -18,7 +18,7 @@ public interface EmailVerificationTokenRepository extends JpaRepository<EmailVer
     long countByUserAndCreatedAtAfter(User user, LocalDateTime cutoff);
 
     /**
-     * Consume every still-outstanding token for a user in one statement — called
+     * Consume every still-outstanding token for a user in one statement, called
      * after a successful verification so any other links already in the user's
      * inbox stop working immediately.
      */

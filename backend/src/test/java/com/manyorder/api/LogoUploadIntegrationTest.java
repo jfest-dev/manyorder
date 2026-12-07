@@ -17,7 +17,7 @@ class LogoUploadIntegrationTest extends IntegrationTestBase {
 
     private static final String URL = "/merchant/uploads/logo";
 
-    // 89 50 4E 47 0D 0A 1A 0A — a real PNG signature.
+    // 89 50 4E 47 0D 0A 1A 0A: a real PNG signature.
     private static final byte[] PNG_MAGIC =
             {(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0};
 

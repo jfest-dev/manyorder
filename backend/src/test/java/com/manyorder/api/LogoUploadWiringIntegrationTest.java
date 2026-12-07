@@ -25,7 +25,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Happy-path wiring for the logo upload endpoint with the image host mocked, so
  * a valid file passes validation, reaches the host, and the returned URL is
- * echoed back — without any real network call or credentials. Also proves the
+ * echoed back, without any real network call or credentials. Also proves the
  * controller keys the upload to the authenticated owner (userId), matching the
  * owner-level folder convention.
  */

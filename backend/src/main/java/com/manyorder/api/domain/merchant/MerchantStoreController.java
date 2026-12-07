@@ -186,7 +186,7 @@ public class MerchantStoreController {
 
     /**
      * Soft-delete (archive) a store. Owner-only, and the owner must re-enter
-     * their account password — verified here so a wrong password archives
+     * their account password, verified here so a wrong password archives
      * nothing. Archiving is atomic with verification: we resolve the owned
      * store first (404 if missing/foreign/already-archived), then check the
      * password (403 on mismatch), then set the archive marker. The row and all

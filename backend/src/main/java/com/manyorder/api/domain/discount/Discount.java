@@ -49,7 +49,7 @@ public class Discount {
     @Column(nullable = false)
     private DiscountType type;
 
-    /** Percent (1–100) for PERCENTAGE, or a currency amount for FIXED.
+    /** Percent (1 to 100) for PERCENTAGE, or a currency amount for FIXED.
      *  Column named to avoid the reserved word "value" (H2/SQL). */
     @Column(name = "discount_value", nullable = false)
     private BigDecimal value;

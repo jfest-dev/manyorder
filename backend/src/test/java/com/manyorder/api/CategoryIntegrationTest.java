@@ -12,7 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Categories module: per-store managed list — create/list/rename/delete, the
+ * Categories module: per-store managed list: create/list/rename/delete, the
  * derived productCount, duplicate-name conflict, ownership isolation, staff
  * read-only access, and the delete-uncategorizes-products behaviour.
  */

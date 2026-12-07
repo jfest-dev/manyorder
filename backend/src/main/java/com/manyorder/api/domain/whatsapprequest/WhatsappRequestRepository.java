@@ -22,7 +22,7 @@ public interface WhatsappRequestRepository extends JpaRepository<WhatsappRequest
 
     long countByMerchantAndStatus(Merchant merchant, WhatsappRequestStatus status);
 
-    /** Requests of this status that arrived after the given moment — for the sidebar
+    /** Requests of this status that arrived after the given moment, for the sidebar
      *  "new" dot, counting requests that came in since Orders was last opened. */
     long countByMerchantAndStatusAndCreatedAtAfter(Merchant merchant, WhatsappRequestStatus status, LocalDateTime since);
 

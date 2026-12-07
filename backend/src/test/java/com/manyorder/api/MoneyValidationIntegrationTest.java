@@ -40,11 +40,11 @@ class MoneyValidationIntegrationTest extends IntegrationTestBase {
         long storeId = createStore(token, "IDR Store", "idr-money-store");
         setCurrency(token, storeId, "IDR");
 
-        // 25.50 in IDR is almost certainly a mis-entry (a 1000× risk) — rejected.
+        // 25.50 in IDR is almost certainly a mis-entry (a 1000× risk), rejected.
         createProduct(token, storeId, "25.50", 400);
         // A whole number is fine.
         createProduct(token, storeId, "25000", 201);
-        // 25000.00 is integral once trailing zeros are stripped — also fine.
+        // 25000.00 is integral once trailing zeros are stripped, also fine.
         createProduct(token, storeId, "25000.00", 201);
     }
 

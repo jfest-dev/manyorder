@@ -49,7 +49,7 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
      * Caller passes a real timestamp for "never viewed" (a far-past epoch) rather
      * than null: a bare null bound into an "IS NULL" test has no inferable type on
      * Postgres ("could not determine data type of parameter"), even though H2
-     * tolerates it — so the null branch is kept out of the SQL entirely.
+     * tolerates it, so the null branch is kept out of the SQL entirely.
      */
     @Query("""
             SELECT COUNT(o) FROM Order o

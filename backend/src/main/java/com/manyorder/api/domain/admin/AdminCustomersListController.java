@@ -7,7 +7,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * The admin customers list: shops with their customer counts, paged in the database and
- * searchable by shop name. Shop-level only — it never exposes an individual customer's
+ * searchable by shop name. Shop-level only: it never exposes an individual customer's
  * name, phone or email. PLATFORM_ADMIN-only via SecurityConfig.
  */
 @RestController

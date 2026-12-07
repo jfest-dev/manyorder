@@ -13,7 +13,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Store archive (soft-delete) with password re-entry — Module: Store Delete/Archive. */
+/** Store archive (soft-delete) with password re-entry, Module: Store Delete/Archive. */
 class StoreArchiveIntegrationTest extends IntegrationTestBase {
 
     /** POST /merchant/stores/{id}/archive with a password body, asserting the status. */
@@ -68,7 +68,7 @@ class StoreArchiveIntegrationTest extends IntegrationTestBase {
 
         archive(token, storeId, "not-my-password", 403);
 
-        // Still active and readable — nothing was archived.
+        // Still active and readable, nothing was archived.
         getWithToken("/merchant/stores/" + storeId, token, 200);
 
         // Correct password then archives it.

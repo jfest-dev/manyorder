@@ -40,7 +40,7 @@ public class ResendAccountSecurityMailer implements AccountSecurityMailer {
     @Override
     public void sendAccountLocked(String email) {
         if (apiKey.isEmpty()) {
-            log.info("Resend API key not configured — skipping account-locked email to {}", email);
+            log.info("Resend API key not configured, skipping account-locked email to {}", email);
             return;
         }
         Map<String, Object> payload = ResendEmail.payload(

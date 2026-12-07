@@ -12,7 +12,7 @@
     <artifactId>manyorder-api</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <name>manyorder-api</name>
-    <description>ManyOrder — multi-store F&amp;B ordering platform (portfolio)</description>
+    <description>ManyOrder: multi-store F&amp;B ordering platform (portfolio)</description>
     <url/>
     <licenses>
         <license/>

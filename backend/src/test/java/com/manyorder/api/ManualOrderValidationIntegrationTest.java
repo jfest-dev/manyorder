@@ -10,7 +10,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Manual order entry guards — Module: Add Order. */
+/** Manual order entry guards, Module: Add Order. */
 class ManualOrderValidationIntegrationTest extends IntegrationTestBase {
 
     private long createProduct(String token, long storeId, String name, double price) throws Exception {

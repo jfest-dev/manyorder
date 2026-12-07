@@ -20,7 +20,7 @@ import com.manyorder.api.domain.user.User;
 import com.manyorder.api.domain.user.UserRepository;
 
 /**
- * Core of the email-verification flow — the sign-up counterpart to
+ * Core of the email-verification flow: the sign-up counterpart to
  * {@code PasswordResetService}, sharing the same hashed-token machinery.
  *
  * Security posture:
@@ -84,7 +84,7 @@ public class EmailVerificationService {
         LocalDateTime windowStart = LocalDateTime.now().minusMinutes(RATE_WINDOW_MINUTES);
         long recent = tokenRepository.countByUserAndCreatedAtAfter(user, windowStart);
         if (recent >= MAX_REQUESTS_PER_WINDOW) {
-            log.info("Email-verification rate limit hit for user {} — skipping send", user.getId());
+            log.info("Email-verification rate limit hit for user {}, skipping send", user.getId());
             return;
         }
 

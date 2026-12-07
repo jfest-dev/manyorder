@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Admin read surface: cross-merchant list, drill-down, metrics — PLATFORM_ADMIN only. */
+/** Admin read surface: cross-merchant list, drill-down, metrics: PLATFORM_ADMIN only. */
 class AdminReadIntegrationTest extends IntegrationTestBase {
 
     @Test

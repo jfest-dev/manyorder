@@ -42,7 +42,7 @@ public class ResendStoreEmailConfirmationMailer implements StoreEmailConfirmatio
     public void sendConfirmation(Merchant merchant, String toEmail, String confirmUrl) {
         if (toEmail == null || toEmail.isBlank()) return;
         if (apiKey.isEmpty()) {
-            log.info("Resend API key not configured — skipping store-email confirmation for store {}", merchant.getId());
+            log.info("Resend API key not configured, skipping store-email confirmation for store {}", merchant.getId());
             return;
         }
         String store = merchant.getName();

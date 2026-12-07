@@ -30,7 +30,7 @@ class ProductIntegrationTest extends IntegrationTestBase {
 
     @Autowired private OrderRepository orderRepository;
 
-    // 89 50 4E 47 0D 0A 1A 0A — a real PNG signature.
+    // 89 50 4E 47 0D 0A 1A 0A: a real PNG signature.
     private static final byte[] PNG_MAGIC =
             {(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0};
 
@@ -218,7 +218,7 @@ class ProductIntegrationTest extends IntegrationTestBase {
 
     @Test
     void updateProduct_preOrderOnWithNoScheduleAtAll_clearsDateAndTimes() throws Exception {
-        // A merchant wants pre-order ON but with NO date/time at all — just a note.
+        // A merchant wants pre-order ON but with NO date/time at all, just a note.
         // Clearing every schedule field (all omitted) while pre-order stays on must
         // persist as genuinely empty, not revert to the previously-saved schedule.
         String token = registerAndGetToken("prod-preorder-noschedule@test.com", "MERCHANT", null);
@@ -305,10 +305,10 @@ class ProductIntegrationTest extends IntegrationTestBase {
         long o2 = createOrderWithItem(token, storeId, productId, 2);
         advance(token, storeId, o2, "CONFIRMED", "PREPARING", "READY", "OUT_FOR_DELIVERY", "DELIVERED");
 
-        // PENDING order, qty 10 — not counted.
+        // PENDING order, qty 10, not counted.
         createOrderWithItem(token, storeId, productId, 10);
 
-        // CANCELLED order, qty 5 — not counted.
+        // CANCELLED order, qty 5, not counted.
         long o4 = createOrderWithItem(token, storeId, productId, 5);
         patchStatus(token, storeId, o4, "CANCELLED", 200);
 

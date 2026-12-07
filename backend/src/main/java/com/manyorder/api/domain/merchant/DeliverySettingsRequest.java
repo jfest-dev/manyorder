@@ -6,7 +6,7 @@ import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 
 /**
- * Full delivery configuration for a store — absolute semantics (the Delivery
+ * Full delivery configuration for a store, absolute semantics (the Delivery
  * screen sends the complete desired state each save). Unlike PATCH, a null here
  * is meaningful: null deliveryFee = "to be confirmed by seller", null threshold
  * = no free-delivery threshold.

@@ -4,10 +4,10 @@ package com.manyorder.api.domain.merchant;
  * How a store takes orders from its storefront.
  *
  * <ul>
- *   <li>{@code APP_ONLY} — the in-app checkout only (the default, and the behaviour
+ *   <li>{@code APP_ONLY}: the in-app checkout only (the default, and the behaviour
  *       before this setting existed).</li>
- *   <li>{@code WHATSAPP_ONLY} — only the "Order on WhatsApp" request flow.</li>
- *   <li>{@code BOTH} — the customer can choose either.</li>
+ *   <li>{@code WHATSAPP_ONLY}: only the "Order on WhatsApp" request flow.</li>
+ *   <li>{@code BOTH}: the customer can choose either.</li>
  * </ul>
  *
  * The WhatsApp request flow is additionally gated by the server feature switch and by

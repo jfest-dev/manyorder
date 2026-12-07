@@ -73,7 +73,7 @@ public class OrderItemResponse {
 
     /**
      * One chosen modifier on a line: its group, option, and price delta (snapshots),
-     * plus the source option id (nullable — may point at a since-deleted option) so
+     * plus the source option id (nullable, may point at a since-deleted option) so
      * the merchant edit form can round-trip the selection back on save.
      */
     public record ModifierLine(String groupName, String optionName, BigDecimal priceDelta, Long sourceOptionId) {}

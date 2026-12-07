@@ -34,7 +34,7 @@ public class CreateStoreRequest {
 
     @Size(max = 200, message = "Store description must be 200 characters or fewer")
     private String storeDescription;
-    /** Free-text opening hours, e.g. "Mon–Sat, 9am–6pm". */
+    /** Free-text opening hours, e.g. "Mon to Sat, 9am to 6pm". */
     private String operatingHours;
     private String streetAddress;
     private String city;

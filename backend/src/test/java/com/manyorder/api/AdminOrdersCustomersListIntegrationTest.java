@@ -93,7 +93,7 @@ class AdminOrdersCustomersListIntegrationTest extends IntegrationTestBase {
         patchStatus(owner, storeId, a, "CONFIRMED", 200);
 
         // The per-status counts, scoped to this store, carry every status with one PENDING
-        // and one CONFIRMED and zero for the rest — regardless of any status selection.
+        // and one CONFIRMED and zero for the rest, regardless of any status selection.
         JsonNode facet = json(getWithToken("/admin/orders/search?" + RANGE + "&q=zstatusfacetuniq", admin, 200));
         JsonNode counts = facet.get("statusCounts");
         assertEquals(1, counts.get("PENDING").asLong());

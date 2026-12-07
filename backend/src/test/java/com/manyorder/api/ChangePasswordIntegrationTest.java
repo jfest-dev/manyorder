@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Change Password for the signed-in account — Module: Settings / Account. */
+/** Change Password for the signed-in account, Module: Settings / Account. */
 class ChangePasswordIntegrationTest extends IntegrationTestBase {
 
     /** POST /account/change-password with the given body, asserting the status; returns the result. */

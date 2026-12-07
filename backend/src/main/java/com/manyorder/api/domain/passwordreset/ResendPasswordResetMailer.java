@@ -17,7 +17,7 @@ import org.springframework.web.client.RestClient;
  * Delivers reset links through Resend's REST API.
  *
  * When {@code app.resend.api-key} is blank (tests, local dev without a key) the
- * mailer no-ops with a log line instead of calling out — this keeps the test
+ * mailer no-ops with a log line instead of calling out, this keeps the test
  * suite hermetic and lets the reset flow be exercised end-to-end with a spy.
  */
 @Component
@@ -42,7 +42,7 @@ public class ResendPasswordResetMailer implements PasswordResetMailer {
     @Override
     public void sendResetLink(String email, String resetUrl) {
         if (apiKey.isEmpty()) {
-            log.info("Resend API key not configured — skipping reset email to {} (link: {})", email, resetUrl);
+            log.info("Resend API key not configured, skipping reset email to {} (link: {})", email, resetUrl);
             return;
         }
 

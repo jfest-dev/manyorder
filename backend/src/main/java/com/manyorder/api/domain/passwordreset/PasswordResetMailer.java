@@ -9,7 +9,7 @@ public interface PasswordResetMailer {
 
     /**
      * Deliver a reset link to {@code email}. Implementations must not throw on
-     * delivery failure in a way that reveals account existence to the caller —
+     * delivery failure in a way that reveals account existence to the caller,
      * failures are logged, not surfaced.
      */
     void sendResetLink(String email, String resetUrl);

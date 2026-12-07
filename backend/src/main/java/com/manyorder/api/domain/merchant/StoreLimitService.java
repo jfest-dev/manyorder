@@ -6,8 +6,8 @@ import com.manyorder.api.domain.user.User;
 
 /**
  * Single source of truth for how many active (non-archived) stores an owner may
- * have. Every place that must enforce the cap — store creation today, and a
- * future restore path — goes through here, so raising the limit for a future
+ * have. Every place that must enforce the cap, store creation today, and a
+ * future restore path, goes through here, so raising the limit for a future
  * paid tier is a one-line change in {@link #maxActiveStores(User)} rather than a
  * scatter-gun edit across controllers. Nothing paid-tier exists yet.
  */
@@ -31,7 +31,7 @@ public class StoreLimitService {
     }
 
     /**
-     * Whether the owner is already at (or over) their active-store cap — i.e.
+     * Whether the owner is already at (or over) their active-store cap, i.e.
      * whether adding one more active store (by creating or restoring) must be
      * rejected. The one checkpoint every caller consults.
      */

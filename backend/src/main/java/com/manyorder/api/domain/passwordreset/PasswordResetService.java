@@ -24,7 +24,7 @@ import com.manyorder.api.domain.user.UserRepository;
  * Core of the forgot/reset-password flow.
  *
  * Security posture:
- *  - forgotPassword never reveals whether an account exists — the caller always
+ *  - forgotPassword never reveals whether an account exists, the caller always
  *    sees the same generic outcome regardless of lookup result or rate limit.
  *  - Tokens are 32 bytes of {@link SecureRandom}, Base64URL-encoded; only their
  *    SHA-256 hash is persisted, so the raw token lives solely in the email.
@@ -96,7 +96,7 @@ public class PasswordResetService {
             LocalDateTime windowStart = LocalDateTime.now().minusMinutes(RATE_WINDOW_MINUTES);
             long recent = tokenRepository.countByUserAndCreatedAtAfter(user, windowStart);
             if (recent >= MAX_REQUESTS_PER_WINDOW) {
-                log.info("Password-reset rate limit hit for user {} — skipping send", user.getId());
+                log.info("Password-reset rate limit hit for user {}, skipping send", user.getId());
                 return;
             }
 
@@ -115,7 +115,7 @@ public class PasswordResetService {
 
     /**
      * Consume a token and set the user's new password. Throws 400 for any token
-     * that is unknown, expired, or already used — deliberately with the same
+     * that is unknown, expired, or already used, deliberately with the same
      * message so nothing about the reason leaks.
      */
     @Transactional

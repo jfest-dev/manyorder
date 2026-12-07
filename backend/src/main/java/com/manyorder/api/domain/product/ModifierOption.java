@@ -13,7 +13,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
 /**
- * A single choosable add-on within a {@link ModifierGroup} — e.g. "Extra shot"
+ * A single choosable add-on within a {@link ModifierGroup}: e.g. "Extra shot"
  * with a price added on top of the base product price. priceDelta is >= 0
  * (add-ons only for now).
  */

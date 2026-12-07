@@ -68,7 +68,7 @@ public class Merchant {
     @Column(columnDefinition = "TEXT")
     private String storeDescription;
 
-    /** Free-text opening hours shown on the storefront, e.g. "Mon–Sat, 9am–6pm". Null/blank = not shown. */
+    /** Free-text opening hours shown on the storefront, e.g. "Mon to Sat, 9am to 6pm". Null/blank = not shown. */
     @Column(columnDefinition = "TEXT")
     private String operatingHours;
 

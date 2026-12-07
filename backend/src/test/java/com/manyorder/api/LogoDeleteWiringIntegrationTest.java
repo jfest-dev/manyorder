@@ -16,7 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * Proves the store-update path deletes a logo's old file from the image host
- * when the logo is replaced or removed — and only then. The host is mocked, so
+ * when the logo is replaced or removed, and only then. The host is mocked, so
  * we assert the controller calls deleteByUrl with the right (old) URL; the
  * URL→public_id parsing is covered in {@link CloudinaryImageServiceTest}.
  */

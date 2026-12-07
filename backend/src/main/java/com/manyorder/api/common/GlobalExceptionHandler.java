@@ -61,7 +61,7 @@ public class GlobalExceptionHandler {
     /**
      * A write rejected by the database (constraint/uniqueness/length overflow).
      * Handled here so it is resolved within the request dispatch and returns a
-     * proper 409 with a body — without this, it escapes to the container's error
+     * proper 409 with a body, without this, it escapes to the container's error
      * dispatch and is masked as an empty-body 401. The message is deliberately
      * generic so no SQL/constraint detail leaks to the client.
      */

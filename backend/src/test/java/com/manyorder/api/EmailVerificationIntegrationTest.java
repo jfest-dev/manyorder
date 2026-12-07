@@ -26,7 +26,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Email verification at sign-up — Module: Auth / Email Verification.
+ * Email verification at sign-up, Module: Auth / Email Verification.
  *
  * The mailer is a spy so we can recover the raw token from the built verify URL
  * (only its hash is stored). The Resend key is blank in test config, so the

@@ -11,7 +11,7 @@ import com.manyorder.api.domain.user.UserRole;
 
 /**
  * The single gate for store-scoped access. Every /merchant endpoint resolves
- * its Merchant through one of these methods — never through a client-supplied
+ * its Merchant through one of these methods, never through a client-supplied
  * merchantId that is trusted blindly. Missing OR foreign stores both return
  * 404 so callers cannot probe which store IDs exist.
  */

@@ -9,7 +9,7 @@ import org.springframework.web.server.ResponseStatusException;
  * Currency-aware guard for merchant-entered money, matching the frontend's
  * {@code parseMoneyInput}: SGD amounts carry at most 2 decimal places, IDR
  * amounts are whole numbers. This is the server-side backstop against a bad
- * value slipping in via the API — most importantly an IDR price entered with a
+ * value slipping in via the API, most importantly an IDR price entered with a
  * stray decimal (e.g. 25.000 meaning 25000), which would otherwise persist as a
  * 1000× error.
  */

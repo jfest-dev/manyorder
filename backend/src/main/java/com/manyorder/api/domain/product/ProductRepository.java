@@ -47,7 +47,7 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
      * Atomically draw down stock only if enough remains. Returns the number of
      * rows updated: 1 = decremented, 0 = insufficient stock (the caller rejects
      * the order). The {@code stock >= :qty} guard in a single UPDATE is what makes
-     * two concurrent last-unit orders safe without explicit locking — exactly one
+     * two concurrent last-unit orders safe without explicit locking, exactly one
      * matches, the other sees the already-lowered stock and updates nothing.
      */
     // Native UPDATEs: the plain arithmetic is identical on H2 and Postgres, and it

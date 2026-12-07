@@ -66,7 +66,7 @@ public class MerchantProductController {
                 : productService.getProducts(merchant);
     }
 
-    /** Single product (owner or assigned staff may read) — used to load Edit Product. */
+    /** Single product (owner or assigned staff may read), used to load Edit Product. */
     @GetMapping("/{productId}")
     public ProductResponse getProduct(@PathVariable Long storeId,
                                       @PathVariable Long productId,

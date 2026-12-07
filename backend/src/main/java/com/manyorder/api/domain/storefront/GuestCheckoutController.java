@@ -77,7 +77,7 @@ public class GuestCheckoutController {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Store not found");
         }
 
-        // Repeat guests are matched by phone/email within THIS store only —
+        // Repeat guests are matched by phone/email within THIS store only,
         // customer identity never crosses store boundaries.
         Customer customer = orderService.findOrCreateCustomer(
                 merchant, request.getCustomerName(), request.getCustomerEmail(), request.getCustomerPhone());
@@ -86,7 +86,7 @@ public class GuestCheckoutController {
                 ? OrderType.DELIVERY
                 : OrderType.PICKUP;
 
-        // Enforce the store's fulfilment mode — a client can't order a method the
+        // Enforce the store's fulfilment mode, a client can't order a method the
         // merchant doesn't offer (guards against a stale/tampered storefront).
         String mode = merchant.getFulfilmentMode();
         if (orderType == OrderType.DELIVERY && "PICKUP_ONLY".equals(mode)) {
@@ -110,7 +110,7 @@ public class GuestCheckoutController {
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST,
                             "Product not found in this store: " + itemReq.getProductId()));
             // Re-derive the modifiers server-side: validates the ids against THIS
-            // product's groups (min/max/required) and prices them — the client sends
+            // product's groups (min/max/required) and prices them, the client sends
             // only ids, never prices.
             ModifierResolver.Resolution resolution =
                     ModifierResolver.resolve(product, itemReq.getModifierOptionIds());
@@ -126,7 +126,7 @@ public class GuestCheckoutController {
             combinedSubtotal = combinedSubtotal.add(lineTotal);
         }
 
-        // 2) Delivery fee — charged once for the whole checkout (delivery orders only).
+        // 2) Delivery fee: charged once for the whole checkout (delivery orders only).
         //    No fee configured (null) → "to be confirmed by seller": fee 0 + pending
         //    flag, resolved off-platform. A set fee is waived at/above the free-
         //    delivery threshold; an explicit 0 is genuinely free.
@@ -134,7 +134,7 @@ public class GuestCheckoutController {
         BigDecimal deliveryFee = quote.fee();
         boolean deliveryFeePending = quote.pending();
 
-        // 3) Discount — validated + redeemed once. A store-wide code is measured
+        // 3) Discount: validated + redeemed once. A store-wide code is measured
         //    against the whole cart; a product-specific code only against its
         //    matching lines (rejected if it matches nothing). A FREE_DELIVERY code
         //    waives the delivery fee instead of discounting products. The redemption
@@ -295,7 +295,7 @@ public class GuestCheckoutController {
     }
 
     /**
-     * Build the response from persisted order(s) — the single source of truth for
+     * Build the response from persisted order(s), the single source of truth for
      * both checkout and order-lookup. Orders are ordered ready-first; combined
      * money fields sum across the group; the primary (first) order supplies the
      * shared contact/fulfilment/payment fields.

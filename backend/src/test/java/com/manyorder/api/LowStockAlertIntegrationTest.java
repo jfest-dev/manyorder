@@ -21,7 +21,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Low-stock email alerts — Module: Products / Inventory notifications.
+ * Low-stock email alerts, Module: Products / Inventory notifications.
  *
  * The mailer is a spy; the Resend key is blank in test config so the real send
  * is a no-op. Stock only ever changes through a manual product save, so the

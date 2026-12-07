@@ -54,11 +54,11 @@ public class ResendLowStockMailer implements LowStockMailer {
         // Owner login email always, plus the store email only when verified, deduped.
         List<String> to = StoreEmail.alertRecipients(merchant);
         if (to.isEmpty()) {
-            log.info("Store {} has no alert recipients — skipping low-stock alert", merchant.getId());
+            log.info("Store {} has no alert recipients, skipping low-stock alert", merchant.getId());
             return;
         }
         if (apiKey.isEmpty()) {
-            log.info("Resend API key not configured — skipping low-stock email (store {}, product {}, stock {})",
+            log.info("Resend API key not configured, skipping low-stock email (store {}, product {}, stock {})",
                     merchant.getId(), product.getId(), stock);
             return;
         }

@@ -17,7 +17,7 @@ public interface OrderItemRepository extends JpaRepository<OrderItem, Long> {
 
     /**
      * Null out the product link on every order line for a product being deleted,
-     * so order history survives — the line keeps its snapshotted name and price.
+     * so order history survives, the line keeps its snapshotted name and price.
      */
     @Modifying(flushAutomatically = true)
     @Query("UPDATE OrderItem oi SET oi.product = null WHERE oi.product = :product")

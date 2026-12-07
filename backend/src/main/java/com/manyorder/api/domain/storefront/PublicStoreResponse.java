@@ -11,19 +11,19 @@ public class PublicStoreResponse {
     private String name;
     private String slug;
     private String storeDescription;
-    /** Composed public address (street, city, postal) — null/blank when unset. */
+    /** Composed public address (street, city, postal), null/blank when unset. */
     private String address;
-    /** Free-text opening hours, e.g. "Mon–Sat, 9am–6pm". Null/blank = not shown. */
+    /** Free-text opening hours, e.g. "Mon to Sat, 9am to 6pm". Null/blank = not shown. */
     private String operatingHours;
     private String currency;
     private String themeColor;
     private String logoUrl;
-    /** Store contact / WhatsApp number — the storefront's wa.me deep-link target. */
+    /** Store contact / WhatsApp number: the storefront's wa.me deep-link target. */
     private String phoneNumber;
     private String paymentInstruction;
     /** Merchant's custom wording for the to-be-confirmed delivery case; null → storefront default. */
     private String deliveryToBeConfirmedMessage;
-    /** BOTH | PICKUP_ONLY | DELIVERY_ONLY — which fulfilment choices checkout offers. */
+    /** BOTH | PICKUP_ONLY | DELIVERY_ONLY: which fulfilment choices checkout offers. */
     private String fulfilmentMode;
     /** Flat fee; null = to-be-confirmed by seller (see deliveryFeeConfigured), 0 = free. */
     private BigDecimal deliveryFee;

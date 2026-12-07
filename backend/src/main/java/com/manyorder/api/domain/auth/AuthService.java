@@ -283,7 +283,7 @@ public class AuthService {
     /**
      * Google Sign-In for MERCHANT accounts. The SPA obtains an ID token via
      * Google Identity Services; we verify it against Google's tokeninfo
-     * endpoint (fine for demo/low volume — production would verify the JWT
+     * endpoint (fine for demo/low volume, production would verify the JWT
      * signature locally against Google's JWKS) and check the audience.
      * Env-gated: disabled with a clear message when GOOGLE_CLIENT_ID is unset.
      */

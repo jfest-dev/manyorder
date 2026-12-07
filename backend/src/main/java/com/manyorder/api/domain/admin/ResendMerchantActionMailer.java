@@ -52,11 +52,11 @@ public class ResendMerchantActionMailer implements MerchantActionMailer {
     public boolean notifyOwner(Merchant merchant, Action action, String reason) {
         String to = merchant.getOwner() == null ? null : merchant.getOwner().getEmail();
         if (to == null || to.isBlank()) {
-            log.info("Store {} owner has no email — skipping {} notice", merchant.getId(), action);
+            log.info("Store {} owner has no email, skipping {} notice", merchant.getId(), action);
             return false;
         }
         if (apiKey.isEmpty()) {
-            log.info("Resend API key not configured — skipping {} notice to store {}", action, merchant.getId());
+            log.info("Resend API key not configured, skipping {} notice to store {}", action, merchant.getId());
             return false;
         }
 

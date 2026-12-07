@@ -32,7 +32,7 @@ public class UpdateMerchantOrderRequest {
 
     /**
      * When present, replaces the order's line items (allowed only while
-     * PENDING/CONFIRMED). When null, existing items are left untouched — this
+     * PENDING/CONFIRMED). When null, existing items are left untouched, this
      * lets contact edits succeed at any status without resending items.
      */
     private List<CreateMerchantOrderRequest.ItemRequest> items;

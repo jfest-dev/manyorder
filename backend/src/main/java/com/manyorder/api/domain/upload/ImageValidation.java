@@ -6,7 +6,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 /**
  * Server-side gate for uploaded images. The SPA runs the same type/size checks
- * for a friendly UX, but they are advisory only — this is the real boundary, so
+ * for a friendly UX, but they are advisory only, this is the real boundary, so
  * every rule is re-checked here and never trusted from the client.
  *
  * Beyond the declared content type we sniff the leading "magic" bytes: a caller
@@ -75,7 +75,7 @@ public final class ImageValidation {
     }
 
     private static boolean isWebp(byte[] b) {
-        // "RIFF" ???? "WEBP" — a RIFF container tagged WEBP.
+        // "RIFF" ???? "WEBP", a RIFF container tagged WEBP.
         return b.length >= 12
                 && b[0] == 'R' && b[1] == 'I' && b[2] == 'F' && b[3] == 'F'
                 && b[8] == 'W' && b[9] == 'E' && b[10] == 'B' && b[11] == 'P';

@@ -101,7 +101,7 @@ app:
     cloud-name: ${CLOUDINARY_CLOUD_NAME:}
     api-key: ${CLOUDINARY_API_KEY:}
     api-secret: ${CLOUDINARY_API_SECRET:}
-    # Root prefix for all uploads. Per-asset paths are built under this — see the
+    # Root prefix for all uploads. Per-asset paths are built under this: see the
     # folder convention documented on CloudinaryImageService.
     root-folder: ${CLOUDINARY_ROOT_FOLDER:manyorder}
 

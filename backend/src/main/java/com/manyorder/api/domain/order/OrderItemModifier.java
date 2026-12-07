@@ -13,7 +13,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
 /**
- * A modifier choice captured on an ordered line — a snapshot of the group/option
+ * A modifier choice captured on an ordered line: a snapshot of the group/option
  * name and price at order time. Deliberately holds NO foreign key to the source
  * ModifierOption (only an informational sourceOptionId), so a merchant editing or
  * deleting a modifier later never rewrites or breaks historical orders.
@@ -39,7 +39,7 @@ public class OrderItemModifier {
     @Column(nullable = false)
     private BigDecimal priceDelta;
 
-    /** The option this came from, for analytics only. No FK — may point at a deleted option. */
+    /** The option this came from, for analytics only. No FK, may point at a deleted option. */
     private Long sourceOptionId;
 
     protected OrderItemModifier() { /* JPA */ }

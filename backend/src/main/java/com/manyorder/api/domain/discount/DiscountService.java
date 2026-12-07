@@ -160,7 +160,7 @@ public class DiscountService {
 
     /**
      * Resolve a redeemable discount for this store, or throw 400 with a
-     * customer-facing reason. Does not mutate usedCount — the checkout increments
+     * customer-facing reason. Does not mutate usedCount, the checkout increments
      * it once the order is actually placed.
      */
     @Transactional(readOnly = true)

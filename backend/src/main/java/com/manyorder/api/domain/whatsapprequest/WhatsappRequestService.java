@@ -152,7 +152,7 @@ public class WhatsappRequestService {
     }
 
     /** True when a stored request is the same one being saved again (a retry), judged by
-     *  the customer's phone and the exact items — not the ref code, which can collide. */
+     *  the customer's phone and the exact items, not the ref code, which can collide. */
     private static boolean sameRequest(WhatsappRequest stored, CreateWhatsappRequestRequest req, String itemsJson) {
         String a = stored.getCustomerPhone() == null ? "" : stored.getCustomerPhone().replaceAll("\\s", "");
         String b = req.getCustomerPhone() == null ? "" : req.getCustomerPhone().trim().replaceAll("\\s", "");
@@ -211,7 +211,7 @@ public class WhatsappRequestService {
 
     /**
      * How many NEW WhatsApp requests arrived since the seller last opened this store's
-     * Orders screen — for the sidebar "new" dot, alongside the unseen-orders count. Uses
+     * Orders screen, for the sidebar "new" dot, alongside the unseen-orders count. Uses
      * the same "last opened Orders" moment as the orders badge, so opening Orders clears
      * both. Returns 0 for a store that does not take WhatsApp orders, so an App-only store
      * never shows the dot for requests.

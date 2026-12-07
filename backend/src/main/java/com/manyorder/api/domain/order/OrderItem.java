@@ -31,7 +31,7 @@ public class OrderItem {
     private Order order;
 
     /** The ordered product. Nullable: it is set to null when the product is
-     *  permanently deleted, so past orders survive — {@link #productName} keeps
+     *  permanently deleted, so past orders survive, {@link #productName} keeps
      *  the label and {@link #price} the amount charged. */
     @ManyToOne(optional = true, fetch = FetchType.LAZY)
     @JoinColumn(name = "product_id")
@@ -46,7 +46,7 @@ public class OrderItem {
     private Integer quantity;
 
     /** Base per-unit product price at order time (a snapshot). The effective unit
-     *  price adds the chosen modifiers — see {@link #getLineSubtotal()}. */
+     *  price adds the chosen modifiers, see {@link #getLineSubtotal()}. */
     @Column(nullable = false)
     private BigDecimal price;
 
@@ -92,7 +92,7 @@ public class OrderItem {
         return price.add(getModifiersTotal());
     }
 
-    /** Line subtotal = effective unit price * quantity — the single source for all subtotal math. */
+    /** Line subtotal = effective unit price * quantity: the single source for all subtotal math. */
     public BigDecimal getLineSubtotal() {
         return getUnitPrice().multiply(BigDecimal.valueOf(quantity));
     }

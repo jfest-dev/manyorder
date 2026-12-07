@@ -17,7 +17,7 @@ import org.springframework.web.client.RestClient;
  * Delivers verification links through Resend's REST API.
  *
  * When {@code app.resend.api-key} is blank (tests, local dev without a key) the
- * mailer no-ops with a log line instead of calling out — this keeps the test
+ * mailer no-ops with a log line instead of calling out, this keeps the test
  * suite hermetic and lets the verification flow be exercised end-to-end with a
  * spy.
  */
@@ -43,7 +43,7 @@ public class ResendEmailVerificationMailer implements EmailVerificationMailer {
     @Override
     public void sendVerificationLink(String email, String verifyUrl) {
         if (apiKey.isEmpty()) {
-            log.info("Resend API key not configured — skipping verification email to {} (link: {})", email, verifyUrl);
+            log.info("Resend API key not configured, skipping verification email to {} (link: {})", email, verifyUrl);
             return;
         }
 

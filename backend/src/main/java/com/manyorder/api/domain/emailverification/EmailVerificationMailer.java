@@ -9,7 +9,7 @@ public interface EmailVerificationMailer {
 
     /**
      * Deliver a verification link to {@code email}. Implementations must not
-     * throw on delivery failure — failures are logged, not surfaced.
+     * throw on delivery failure, failures are logged, not surfaced.
      */
     void sendVerificationLink(String email, String verifyUrl);
 }

@@ -16,7 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class OrderEditIntegrationTest extends IntegrationTestBase {
 
-    /** (1) Contact/logistics fields are editable at any status — even PREPARING. */
+    /** (1) Contact/logistics fields are editable at any status, even PREPARING. */
     @Test
     void editContactFields_succeedAtAnyStatus() throws Exception {
         String token = registerAndGetToken("edit-contact@test.com", "MERCHANT", null);
@@ -49,7 +49,7 @@ class OrderEditIntegrationTest extends IntegrationTestBase {
         long productId = createProduct(token, storeId, "Kopi", 3.5);
         long orderId = createManualOrder(token, storeId, "Item Cust", "+6533330000");
 
-        // Still PENDING — allowed. Also verify at CONFIRMED.
+        // Still PENDING, allowed. Also verify at CONFIRMED.
         patchStatus(token, storeId, orderId, "CONFIRMED", 200);
 
         Map<String, Object> body = new HashMap<>();
@@ -114,7 +114,7 @@ class OrderEditIntegrationTest extends IntegrationTestBase {
         assertEquals("DELIVERY", createdJson.get("orderType").asText());
         assertEquals("1 Orchard Rd", createdJson.get("deliveryAddress").asText());
 
-        // Switch to PICKUP — address must be cleared.
+        // Switch to PICKUP, address must be cleared.
         Map<String, Object> toPickup = new HashMap<>();
         toPickup.put("customerName", "Type Cust");
         toPickup.put("orderType", "PICKUP");
@@ -123,7 +123,7 @@ class OrderEditIntegrationTest extends IntegrationTestBase {
         assertEquals("PICKUP", pickupJson.get("orderType").asText());
         assertTrue(pickupJson.get("deliveryAddress").isNull(), "PICKUP must clear the address");
 
-        // Back to DELIVERY with no address — saves with a null address (non-blocking).
+        // Back to DELIVERY with no address, saves with a null address (non-blocking).
         Map<String, Object> toDeliveryBlank = new HashMap<>();
         toDeliveryBlank.put("customerName", "Type Cust");
         toDeliveryBlank.put("orderType", "DELIVERY");

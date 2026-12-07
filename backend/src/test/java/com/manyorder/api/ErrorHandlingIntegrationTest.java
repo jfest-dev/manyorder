@@ -28,7 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
  * container's internal ERROR dispatch to {@code /error}; {@link
  * com.manyorder.api.config.JwtFilter} (a {@code OncePerRequestFilter}) is
  * skipped on error dispatches, so no authentication is present, and while
- * {@code /error} was not permitted the request tripped the 401 entry point —
+ * {@code /error} was not permitted the request tripped the 401 entry point,
  * hiding the real 400/500 behind an empty 401.
  *
  * <p>These cases each returned an empty 401 before the fix. They run against a

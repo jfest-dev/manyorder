@@ -154,7 +154,7 @@ class StorefrontCheckoutIntegrationTest extends IntegrationTestBase {
                 .andExpect(jsonPath("$.logoUrl").value("https://res.cloudinary.com/x/image/upload/v1/manyorder/1/logo.png"))
                 .andExpect(jsonPath("$.totalItemsSold").value(0));
 
-        // A completed MANUAL order does NOT count toward the public tally —
+        // A completed MANUAL order does NOT count toward the public tally,
         // only STOREFRONT orders do (so a merchant can't self-inflate).
         long manualOrder = createManualOrderWithItems(token, storeId, productId, 3);
         advanceToCompleted(token, storeId, manualOrder);

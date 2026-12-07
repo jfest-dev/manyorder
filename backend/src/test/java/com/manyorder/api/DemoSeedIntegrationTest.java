@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Verifies that {@link com.manyorder.api.config.DataSeeder} regenerates the FULL
  * demo state (three stores with their products, descriptions, photos, modifiers,
- * states and sample orders) on a fresh database — not just a minimal seed.
+ * states and sample orders) on a fresh database, not just a minimal seed.
  *
  * <p>The seeder runs at context startup on the empty test database, so this
  * asserts the seeded result directly. Assertions are scoped to the seeded stores

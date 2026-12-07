@@ -17,7 +17,7 @@ import com.manyorder.api.domain.product.Product;
 
 /**
  * Turns the client-sent modifier option ids for one order line into validated,
- * priced snapshots — the single trust boundary for modifiers, shared by guest
+ * priced snapshots: the single trust boundary for modifiers, shared by guest
  * checkout and merchant-entered orders. The client only ever sends ids; every
  * price and the min/max/required rules are re-derived here from the product, so
  * a tampered or stale storefront can't bypass them.

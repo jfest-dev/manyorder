@@ -37,9 +37,9 @@ import com.manyorder.api.domain.user.UserRole;
  *
  * <p>Seeds three fully populated stores owned by the same merchant:
  *   <ul>
- *     <li><b>Kiri Brew</b> (kirikiri-brew) — coffee &amp; pastries</li>
- *     <li><b>Seoul &amp; Sakura</b> (seoul-sakura) — Japanese/Korean, with modifiers</li>
- *     <li><b>PixelForge</b> (pixelforge) — gaming/tech retail</li>
+ *     <li><b>Kiri Brew</b> (kirikiri-brew): coffee &amp; pastries</li>
+ *     <li><b>Seoul &amp; Sakura</b> (seoul-sakura): Japanese/Korean, with modifiers</li>
+ *     <li><b>PixelForge</b> (pixelforge): gaming/tech retail</li>
  *   </ul>
  * with categories, product photos, long descriptions, modifier groups, a
  * realistic mix of in-stock / sold-out (stock 0) / pre-order states, and a few

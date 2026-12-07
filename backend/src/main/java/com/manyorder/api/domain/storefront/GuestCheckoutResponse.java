@@ -8,7 +8,7 @@ public class GuestCheckoutResponse {
 
     /** Shared id when the checkout was split into two orders; null for a single order. */
     private String orderGroupId;
-    /** Primary order id — the (single) order, or the "ready now" order of a split. */
+    /** Primary order id: the (single) order, or the "ready now" order of a split. */
     private Long orderId;
     private String storeName;
     /** Store WhatsApp / contact number for the wa.me handoff on the confirmation screen. */

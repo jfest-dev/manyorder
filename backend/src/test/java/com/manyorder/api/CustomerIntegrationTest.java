@@ -355,7 +355,7 @@ class CustomerIntegrationTest extends IntegrationTestBase {
                         .content(objectMapper.writeValueAsString(Map.of("fullName", "Tagged", "phoneNumber", "+6590007000"))))
                 .andExpect(status().isCreated()).andReturn()).get("id").asLong();
 
-        // Messy input: case-insensitive dupes, surrounding spaces, blanks — all normalized.
+        // Messy input: case-insensitive dupes, surrounding spaces, blanks, all normalized.
         JsonNode updated = putCustomer(token, storeId, id, java.util.List.of(
                 tag("VIP", "blue"), tag(" vip ", "pink"), tag("Wholesale", "chartreuse"), tag("  ", "orange")));
         assertEquals(java.util.List.of("VIP", "Wholesale"), tagNames(updated), "deduped, trimmed, order kept");
@@ -422,7 +422,7 @@ class CustomerIntegrationTest extends IntegrationTestBase {
                 .andExpect(status().isCreated()).andReturn()).get("id").asLong();
 
         putCustomer(token, storeId, id, java.util.List.of(tag("A", "blue"), tag("B", "orange"), tag("C", "pink")));
-        // Remove the middle one and reorder (@OrderColumn position shuffle — the classic Postgres PK-violation path).
+        // Remove the middle one and reorder (@OrderColumn position shuffle, the classic Postgres PK-violation path).
         assertEquals(java.util.List.of("C", "A"), tagNames(
                 putCustomer(token, storeId, id, java.util.List.of(tag("C", "pink"), tag("A", "blue")))));
         // Grow again past the previous max.

@@ -18,7 +18,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Measures how many SQL statements each read endpoint fires for the seeded demo
  * store, so the batch-fetch change can be reported with before/after numbers.
  *
- * <p>Not an assertion test — it prints {@code QUERYCOUNT|<endpoint>|<n>} lines
+ * <p>Not an assertion test, it prints {@code QUERYCOUNT|<endpoint>|<n>} lines
  * that the build log captures. It hits the real HTTP endpoints through MockMvc,
  * so serialization-time lazy loads (under open-in-view) are counted too.
  */

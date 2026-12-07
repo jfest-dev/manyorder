@@ -50,7 +50,7 @@ public class Order {
     @Column(nullable = false)
     private OrderType orderType;
 
-    // Contact info — always filled regardless of guest or logged-in
+    // Contact info: always filled regardless of guest or logged-in
     @Column(nullable = false)
     private String contactName;
 
@@ -64,7 +64,7 @@ public class Order {
 
     private String notes;
 
-    // Scheduling — customer picks preferred date/time
+    // Scheduling: customer picks preferred date/time
     private LocalDate scheduledDate;
 
     private LocalTime scheduledTime;
@@ -80,7 +80,7 @@ public class Order {
 
     /**
      * True when a DELIVERY order was placed while the store had no delivery fee
-     * configured — the real fee is confirmed with the customer off-platform, then
+     * configured, the real fee is confirmed with the customer off-platform, then
      * set via the per-order edit (which clears this). SQL default backfills rows.
      */
     @Column(nullable = false, columnDefinition = "boolean default false not null")
@@ -142,7 +142,7 @@ public class Order {
     @Column(nullable = false, columnDefinition = "varchar(20) default 'MANUAL'")
     private OrderSource source = OrderSource.MANUAL;
 
-    /** e.g. Cash, PayNow, Bank Transfer — free text for manual orders. */
+    /** e.g. Cash, PayNow, Bank Transfer: free text for manual orders. */
     private String paymentMethod;
 
     /** Transaction ID / account number reference (optional). */

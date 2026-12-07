@@ -183,7 +183,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
         }
         if (path.equals("/public/discounts/evaluate")
                 || path.equals("/public/whatsapp-requests/precheck")) {
-            // Read-only cart checks that create nothing — low risk, high legit frequency.
+            // Read-only cart checks that create nothing: low risk, high legit frequency.
             return Tier.READS;
         }
         if (path.startsWith("/public/stores/") && path.endsWith("/whatsapp-requests")) {

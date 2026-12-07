@@ -39,7 +39,7 @@ public class ProductService {
     /**
      * Active, non-pre-order products at or below this on-hand quantity are "low
      * stock". Mirrors the frontend LOW_STOCK_AT (ProductsList.tsx) that drives
-     * the Products low-stock stat card — keep the two in step.
+     * the Products low-stock stat card: keep the two in step.
      */
     public static final int LOW_STOCK_AT = 5;
 
@@ -168,7 +168,7 @@ public class ProductService {
         // The pre-order schedule is owned by the preOrder flag, so it's applied
         // as a unit: when the request carries the flag (the edit form always
         // sends it, alongside every sub-field), the date/time/note are set
-        // ABSOLUTELY — a null/omitted sub-field clears it, instead of the old
+        // ABSOLUTELY, a null/omitted sub-field clears it, instead of the old
         // "null = leave unchanged" that made a cleared time impossible to save.
         // Turning pre-order off wipes the schedule so no stale ready-info lingers.
         // A partial PATCH that omits preOrder (e.g. the photo-only save) leaves
@@ -234,7 +234,7 @@ public class ProductService {
      */
     private void maybeAlertLowStock(Merchant merchant, Product product, int stockBefore) {
         if (!merchant.isNotifyLowStockEmail()) return;
-        // Only active, non-pre-order products count as live sellable stock —
+        // Only active, non-pre-order products count as live sellable stock,
         // matches the Products low-stock stat card's definition.
         if (!Boolean.TRUE.equals(product.getIsActive()) || product.isPreOrder()) return;
 

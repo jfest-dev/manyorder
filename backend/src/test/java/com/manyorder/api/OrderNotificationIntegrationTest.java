@@ -20,7 +20,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * New-order merchant notification email — Module: Orders / Notifications.
+ * New-order merchant notification email, Module: Orders / Notifications.
  *
  * The mailer is a spy; the Resend key is blank in test config so the real send
  * is a no-op. We assert only that checkout fires (or skips) the notification

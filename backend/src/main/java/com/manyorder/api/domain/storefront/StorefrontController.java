@@ -42,7 +42,7 @@ public class StorefrontController {
         this.discountService = discountService;
     }
 
-    /** Public store lookup by slug — powers the storefront and Sign In to Store branding. */
+    /** Public store lookup by slug: powers the storefront and Sign In to Store branding. */
     @GetMapping("/stores/{slug}")
     public PublicStoreResponse getStoreBySlug(@PathVariable String slug) {
         Merchant merchant = merchantRepository.findBySlugAndArchivedAtIsNullAndSuspendedAtIsNull(slug.toLowerCase())

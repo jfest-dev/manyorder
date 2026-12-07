@@ -127,13 +127,13 @@ public class OrderService {
     /**
      * Edit contact/logistics on any status; line items are replaced only when
      * {@code request.items} is present, and only while PENDING or CONFIRMED.
-     * Payment and order status are untouched — they have their own flows.
+     * Payment and order status are untouched, they have their own flows.
      */
     @Transactional
     public OrderResponse updateMerchantOrder(Merchant merchant, Long orderId, UpdateMerchantOrderRequest request) {
         Order order = getOrder(merchant, orderId);
 
-        // Contact & logistics — editable at any status.
+        // Contact & logistics: editable at any status.
         order.setContactName(request.getCustomerName().trim());
         order.setContactPhone(request.getPhoneNumber() != null ? request.getPhoneNumber().trim() : "");
         order.setContactEmail(request.getEmail() != null && !request.getEmail().isBlank()
@@ -151,7 +151,7 @@ public class OrderService {
             order.setDeliveryAddress(null);
         }
 
-        // Line items — replaced only when explicitly provided, and only while editable.
+        // Line items: replaced only when explicitly provided, and only while editable.
         if (request.getItems() != null) {
             OrderStatus status = order.getStatus();
             if (status != OrderStatus.PENDING && status != OrderStatus.CONFIRMED) {
@@ -234,7 +234,7 @@ public class OrderService {
      *
      * <p>Runs in the caller's transaction (guest checkout and manual-order create
      * are both {@code @Transactional}), so a rejection here rolls back the whole
-     * order — including any lines already decremented in the same cart.
+     * order, including any lines already decremented in the same cart.
      */
     public boolean decrementStockForOrderLine(Product product, int quantity) {
         if (product.isPreOrder()) {
@@ -294,7 +294,7 @@ public class OrderService {
 
     /**
      * Lifecycle: PENDING -> CONFIRMED -> PREPARING -> READY -> (OUT_FOR_DELIVERY -> DELIVERED | COMPLETED) -> COMPLETED.
-     * CANCELLED is reachable from every state except COMPLETED (and itself) —
+     * CANCELLED is reachable from every state except COMPLETED (and itself),
      * a completed order can no longer be cancelled.
      */
     boolean isValidStatusTransition(OrderStatus current, OrderStatus next) {
@@ -317,7 +317,7 @@ public class OrderService {
 
     /**
      * Per-store customer identity: match by phone first, then email, always
-     * scoped to this merchant — never a bare cross-store lookup (see Module 12
+     * scoped to this merchant, never a bare cross-store lookup (see Module 12
      * guardrail). Creates the customer when no match exists.
      */
     public Customer findOrCreateCustomer(Merchant merchant, String name, String email, String phone) {
