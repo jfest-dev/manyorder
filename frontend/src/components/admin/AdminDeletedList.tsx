@@ -3,7 +3,7 @@ import { AdminMerchantSummary } from '../../lib/api';
 import { formatDateTime, formatDateTimeCompact } from '../../lib/adminDatetime';
 import { Table, type TableColumn } from '../Table';
 import { Button } from '../Button';
-import { ADMIN_FONT } from './adminTokens';
+import { SearchField } from '../SearchField';
 import { ADMIN_STRINGS as S } from './adminStrings';
 
 const PAGE_SIZE = 25;
@@ -51,8 +51,8 @@ export function AdminDeletedList({ shops }: { shops: AdminMerchantSummary[] }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <input value={q} onChange={(e) => onSearch(e.target.value)} placeholder={S.deleted.searchPlaceholder} aria-label={S.deleted.searchPlaceholder}
-        style={{ width: '100%', maxWidth: 320, padding: '8px 10px', borderRadius: 'var(--radius-field)', border: '1px solid var(--border-strong)', fontSize: ADMIN_FONT.body }} />
+      <SearchField value={q} onChange={onSearch} placeholder={S.deleted.searchPlaceholder} ariaLabel={S.deleted.searchPlaceholder}
+        style={{ width: '100%', maxWidth: 320 }} />
       <span className="text-xs" style={{ color: 'var(--text-muted)', fontWeight: 600 }}>{S.deleted.count(matched.length)}</span>
 
       {/* The list sits in a gap:12 panel; the card's own top spacing collapses here. */}

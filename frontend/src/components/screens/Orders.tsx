@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Download, Plus, Search, MessageCircle, Copy, Check, DollarSign, ShoppingBag, RotateCcw, XCircle, SlidersHorizontal, X } from 'lucide-react';
+import { Download, Plus, MessageCircle, Copy, Check, DollarSign, ShoppingBag, RotateCcw, XCircle, SlidersHorizontal, X } from 'lucide-react';
 import { Button } from '../Button';
 import { Card } from '../Card';
 import { Table, type TableColumn } from '../Table';
+import { SearchField } from '../SearchField';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { ordersApi, adminApi, OrderResponse, OrderStatus, PaymentStatus, OrderType } from '../../lib/api';
 import { WhatsappRequests } from './WhatsappRequests';
@@ -816,20 +817,13 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
 
       {/* Search + one Filters button (with its active count) + Export. */}
       <div style={{ display: 'flex', gap: '12px', marginBottom: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
-        <div style={{ position: 'relative', flex: '1 1 320px', minWidth: '240px' }}>
-          <Search size={16} style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            aria-label="Search orders"
-            placeholder="Search by order #, customer, product, status or payment"
-            style={{
-              width: '100%', padding: '10px 14px 10px 40px',
-              borderRadius: 'var(--radius-field)', border: '1px solid var(--border-strong)',
-              background: 'var(--bg-card)', fontSize: '14px', outline: 'none',
-            }}
-          />
-        </div>
+        <SearchField
+          value={query}
+          onChange={setQuery}
+          ariaLabel="Search orders"
+          placeholder="Search by order #, customer, product, status or payment"
+          style={{ flex: '1 1 320px', minWidth: 240 }}
+        />
         <Button
           variant="secondary"
           onClick={() => setFilterPanelOpen((v) => !v)}

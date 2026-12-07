@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Search, Download, Plus, X, Filter, Trash2, Pencil } from 'lucide-react';
+import { Download, Plus, X, Filter, Trash2, Pencil } from 'lucide-react';
+import { SearchField } from '../SearchField';
 import { Table, type TableColumn } from '../Table';
 import { Button } from '../Button';
 import { FieldInput } from '../Field';
@@ -404,20 +405,13 @@ export function Customers({ storeId, currency, adminMerchantId, readOnly = false
 
       {/* Actions bar */}
       <div style={{ display: 'flex', gap: '12px', marginBottom: '16px', flexWrap: 'wrap', alignItems: 'center' }}>
-        <div style={{ flex: 1, minWidth: '250px', position: 'relative' }}>
-          <Search size={18} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
-          <input
-            type="text"
-            placeholder="Search by name, phone, or email"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            style={{
-              width: '100%', height: '40px', borderRadius: 'var(--radius-field)',
-              border: '1px solid var(--border-strong)', background: 'var(--bg-card)',
-              paddingLeft: '40px', paddingRight: '12px', fontSize: '13px', outline: 'none', color: 'var(--text-primary)',
-            }}
-          />
-        </div>
+        <SearchField
+          value={searchQuery}
+          onChange={setSearchQuery}
+          placeholder="Search by name, phone, or email"
+          ariaLabel="Search customers"
+          style={{ flex: 1, minWidth: 250 }}
+        />
         <Button variant="secondary" onClick={() => setShowFilters((v) => !v)}>
           <Filter size={16} /> Filters
         </Button>

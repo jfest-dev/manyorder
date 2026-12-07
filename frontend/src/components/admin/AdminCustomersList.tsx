@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { adminApi, AdminCustomersPage, ApiError } from '../../lib/api';
 import { Table, type TableColumn } from '../Table';
 import { Button } from '../Button';
-import { ADMIN_FONT } from './adminTokens';
+import { SearchField } from '../SearchField';
 import { ADMIN_STRINGS as S } from './adminStrings';
 
 const PAGE_SIZE = 25;
@@ -44,8 +44,8 @@ export function AdminCustomersList({ onOpenStore }: { onOpenStore: (id: number) 
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={S.customersList.searchPlaceholder} aria-label={S.customersList.searchPlaceholder}
-        style={{ width: '100%', maxWidth: 320, padding: '8px 10px', borderRadius: 'var(--radius-field)', border: '1px solid var(--border-strong)', fontSize: ADMIN_FONT.body }} />
+      <SearchField value={q} onChange={setQ} placeholder={S.customersList.searchPlaceholder} ariaLabel={S.customersList.searchPlaceholder}
+        style={{ width: '100%', maxWidth: 320 }} />
       <span className="text-xs" style={{ color: 'var(--text-muted)', fontWeight: 600 }}>{S.customersList.count(total)}</span>
 
       {error ? <div className="text-small" style={{ color: 'var(--error-color)' }}>{error}</div>

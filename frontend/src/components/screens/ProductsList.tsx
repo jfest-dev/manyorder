@@ -1,4 +1,5 @@
-import { Search, Plus, Download, Edit, Package, AlertTriangle, TrendingUp } from 'lucide-react';
+import { Plus, Download, Edit, Package, AlertTriangle, TrendingUp } from 'lucide-react';
+import { SearchField } from '../SearchField';
 import { Card } from '../Card';
 import { Button } from '../Button';
 import { ToggleSwitch } from '../ToggleSwitch';
@@ -395,20 +396,13 @@ export function ProductsList({ storeId, currency, onNavigate, onEditProduct, adm
 
       {/* Actions Bar */}
       <div style={{ display: 'flex', gap: '12px', marginBottom: '24px', flexWrap: 'wrap', alignItems: 'center' }}>
-        <div style={{ flex: 1, minWidth: '250px', position: 'relative' }}>
-          <Search size={18} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
-          <input
-            type="text"
-            placeholder="Search by product, category, SKU or status"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            style={{
-              width: '100%', height: '40px', paddingLeft: '40px', paddingRight: '12px',
-              border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-field)',
-              background: 'var(--bg-card)', fontSize: '13px', outline: 'none',
-            }}
-          />
-        </div>
+        <SearchField
+          value={searchQuery}
+          onChange={setSearchQuery}
+          placeholder="Search by product, category, SKU or status"
+          ariaLabel="Search products"
+          style={{ flex: 1, minWidth: 250 }}
+        />
 
         {!readOnly && (
           <Button variant="primary" onClick={() => onNavigate?.('products-add')}>

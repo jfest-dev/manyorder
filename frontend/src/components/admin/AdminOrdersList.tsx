@@ -8,7 +8,8 @@ import { STATUS_LABEL, toggle } from '../../lib/ordersFilters';
 import { FilterGroup } from '../orders/FilterControls';
 import { Button } from '../Button';
 import { Table, type TableColumn } from '../Table';
-import { ADMIN_FONT, adminText } from './adminTokens';
+import { SearchField } from '../SearchField';
+import { adminText } from './adminTokens';
 import { ADMIN_STRINGS as S } from './adminStrings';
 
 const PAGE_SIZE = 25;
@@ -139,8 +140,8 @@ export function AdminOrdersList({ range, from, to, onOpenStore }: {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={S.ordersList.searchPlaceholder} aria-label={S.ordersList.searchPlaceholder}
-          style={{ flex: '1 1 200px', maxWidth: 320, padding: '8px 10px', borderRadius: 'var(--radius-field)', border: '1px solid var(--border-strong)', fontSize: ADMIN_FONT.body }} />
+        <SearchField value={q} onChange={setQ} placeholder={S.ordersList.searchPlaceholder} ariaLabel={S.ordersList.searchPlaceholder}
+          style={{ flex: '1 1 200px', maxWidth: 320 }} />
         <StatusFilter selected={statuses} counts={statusCounts} onChange={setStatuses} isMobile={isMobile} />
       </div>
       <span className="text-xs" style={{ color: 'var(--text-muted)', fontWeight: 600 }}>{S.ordersList.count(total)}</span>
