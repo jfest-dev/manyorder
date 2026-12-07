@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Search, Download, Plus, X, Filter, Trash2, Pencil } from 'lucide-react';
-import { Card } from '../Card';
+import { Table, type TableColumn } from '../Table';
 import { Button } from '../Button';
 import { FieldInput } from '../Field';
 import { Select } from '../Select';
@@ -348,6 +348,50 @@ export function Customers({ storeId, currency, adminMerchantId, readOnly = false
 
   const waLink = (phone: string | null) => `https://wa.me/${(phone ?? '').replace(/\D/g, '')}`;
 
+  const rowActions = (c: CustomerResponse) => (
+    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '16px' }}>
+      {c.phoneNumber && (
+        <a href={waLink(c.phoneNumber)} target="_blank" rel="noopener noreferrer" aria-label={`Message ${c.fullName} on WhatsApp`}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: 'var(--text-secondary)', textDecoration: 'none', fontSize: '12px', fontWeight: 600 }}>
+          <WhatsAppIcon size={16} color="#6B7280" /> Message
+        </a>
+      )}
+      {!readOnly && (
+        <>
+          <button onClick={() => openEdit(c)} aria-label={`Edit ${c.fullName}`} title="Edit customer"
+            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', padding: 4, display: 'inline-flex' }}>
+            <Pencil size={16} />
+          </button>
+          <button onClick={() => handleDelete(c)} aria-label={`Delete ${c.fullName}`} title="Delete customer"
+            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', padding: 4, display: 'inline-flex' }}>
+            <Trash2 size={16} />
+          </button>
+        </>
+      )}
+    </div>
+  );
+
+  const columns: TableColumn<CustomerResponse>[] = [
+    {
+      key: 'customer', header: 'Customer', cell: (c) => (
+        <div style={{ fontWeight: 500 }}>{c.fullName}<TagChips tags={c.tags} /></div>
+      ),
+    },
+    {
+      key: 'contact', header: 'Contact', cell: (c) => (
+        <div style={{ color: 'var(--text-secondary)' }}>
+          <div>{c.phoneNumber || '—'}</div>
+          {c.email ? <div className="text-xs" style={{ color: 'var(--text-muted)' }}>{c.email}</div> : null}
+        </div>
+      ),
+    },
+    { key: 'orders', header: 'Orders', cell: (c) => <span style={{ fontWeight: 500 }}>{c.ordersCount}</span> },
+    { key: 'spent', header: 'Total Spent', cell: (c) => <span style={{ fontWeight: 500 }}>{formatMoney(c.totalSpent, currency)}</span> },
+    { key: 'status', header: 'Status', cell: (c) => <StatusTag active={isActive(c)} /> },
+    { key: 'joined', header: 'Joined', cell: (c) => <span style={{ color: 'var(--text-secondary)' }}>{fmtDate(c.createdAt)}</span> },
+    { key: 'actions', header: '', align: 'right', cell: rowActions },
+  ];
+
   return (
     <div>
       {/* Header */}
@@ -428,123 +472,34 @@ export function Customers({ storeId, currency, adminMerchantId, readOnly = false
       )}
 
       {/* List */}
-      <Card>
-        {loading ? (
-          <div style={{ padding: '48px 24px', textAlign: 'center', color: 'var(--text-secondary)' }} className="text-small">Loading customers…</div>
-        ) : error ? (
-          <div style={{ padding: '48px 24px', textAlign: 'center', color: 'var(--error-color)' }} className="text-small">{error}</div>
-        ) : customers.length === 0 ? (
-          <div style={{ padding: '48px 24px', textAlign: 'center', color: 'var(--text-muted)' }}>
-            No customers yet. They appear here once someone orders, or add one manually.
-          </div>
-        ) : filtered.length === 0 ? (
-          <div style={{ padding: '48px 24px', textAlign: 'center', color: 'var(--text-muted)' }}>
-            No customers match your search or filters.
-          </div>
-        ) : (
+      <Table
+        columns={columns}
+        rows={pageItems}
+        getKey={(c) => c.id}
+        loading={loading}
+        loadingText="Loading customers…"
+        error={error}
+        empty={customers.length === 0
+          ? 'No customers yet. They appear here once someone orders, or add one manually.'
+          : 'No customers match your search or filters.'}
+        renderCard={(c) => (
           <>
-            {/* Desktop table */}
-            <div className="desktop-table" style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                <thead>
-                  <tr style={{ background: 'var(--bg-card-subtle)' }}>
-                    {['Customer', 'Contact', 'Orders', 'Total Spent', 'Status', 'Joined', ''].map((h, i) => (
-                      <th key={i} style={{ padding: '12px 16px', textAlign: 'left', fontSize: '12px', color: 'var(--text-secondary)', fontWeight: 500 }}>{h}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {pageItems.map((c) => (
-                    <tr key={c.id} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
-                      <td style={{ padding: '12px 16px', fontSize: '13px', fontWeight: 500 }}>
-                        {c.fullName}
-                        <TagChips tags={c.tags} />
-                      </td>
-                      <td style={{ padding: '12px 16px', fontSize: '13px', color: 'var(--text-secondary)' }}>
-                        <div>{c.phoneNumber || '—'}</div>
-                        {c.email ? <div className="text-xs" style={{ color: 'var(--text-muted)' }}>{c.email}</div> : null}
-                      </td>
-                      <td style={{ padding: '12px 16px', fontSize: '13px', fontWeight: 500 }}>{c.ordersCount}</td>
-                      <td style={{ padding: '12px 16px', fontSize: '13px', fontWeight: 500 }}>{formatMoney(c.totalSpent, currency)}</td>
-                      <td style={{ padding: '12px 16px' }}><StatusTag active={isActive(c)} /></td>
-                      <td style={{ padding: '12px 16px', fontSize: '13px', color: 'var(--text-secondary)' }}>{fmtDate(c.createdAt)}</td>
-                      <td style={{ padding: '12px 16px', textAlign: 'right' }}>
-                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '16px' }}>
-                          {c.phoneNumber && (
-                            <a href={waLink(c.phoneNumber)} target="_blank" rel="noopener noreferrer" aria-label={`Message ${c.fullName} on WhatsApp`}
-                              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: 'var(--text-secondary)', textDecoration: 'none', fontSize: '12px', fontWeight: 600 }}>
-                              <WhatsAppIcon size={16} color="#6B7280" /> Message
-                            </a>
-                          )}
-                          {!readOnly && (
-                            <>
-                              <button onClick={() => openEdit(c)} aria-label={`Edit ${c.fullName}`} title="Edit customer"
-                                style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', padding: 4, display: 'inline-flex' }}>
-                                <Pencil size={16} />
-                              </button>
-                              <button onClick={() => handleDelete(c)} aria-label={`Delete ${c.fullName}`} title="Delete customer"
-                                style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', padding: 4, display: 'inline-flex' }}>
-                                <Trash2 size={16} />
-                              </button>
-                            </>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', marginBottom: '10px' }}>
+              <div style={{ minWidth: 0 }}>
+                <div className="text-small" style={{ fontWeight: 500, marginBottom: '4px' }}>{c.fullName}</div>
+                <div className="text-xs" style={{ color: 'var(--text-secondary)' }}>{c.phoneNumber || '—'}{c.email ? ` · ${c.email}` : ''}</div>
+                <div className="text-xs" style={{ color: 'var(--text-muted)', marginTop: '2px' }}>Joined {fmtDate(c.createdAt)}</div>
+                <TagChips tags={c.tags} />
+              </div>
+              <StatusTag active={isActive(c)} />
             </div>
-
-            {/* Mobile cards */}
-            <div className="mobile-cards" style={{ display: 'none' }}>
-              {pageItems.map((c) => (
-                <div key={c.id} style={{ padding: '16px', borderRadius: '8px', background: 'var(--bg-card-subtle)', marginBottom: '12px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', marginBottom: '10px' }}>
-                    <div style={{ minWidth: 0 }}>
-                      <div className="text-small" style={{ fontWeight: 500, marginBottom: '4px' }}>{c.fullName}</div>
-                      <div className="text-xs" style={{ color: 'var(--text-secondary)' }}>{c.phoneNumber || '—'}{c.email ? ` · ${c.email}` : ''}</div>
-                      <div className="text-xs" style={{ color: 'var(--text-muted)', marginTop: '2px' }}>Joined {fmtDate(c.createdAt)}</div>
-                      <TagChips tags={c.tags} />
-                    </div>
-                    <StatusTag active={isActive(c)} />
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span className="text-xs" style={{ color: 'var(--text-muted)' }}>{c.ordersCount} orders · {formatMoney(c.totalSpent, currency)}</span>
-                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '16px' }}>
-                      {c.phoneNumber && (
-                        <a href={waLink(c.phoneNumber)} target="_blank" rel="noopener noreferrer" aria-label={`Message ${c.fullName} on WhatsApp`}
-                          style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: 'var(--text-secondary)', textDecoration: 'none', fontSize: '12px', fontWeight: 600 }}>
-                          <WhatsAppIcon size={16} color="#6B7280" /> Message
-                        </a>
-                      )}
-                      {!readOnly && (
-                        <>
-                          <button onClick={() => openEdit(c)} aria-label={`Edit ${c.fullName}`} title="Edit customer"
-                            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', padding: 4, display: 'inline-flex' }}>
-                            <Pencil size={16} />
-                          </button>
-                          <button onClick={() => handleDelete(c)} aria-label={`Delete ${c.fullName}`} title="Delete customer"
-                            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', padding: 4, display: 'inline-flex' }}>
-                            <Trash2 size={16} />
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              ))}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span className="text-xs" style={{ color: 'var(--text-muted)' }}>{c.ordersCount} orders · {formatMoney(c.totalSpent, currency)}</span>
+              {rowActions(c)}
             </div>
-
-            <style>{`
-              @media (max-width: 768px) {
-                .desktop-table { display: none !important; }
-                .mobile-cards { display: block !important; }
-              }
-            `}</style>
           </>
         )}
-      </Card>
+      />
 
       {/* Total count + pagination (mirrors the Products/Orders footer). */}
       {!loading && !error && filtered.length > 0 && (
