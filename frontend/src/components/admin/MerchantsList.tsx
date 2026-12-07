@@ -3,17 +3,13 @@ import { SlidersHorizontal } from 'lucide-react';
 import { adminApi, AdminMerchantPage, AdminMerchantSummary, ApiError } from '../../lib/api';
 import { Select, SelectOption } from '../Select';
 import { Table, type TableColumn } from '../Table';
+import { SearchField } from '../SearchField';
+import { MerchantStatusBadge } from '../StatusBadge';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { ADMIN_FONT, ADMIN_SIZE, adminText } from './adminTokens';
 import { BUSINESS_TYPES } from '../../lib/storeFields';
 
 const PAGE_SIZE = 20;
-
-const STATUS_STYLE: Record<AdminMerchantSummary['status'], { bg: string; color: string; label: string }> = {
-  ACTIVE: { bg: '#ECFDF5', color: '#047857', label: 'Active' },
-  SUSPENDED: { bg: '#FEE2E2', color: '#B91C1C', label: 'Suspended' },
-  ARCHIVED: { bg: '#F3F4F6', color: '#4B5563', label: 'Deleted by owner' },
-};
 
 const STATUS_OPTIONS = [
   { value: '', label: 'All statuses' },
@@ -111,10 +107,9 @@ export function MerchantsList({ onView, onToggleSuspend, busyId, reloadToken }: 
   const currentPage = data?.page ?? page;
   const rows = data?.content ?? [];
 
-  const statusTag = (m: AdminMerchantSummary) => {
-    const s = STATUS_STYLE[m.status];
-    return <span style={{ padding: '2px 8px', borderRadius: 999, background: s.bg, color: s.color, fontSize: ADMIN_FONT.caption, fontWeight: 600 }}>{s.label}</span>;
-  };
+  const statusTag = (m: AdminMerchantSummary) => (
+    <MerchantStatusBadge status={m.status} label={m.status === 'ARCHIVED' ? 'Deleted by owner' : undefined} />
+  );
   const merchantActions = (m: AdminMerchantSummary, mobile: boolean) => (
     <div style={{ display: 'flex', gap: mobile ? 8 : 0, alignItems: 'center', justifyContent: 'flex-end' }}>
       <button type="button" onClick={() => onView(m)} aria-label={`View ${m.name}`}
@@ -156,15 +151,12 @@ export function MerchantsList({ onView, onToggleSuspend, busyId, reloadToken }: 
 
       <div style={{ marginBottom: 14 }}>
         <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-          <input
-            type="search"
+          <SearchField
             value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
+            onChange={setSearchInput}
             placeholder="Search name, slug or owner"
-            aria-label="Search merchants"
-            style={{ flex: 1, minWidth: 0, height: isMobile ? ADMIN_SIZE.tapTarget : ADMIN_SIZE.controlHeight, padding: '0 12px', fontSize: ADMIN_FONT.body,
-              border: '1px solid var(--border-strong)', borderRadius: 'var(--radius-field)',
-              background: 'var(--bg-card)', color: 'var(--text-primary)', fontFamily: 'inherit', outline: 'none' }}
+            ariaLabel="Search merchants"
+            style={{ flex: 1, minWidth: 0 }}
           />
           {isMobile && (
             <button type="button" onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters} aria-label="Filters"

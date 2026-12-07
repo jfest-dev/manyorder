@@ -1,13 +1,8 @@
 import { useEffect, useState } from 'react';
 import { ExternalLink, Copy, Check } from 'lucide-react';
 import { adminApi, AdminMerchantSummary } from '../../lib/api';
+import { MerchantStatusBadge } from '../StatusBadge';
 import { ADMIN_FONT } from './adminTokens';
-
-const STATUS_STYLE: Record<AdminMerchantSummary['status'], { bg: string; color: string; label: string }> = {
-  ACTIVE: { bg: '#ECFDF5', color: '#047857', label: 'Active' },
-  SUSPENDED: { bg: '#FEE2E2', color: '#B91C1C', label: 'Suspended' },
-  ARCHIVED: { bg: '#F3F4F6', color: '#4B5563', label: 'Deleted by owner' },
-};
 
 function CopyButton({ value, label }: { value: string; label: string }) {
   const [copied, setCopied] = useState(false);
@@ -57,7 +52,6 @@ export function StoreHeader({ summary }: { summary: AdminMerchantSummary }) {
     return () => { cancelled = true; };
   }, [summary.id]);
 
-  const status = STATUS_STYLE[summary.status];
   const hidden = summary.status !== 'ACTIVE'; // suspended or archived: no public page
   // Build from the current site address, so it works on localhost and on the live site.
   const storeUrl = `${window.location.origin}/${summary.slug}`;
@@ -71,9 +65,7 @@ export function StoreHeader({ summary }: { summary: AdminMerchantSummary }) {
           background: 'var(--bg-card-subtle)', border: '1px solid var(--border-subtle)', color: 'var(--text-secondary)' }}>
           Platform admin view
         </span>
-        <span style={{ padding: '2px 10px', borderRadius: 999, background: status.bg, color: status.color, fontSize: ADMIN_FONT.caption, fontWeight: 600 }}>
-          {status.label}
-        </span>
+        <MerchantStatusBadge status={summary.status} label={summary.status === 'ARCHIVED' ? 'Deleted by owner' : undefined} />
       </div>
 
       <LabeledRow label="Store page">

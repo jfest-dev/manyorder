@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { AdminMerchantSummary } from '../../lib/api';
 import { formatDateTime, formatDateTimeCompact } from '../../lib/adminDatetime';
 import { Table, type TableColumn } from '../Table';
-import { ADMIN_FONT } from './adminTokens';
+import { SearchField } from '../SearchField';
+import { MerchantStatusBadge } from '../StatusBadge';
 import { ADMIN_STRINGS as S } from './adminStrings';
 
 const CHIPS = ['all', 'active', 'suspended', 'protected', 'deleted'] as const;
@@ -43,15 +44,20 @@ export function AdminShopsList({ shops, initialChip, onOpenStore }: {
   const columns: TableColumn<AdminMerchantSummary>[] = [
     { key: 'shop', header: S.shops.colShop, cell: (s) => <span style={{ fontWeight: 600, color: 'var(--primary-solid)' }}>{s.name}</span> },
     { key: 'owner', header: S.shops.colOwner, cell: (s) => <span style={{ color: 'var(--text-secondary)' }}>{s.ownerName}</span> },
-    { key: 'status', header: S.shops.colStatus, cell: (s) => <span style={{ color: 'var(--text-secondary)' }}>{S.shops.status[s.status]}{s.protectedFromDeletion ? ` · ${S.shops.protectedTag}` : ''}</span> },
+    { key: 'status', header: S.shops.colStatus, cell: (s) => (
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+        <MerchantStatusBadge status={s.status} label={S.shops.status[s.status]} />
+        {s.protectedFromDeletion && <span className="text-xs" style={{ color: 'var(--text-muted)' }}>{S.shops.protectedTag}</span>}
+      </span>
+    ) },
     { key: 'orders', header: S.shops.colOrders30, align: 'right', cell: (s) => s.ordersLast30Days },
     { key: 'last', header: S.shops.colLastOrder, cell: (s) => <span style={{ color: 'var(--text-secondary)' }}>{s.lastOrderAt ? formatDateTimeCompact(s.lastOrderAt) : '—'}</span> },
   ];
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={S.shops.searchPlaceholder} aria-label={S.shops.searchPlaceholder}
-        style={{ width: '100%', maxWidth: 320, padding: '8px 10px', borderRadius: 'var(--radius-field)', border: '1px solid var(--border-strong)', fontSize: ADMIN_FONT.body }} />
+      <SearchField value={q} onChange={setQ} placeholder={S.shops.searchPlaceholder} ariaLabel={S.shops.searchPlaceholder}
+        style={{ width: '100%', maxWidth: 320 }} />
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <div role="group" aria-label="Shop status" style={{ display: 'inline-flex', flexWrap: 'wrap', border: '1px solid var(--border-strong)', borderRadius: 'var(--radius-field)', overflow: 'hidden' }}>
           {CHIPS.map((c, i) => {
@@ -82,8 +88,10 @@ export function AdminShopsList({ shops, initialChip, onOpenStore }: {
             <>
               <div style={{ fontWeight: 600, color: 'var(--primary-solid)' }}>{s.name}</div>
               <div className="text-xs" style={{ color: 'var(--text-secondary)', marginTop: 2 }}>{s.ownerName}</div>
-              <div className="text-xs" style={{ color: 'var(--text-secondary)', marginTop: 2 }}>
-                {S.shops.status[s.status]}{s.protectedFromDeletion ? ` · ${S.shops.protectedTag}` : ''} · {s.ordersLast30Days} · {s.lastOrderAt ? formatDateTime(s.lastOrderAt) : '—'}
+              <div className="text-xs" style={{ color: 'var(--text-secondary)', marginTop: 4, display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                <MerchantStatusBadge status={s.status} label={S.shops.status[s.status]} />
+                {s.protectedFromDeletion && <span>{S.shops.protectedTag}</span>}
+                <span>{s.ordersLast30Days} · {s.lastOrderAt ? formatDateTime(s.lastOrderAt) : '—'}</span>
               </div>
             </>
           )}
