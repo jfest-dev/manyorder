@@ -17,7 +17,7 @@ function sourceFiles(dir: string): string[] {
   return out;
 }
 
-// Native browser dialogs the app must never use — the styled dialog (useAlert /
+// Native browser dialogs the app must never use: the styled dialog (useAlert /
 // useConfirm) replaces them. window.confirm is caught here; a plain confirm( is left
 // alone because that is the useConfirm hook's own result.
 const NATIVE = [
@@ -32,7 +32,7 @@ function stripComments(src: string): string {
 }
 
 describe('no native browser dialogs in frontend/src', () => {
-  it('uses the styled dialog everywhere — no alert/prompt/window.* dialog calls remain', () => {
+  it('uses the styled dialog everywhere: no alert/prompt/window.* dialog calls remain', () => {
     const hits: string[] = [];
     for (const file of sourceFiles(SRC)) {
       if (file.endsWith(SELF)) continue;

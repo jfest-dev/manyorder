@@ -46,7 +46,7 @@ const openPanel = async (user: ReturnType<typeof userEvent.setup>) => {
   return screen.getByRole('dialog', { name: 'Filters' });
 };
 
-describe('Orders — filter panel', () => {
+describe('Orders: filter panel', () => {
   it('shows labelled groups with per-option counts', async () => {
     const user = userEvent.setup();
     renderOrders();

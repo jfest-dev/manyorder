@@ -228,7 +228,7 @@ export interface ReconcileResult {
  * Clamp cart quantities to what's currently in stock, per product (COMBINED
  * across all of that product's lines, since stock is per-product not per-line).
  * Pre-order items are uncapped; products missing from the live list (deleted /
- * unseen) are left untouched — the server checkout is the final guard. A line
+ * unseen) are left untouched, the server checkout is the final guard. A line
  * clamped to 0 is dropped; a product fully dropped is reported as `removed`.
  * Pure: returns a new cart + a per-product description of what changed.
  */

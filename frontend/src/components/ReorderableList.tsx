@@ -40,7 +40,7 @@ export function ReorderableList<T>({ items, getKey, onReorder, renderRow, disabl
   // and never mid-drag. Crucially, do not re-sync merely because a drag ended: on
   // release an async consumer has persisted the new order but may not have fed it
   // back as `items` yet, so resetting to the still-stale prop would snap the list
-  // back to the old order — the "reorder only works after a refresh" bug. By gating
+  // back to the old order: the "reorder only works after a refresh" bug. By gating
   // on an actual change of `items`, the just-committed order is kept until the source
   // genuinely changes.
   useEffect(() => {

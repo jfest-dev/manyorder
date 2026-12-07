@@ -26,7 +26,7 @@ const ALLOWED = new Set([
   'storefrontThemeScope.test.ts',
 ]);
 
-describe('button colour rule — --sf-accent scope', () => {
+describe('button colour rule: --sf-accent scope', () => {
   it('only the Add to cart buttons and the selected bubble (plus infra/tests) read --sf-accent', () => {
     const offenders: string[] = [];
     for (const name of readdirSync(DIR)) {

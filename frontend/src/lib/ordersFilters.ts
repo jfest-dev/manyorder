@@ -37,7 +37,7 @@ export interface OrderFilters {
 
 export const EMPTY_FILTERS: OrderFilters = { statuses: [], payments: [], types: [], sources: [] };
 
-/** Whether an order matches a single filter group — an empty group means "no
+/** Whether an order matches a single filter group, an empty group means "no
  *  restriction", so it matches everything. Groups combine with AND; options within
  *  a group combine with OR. */
 function matchesStatus(o: OrderResponse, statuses: StatusKey[]): boolean {
@@ -63,7 +63,7 @@ export function matchesFilters(o: OrderResponse, f: OrderFilters): boolean {
     && matchesType(o, f.types) && matchesSource(o, f.sources);
 }
 
-/** How many filter options are active across all groups — the number on the Filters button. */
+/** How many filter options are active across all groups: the number on the Filters button. */
 export function activeFilterCount(f: OrderFilters): number {
   return f.statuses.length + f.payments.length + f.types.length + f.sources.length;
 }
@@ -72,7 +72,7 @@ export function hasAnyFilter(f: OrderFilters): boolean {
   return activeFilterCount(f) > 0;
 }
 
-/** Count of orders matching every OTHER group, for a given option in one group — so
+/** Count of orders matching every OTHER group, for a given option in one group, so
  *  each option's count reflects the rest of the active filters (as a facet would). */
 export function countForStatus(orders: OrderResponse[], f: OrderFilters, s: StatusKey): number {
   return orders.filter((o) => matchesPayment(o, f.payments) && matchesType(o, f.types) && matchesSource(o, f.sources)

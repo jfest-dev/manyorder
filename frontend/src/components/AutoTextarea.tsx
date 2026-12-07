@@ -60,7 +60,7 @@ function Counter({ len, max }: { len: number; max: number }) {
  * Shared auto-growing text field for the merchant screens. Starts at a few rows
  * and grows with the text up to a cap (no fixed height, no tiny inner scroll),
  * uses 16px text on phones so iOS never zooms, scrolls itself above the keyboard
- * on focus, and — when asked — offers a full-screen editor for long writing.
+ * on focus, and, when asked, offers a full-screen editor for long writing.
  */
 export function AutoTextarea({
   value, onChange, placeholder, maxLength, minRows = 4, maxRows = 10,

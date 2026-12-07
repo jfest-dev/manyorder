@@ -64,7 +64,7 @@ async function addItem(user: ReturnType<typeof userEvent.setup>, name: RegExp) {
   await user.click(screen.getByRole('button', { name: /Add item/ }));
 }
 
-describe('AddOrder — the order-created popup is the app styled dialog, not a native alert', () => {
+describe('AddOrder: the order-created popup is the app styled dialog, not a native alert', () => {
   it('Add order: with an item added, shows the styled dialog with the order number and name, no native alert', async () => {
     const user = userEvent.setup();
     const onNavigate = vi.fn();
@@ -118,7 +118,7 @@ describe('AddOrder — the order-created popup is the app styled dialog, not a n
   });
 });
 
-describe('AddOrder — cannot save an empty order', () => {
+describe('AddOrder: cannot save an empty order', () => {
   it('disables Create Order and shows "Add at least one item." until an item is added', async () => {
     const user = userEvent.setup();
     render(<ConfirmProvider><AddOrder store={STORE} onNavigate={vi.fn()} /></ConfirmProvider>);
@@ -139,7 +139,7 @@ describe('AddOrder — cannot save an empty order', () => {
   });
 });
 
-describe('AddOrder — a picked-but-not-added item is never lost silently', () => {
+describe('AddOrder: a picked-but-not-added item is never lost silently', () => {
   it('warns, and "Add and save" adds the picked item then saves', async () => {
     const user = userEvent.setup();
     render(<ConfirmProvider><AddOrder store={STORE} onNavigate={vi.fn()} /></ConfirmProvider>);
@@ -193,7 +193,7 @@ describe('AddOrder — a picked-but-not-added item is never lost silently', () =
   });
 });
 
-describe('AddOrder — delivery needs a phone number', () => {
+describe('AddOrder: delivery needs a phone number', () => {
   it('blocks a delivery order with no phone, with a plain message', async () => {
     const user = userEvent.setup();
     render(<ConfirmProvider><AddOrder store={STORE} onNavigate={vi.fn()} /></ConfirmProvider>);

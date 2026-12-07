@@ -186,7 +186,7 @@ export function AppShell({
               gap: '12px',
             }}
           >
-            {/* ManyOrder logo + wordmark — desktop only. On phones the store switcher
+            {/* ManyOrder logo + wordmark, desktop only. On phones the store switcher
                 takes the far-left slot instead, so the logo is not shown there. */}
             {isDesktop && (
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flexShrink: 0 }}>

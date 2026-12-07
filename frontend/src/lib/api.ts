@@ -703,7 +703,7 @@ export const ordersApi = {
       body: { paymentStatus },
     }),
 
-  /** Unseen new-order count per accessible store — powers the sidebar badge. */
+  /** Unseen new-order count per accessible store: powers the sidebar badge. */
   unseenCounts: () => request<StoreUnseenCount[]>('/merchant/orders/unseen-counts'),
 
   /** Mark a store's orders as seen (clears its badge). */
@@ -945,7 +945,7 @@ export interface PublicStoreResponse {
   storeDescription: string | null;
   /** Composed public address (street, city, postal), or null when unset. */
   address: string | null;
-  /** Free-text opening hours, e.g. "Mon–Sat, 9am–6pm", or null. */
+  /** Free-text opening hours, e.g. "Mon to Sat, 9am to 6pm", or null. */
   operatingHours: string | null;
   currency: string;
   themeColor: string | null;
@@ -1247,7 +1247,7 @@ export const storefrontApi = {
   /**
    * Fire-and-forget save fired from inside the click gesture, so the POST outlives the
    * same-gesture navigation to wa.me. Uses fetch keepalive, falling back to sendBeacon.
-   * Never awaited and never throws — if the save fails, WhatsApp still opens.
+   * Never awaited and never throws, if the save fails, WhatsApp still opens.
    */
   whatsappRequestBeacon: (slug: string, payload: CreateWhatsappRequestPayload): void => {
     const url = `${API_BASE}/public/stores/${encodeURIComponent(slug)}/whatsapp-requests`;
@@ -1615,7 +1615,7 @@ export const adminApi = {
   remindSignup: (userId: number, body: { subject: string; message: string }) =>
     request<{ emailSent: boolean; remindedAt: string }>(`/admin/users/${userId}/remind-signup`, { method: 'POST', body: JSON.stringify(body) }),
 
-  /** Customer management scoped to one merchant — same shape as customersApi (minus storeId),
+  /** Customer management scoped to one merchant, same shape as customersApi (minus storeId),
    *  so an admin can drive the shared Customers screen against /admin endpoints. */
   customersFor: (merchantId: number) => ({
     list: () => request<CustomerResponse[]>(`/admin/merchants/${merchantId}/customers`),
@@ -1628,7 +1628,7 @@ export const adminApi = {
   }),
 
   /** Product management scoped to one merchant (admin scope: list, activate/deactivate,
-   *  delete, reorder — full field-editing/photo stays in the merchant flow). */
+   *  delete, reorder, full field-editing/photo stays in the merchant flow). */
   productsFor: (merchantId: number) => ({
     list: () => request<ProductResponse[]>(`/admin/merchants/${merchantId}/products`),
     activate: (productId: number, reason?: string, emailOwner?: boolean) =>
@@ -1641,7 +1641,7 @@ export const adminApi = {
       request<ProductResponse[]>(`/admin/merchants/${merchantId}/products/reorder`, { method: 'PATCH', body: { productIds } }),
   }),
 
-  /** Discount/Marketing management scoped to one merchant — same shape as discountsApi minus storeId. */
+  /** Discount/Marketing management scoped to one merchant, same shape as discountsApi minus storeId. */
   discountsFor: (merchantId: number) => ({
     list: () => request<DiscountResponse[]>(`/admin/merchants/${merchantId}/discounts`),
     create: (payload: DiscountPayload) =>
@@ -1659,7 +1659,7 @@ export const adminApi = {
   }),
 
   /** Order management scoped to one merchant (admin scope: list + status/payment only,
-   *  matching the backend — no admin order create/edit/delete). */
+   *  matching the backend, no admin order create/edit/delete). */
   ordersFor: (merchantId: number) => ({
     list: (status?: OrderStatus) =>
       request<OrderResponse[]>(`/admin/merchants/${merchantId}/orders${status ? `?status=${status}` : ''}`),

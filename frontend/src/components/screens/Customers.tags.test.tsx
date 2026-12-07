@@ -56,7 +56,7 @@ async function addTagPickingColorLast(
   await user.keyboard('{Enter}');
 }
 
-describe('Customer tag colors — armed color is applied at creation', () => {
+describe('Customer tag colors: armed color is applied at creation', () => {
   it('saves each palette color correctly, plus a reused color', async () => {
     const user = userEvent.setup();
     const input = await openEditor(user);
@@ -99,7 +99,7 @@ describe('Customer tag colors — armed color is applied at creation', () => {
   });
 });
 
-describe('Customer list — tag color filter', () => {
+describe('Customer list: tag color filter', () => {
   function cust(id: number, fullName: string, tags: Array<{ name: string; color: string }>): CustomerResponse {
     return { ...CUSTOMER, id, fullName, tags };
   }

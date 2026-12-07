@@ -33,7 +33,7 @@ export function maxOrderQuantity(p: ProductResponse): number | undefined {
   return p.preOrder ? undefined : (p.stock ?? 0);
 }
 
-/** At/below this remaining stock a product is "low" — the storefront nudges with
+/** At/below this remaining stock a product is "low", the storefront nudges with
  *  an "Only N left" label. Shared with the merchant Products list. */
 export const LOW_STOCK_AT = 5;
 

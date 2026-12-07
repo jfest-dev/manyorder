@@ -34,7 +34,7 @@ beforeEach(() => {
   window.alert = vi.fn();
 });
 
-describe('EditOrder — styled dialog, not a native alert', () => {
+describe('EditOrder: styled dialog, not a native alert', () => {
   it('shows the update message in the styled dialog, no native alert, and View order navigates', async () => {
     const onNavigate = vi.fn();
     render(<ConfirmProvider><EditOrder store={STORE} orderId={70} onNavigate={onNavigate} /></ConfirmProvider>);

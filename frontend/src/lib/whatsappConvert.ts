@@ -3,7 +3,7 @@
  * details here and navigates to the Add-order screen, which reads them once on mount
  * and switches its save to the convert endpoint. Navigation in this app is by string
  * key and carries no params, so this module-level holder bridges the two screens. It
- * is intentionally not persisted — a reload drops a half-started conversion.
+ * is intentionally not persisted, a reload drops a half-started conversion.
  */
 export interface ConvertPrefill {
   requestId: number;

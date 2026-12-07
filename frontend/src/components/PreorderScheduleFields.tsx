@@ -27,7 +27,7 @@ export function PreorderScheduleFields({
   date, onDateChange, timeStart, onTimeStartChange, timeEnd, onTimeEndChange,
 }: PreorderScheduleFieldsProps) {
   const hasTime = !!(timeStart || timeEnd);
-  // Today (local), YYYY-MM-DD — the earliest allowed ready date. Same-day is fine.
+  // Today (local), YYYY-MM-DD: the earliest allowed ready date. Same-day is fine.
   const today = new Date().toLocaleDateString('en-CA');
   return (
     <div style={{

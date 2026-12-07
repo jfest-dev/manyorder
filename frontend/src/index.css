@@ -785,8 +785,8 @@ input[type="radio"]:focus-visible,
   box-shadow: none !important;
 }
 
-/* Keep browser-autofilled fields looking like normal fields — white background,
-   black text — instead of the browser's blue (Chromium/WebKit) or yellow (Firefox)
+/* Keep browser-autofilled fields looking like normal fields, white background,
+   black text, instead of the browser's blue (Chromium/WebKit) or yellow (Firefox)
    tint. The inset box-shadow repaints the field white; the long transition keeps the
    browser's own background from flashing in. */
 input:-webkit-autofill,

@@ -382,7 +382,7 @@ export function CreateStore({ onComplete, onNavigate, onSignOut, initialLogoFile
               </div>
               <FieldInput
                 label="Operating hours"
-                placeholder="e.g. Mon–Sat, 9am–6pm · Closed Sun"
+                placeholder="e.g. Mon to Sat, 9am to 6pm · Closed Sun"
                 value={operatingHours}
                 onChange={setOperatingHours}
                 helperText="Free text, shown on your storefront (optional)."

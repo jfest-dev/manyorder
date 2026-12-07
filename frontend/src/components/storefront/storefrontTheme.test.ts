@@ -27,7 +27,7 @@ describe('contrastRatio (report only, not a gate)', () => {
   });
 });
 
-describe('storefrontTheme — the permanent rule (no gate)', () => {
+describe('storefrontTheme: the permanent rule (no gate)', () => {
   it('uses the EXACT saved colour when it is valid, with no gate and no remapping', () => {
     // Including mid-bright colours that the old gate would have sent to black.
     for (const hex of ['#1D4ED8', '#EC4899', '#10B981', '#F97316', '#8B5CF6', '#000000']) {

@@ -66,7 +66,7 @@ describe('Orders: shared table', () => {
   });
 });
 
-describe('Orders — WhatsApp request ref', () => {
+describe('Orders: WhatsApp request ref', () => {
   it('shows a plain WhatsApp tag (no reference code) on the converted order row, and none for a plain order', async () => {
     renderOrders();
     await screen.findByText('Mei');

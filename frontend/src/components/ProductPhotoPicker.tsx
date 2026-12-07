@@ -22,7 +22,7 @@ interface ProductPhotoPickerProps {
  * The one shared product-photo picker for Add product and Edit product: a square
  * (1:1) box matching the customer's product page, so the crop you see here is the
  * crop they get. Each screen keeps its own validation, error messages and deferred
- * upload — this component only owns the square box, the hidden file input and the
+ * upload: this component only owns the square box, the hidden file input and the
  * remove button.
  */
 export function ProductPhotoPicker({

@@ -17,7 +17,7 @@ const base: WhatsappRequestMessageParams = {
 };
 
 describe('buildWhatsappRequestMessage', () => {
-  it('builds a pickup message with items, options, estimate, contact and ref — no order number or link', () => {
+  it('builds a pickup message with items, options, estimate, contact and ref, no order number or link', () => {
     const msg = buildWhatsappRequestMessage(base);
     expect(msg).toContain("Hi Kiri Brew! I'd like to order:");
     expect(msg).toContain('• 2× Latte (Oat milk, Large)');
@@ -58,7 +58,7 @@ describe('buildWhatsappRequestMessage', () => {
 
   it('survives special characters without breaking the link', () => {
     const link = waLink('+6591234567', buildWhatsappRequestMessage({
-      ...base, items: [{ quantity: 1, productName: 'Café "Special" & Co. — 100%', notes: 'a\nb' }],
+      ...base, items: [{ quantity: 1, productName: 'Café "Special" & Co. - 100%', notes: 'a\nb' }],
     }));
     expect(link).not.toBeNull();
     // encodeURIComponent escaped the quotes/ampersand/newline.

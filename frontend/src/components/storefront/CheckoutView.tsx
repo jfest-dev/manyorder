@@ -251,7 +251,7 @@ export function CheckoutView({ store, items, onBack, onPlaced, offers = [] }: Ch
   /**
    * SYNCHRONOUS handler: build the message and open wa.me in the SAME user gesture, with
    * no await before it, so iOS Safari does not block the navigation. The save is fired in
-   * the background right after (keepalive/sendBeacon) and never awaited — if it fails,
+   * the background right after (keepalive/sendBeacon) and never awaited, if it fails,
    * WhatsApp still opens. Tapping this never creates an order.
    */
   const submitWhatsapp = () => {
@@ -282,7 +282,7 @@ export function CheckoutView({ store, items, onBack, onPlaced, offers = [] }: Ch
     const win = window.open(url, '_blank');
     if (!win) window.location.href = url;
 
-    // Background save in the same handler — not awaited, never throws.
+    // Background save in the same handler, not awaited, never throws.
     storefrontApi.whatsappRequestBeacon(store.slug, {
       refCode, customerName: name.trim(), customerPhone: phone.trim(),
       fulfilmentMethod: fulfilment,

@@ -23,7 +23,7 @@ function renderShell() {
 beforeEach(() => cleanup());
 afterEach(() => cleanup());
 
-describe('AppShell header — phone vs desktop logo', () => {
+describe('AppShell header: phone vs desktop logo', () => {
   it('on phones, hides the ManyOrder logo and puts the store switcher in the header', () => {
     mockMatchMedia(true); // phone
     renderShell();

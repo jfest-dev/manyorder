@@ -43,7 +43,7 @@ function groupSatisfied(group: ModifierGroupView, selected: number[]): boolean {
 function groupRuleLabel(group: ModifierGroupView): string {
   const { minSelect, maxSelect } = group;
   if (maxSelect === 1) return group.required ? 'Choose 1' : 'Choose up to 1';
-  if (minSelect > 0 && maxSelect != null) return minSelect === maxSelect ? `Choose ${minSelect}` : `Choose ${minSelect}–${maxSelect}`;
+  if (minSelect > 0 && maxSelect != null) return minSelect === maxSelect ? `Choose ${minSelect}` : `Choose ${minSelect} to ${maxSelect}`;
   if (minSelect > 0) return `Choose at least ${minSelect}`;
   if (maxSelect != null) return `Choose up to ${maxSelect}`;
   return 'Optional';

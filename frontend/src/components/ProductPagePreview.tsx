@@ -15,8 +15,8 @@ interface ProductPagePreviewProps {
 /**
  * The one shared live preview of a product's real shop page, used by Add product and
  * Edit product so they can't drift apart. It renders the actual {@link ProductDetailView}
- * in read-only preview mode inside a phone frame — no shop logo header, no initials, no
- * fake Save button — driven by the form's current values, updating as the seller types.
+ * in read-only preview mode inside a phone frame, no shop logo header, no initials, no
+ * fake Save button, driven by the form's current values, updating as the seller types.
  */
 export function ProductPagePreview({ product, storeColor, currency, label = 'Live preview' }: ProductPagePreviewProps) {
   return (

@@ -49,7 +49,7 @@ beforeEach(() => {
   } as unknown as MediaQueryList));
 });
 
-describe('App routing — PLATFORM_ADMIN at /app', () => {
+describe('App routing: PLATFORM_ADMIN at /app', () => {
   it('renders the admin dashboard, not the merchant shell', async () => {
     render(
       <MemoryRouter initialEntries={['/app']}>

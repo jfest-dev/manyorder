@@ -105,7 +105,7 @@ export interface WaRequestItem {
 export interface WhatsappRequestMessageParams {
   shopName: string;
   items: WaRequestItem[];
-  /** Estimate only — the seller confirms the real total when they follow up. */
+  /** Estimate only: the seller confirms the real total when they follow up. */
   totalEstimate: number;
   currency: string;
   customerName: string;
@@ -135,7 +135,7 @@ export const WA_REQUEST_TEXT = {
 
 /**
  * Build the wa.me message body for an order request. It carries the cart, an
- * estimate total, the customer's contact + fulfilment, and a short ref code — but
+ * estimate total, the customer's contact + fulfilment, and a short ref code, but
  * no order number and no tracking link (there is no order yet). One tested
  * function so the storefront and tests agree on the exact text.
  */

@@ -9,7 +9,7 @@ import { ADMIN_STRINGS as S } from './adminStrings';
 const PAGE_SIZE = 25;
 
 /** The deleted-by-owner list opened by the Deleted tile: the shops an owner closed
- *  themselves (archived). Read-only reference — shop name, owner name and email as
+ *  themselves (archived). Read-only reference: shop name, owner name and email as
  *  admins see them on store pages, and when it was deleted. Searchable by shop or
  *  owner, newest deletion first, paged so a long list never renders all at once. */
 export function AdminDeletedList({ shops }: { shops: AdminMerchantSummary[] }) {

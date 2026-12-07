@@ -39,7 +39,7 @@ export function toPreviewProduct(p: PreviewProductInput, index: number): Product
   const onSale = sale != null && sale < price && saleActiveNow(p.saleStart, p.saleEnd);
   const stock = p.quantity.trim() === '' ? 0 : Math.max(0, Math.trunc(Number(p.quantity)) || 0);
   return {
-    id: index + 1, // synthetic, stable per position — preview only
+    id: index + 1, // synthetic, stable per position, preview only
     merchantId: 0,
     name: p.name.trim() || 'New product',
     description: p.description.trim() || null,

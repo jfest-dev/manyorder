@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { MENU, BOTTOM_TABS, MORE_ITEMS, activeBottomTab } from './merchantMenu';
 
-describe('merchantMenu — one shared source for sidebar and bottom bar', () => {
+describe('merchantMenu: one shared source for sidebar and bottom bar', () => {
   it('the bottom bar has the four primary tabs in order', () => {
     expect(BOTTOM_TABS.map((t) => t.label)).toEqual(['Home', 'Orders', 'Products', 'Customers']);
     expect(BOTTOM_TABS.map((t) => t.screen)).toEqual(['dashboard', 'orders-all', 'products-all', 'customers']);

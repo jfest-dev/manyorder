@@ -35,7 +35,7 @@ function renderEdit() {
 beforeEach(() => { cleanup(); mockMatchMedia(false); });
 
 describe('EditProduct live preview + photo box', () => {
-  it('shows the real product page preview — no initials header, no fake Order now', async () => {
+  it('shows the real product page preview: no initials header, no fake Order now', async () => {
     renderEdit();
     const preview = await screen.findByTestId('product-page-preview');
     expect(within(preview).getByText('Flat White')).toBeTruthy();

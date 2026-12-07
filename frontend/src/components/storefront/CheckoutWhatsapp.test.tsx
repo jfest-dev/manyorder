@@ -57,13 +57,13 @@ beforeEach(() => {
 });
 afterEach(() => { vi.restoreAllMocks(); });
 
-describe('Checkout — Order on WhatsApp (synchronous, Safari-safe)', () => {
+describe('Checkout: Order on WhatsApp (synchronous, Safari-safe)', () => {
   it('opens wa.me synchronously within the click (no await before navigation) and fires the background save', () => {
     const openSpy = vi.spyOn(window, 'open').mockReturnValue({} as Window);
     renderCheckout();
     fillContact();
 
-    // Click and assert window.open happened by the time the SYNCHRONOUS dispatch returns —
+    // Click and assert window.open happened by the time the SYNCHRONOUS dispatch returns:
     // no await, no waitFor. If the handler awaited before opening, this would still be
     // unregistered here (and iOS Safari would block the popup).
     fireEvent.click(screen.getByText(/Order on WhatsApp/i));
@@ -94,7 +94,7 @@ describe('Checkout — Order on WhatsApp (synchronous, Safari-safe)', () => {
     renderCheckout();
     fillContact();
     fireEvent.click(screen.getByText(/Order on WhatsApp/i));
-    // open first, then save — the save (keepalive/sendBeacon) can't delay the navigation.
+    // open first, then save, the save (keepalive/sendBeacon) can't delay the navigation.
     expect(order).toEqual(['open', 'save']);
   });
 

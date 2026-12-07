@@ -26,7 +26,7 @@ function stripComments(src: string): string {
 const NATIVE_SELECT = /<select[\s/>]/;
 
 describe('no native <select> in frontend/src', () => {
-  it('uses the shared Dropdown (Select) everywhere — no native <select> remains', () => {
+  it('uses the shared Dropdown (Select) everywhere: no native <select> remains', () => {
     const hits: string[] = [];
     for (const file of sourceFiles(SRC)) {
       if (file.endsWith(SELF)) continue;

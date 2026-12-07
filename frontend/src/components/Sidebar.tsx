@@ -43,7 +43,7 @@ export function Sidebar({
   const dropdownOpenRef = useRef(showStoreDropdown);
   dropdownOpenRef.current = showStoreDropdown;
   const activeStore = stores.find(s => s.id === activeStoreId) || stores[0];
-  // Any store other than the active one with unseen orders — surfaces on the
+  // Any store other than the active one with unseen orders, surfaces on the
   // switcher (collapsed dot + per-store dots) so cross-store activity is visible
   // without switching. The active store's own count shows on the Orders item.
   const otherStoreHasNew = stores.some(

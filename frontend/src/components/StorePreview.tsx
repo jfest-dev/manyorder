@@ -20,7 +20,7 @@ interface StorePreviewProps {
  * form's current values, so every field the real shop shows appears here and updates as
  * the seller types. The same button colour rule applies: the exact saved colour (white
  * text) only for Add to cart and the selected category, black otherwise and when there is
- * no colour — set here once via {@link storefrontTheme} on the frame.
+ * no colour: set here once via {@link storefrontTheme} on the frame.
  */
 export function StorePreview({ store, products, label = 'Live preview', caption }: StorePreviewProps) {
   return (

@@ -128,7 +128,7 @@ export function BottomNav({ activeItem, onNavigate, unseenCount = 0 }: Props) {
             <div style={{ display: 'flex', justifyContent: 'center', padding: '6px 0 10px' }}>
               <span style={{ width: '36px', height: '4px', borderRadius: '2px', background: 'var(--border-strong)' }} />
             </div>
-            {/* Company logo header — the ManyOrder mark + wordmark exactly as the app
+            {/* Company logo header, the ManyOrder mark + wordmark exactly as the app
                 shows them, presented as a brand lockup, not a menu row: a plain div
                 (not tappable, no arrow, no pressed highlight, no icon box), with extra
                 space around it and a thin divider below before the menu rows start. */}

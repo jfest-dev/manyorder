@@ -393,8 +393,8 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
   );
 
   // The merchant list is filtered in the browser (no round-trip per filter). The filter
-  // and search pass itself is cheap — measured at about 1 ms over 5,000 generated orders
-  // and about 3 ms over 20,000 — so the limit is not the matching but rendering every
+  // and search pass itself is cheap, measured at about 1 ms over 5,000 generated orders
+  // and about 3 ms over 20,000, so the limit is not the matching but rendering every
   // matched row into the table at once. In practice this stays smooth into the low
   // thousands of orders on one store; past that, a store should move to a server-side
   // paged query (as the admin orders list already does) rather than render thousands of
@@ -731,7 +731,7 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
 
   return (
     <div>
-      {/* WhatsApp requests inbox (leads to follow up) — sellers only, not the admin view. */}
+      {/* WhatsApp requests inbox (leads to follow up), sellers only, not the admin view. */}
       {!readOnly && adminMerchantId == null && <WhatsappRequests store={store} onNavigate={onNavigate} />}
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '24px' }}>

@@ -834,14 +834,14 @@ function MerchantApp() {
 
 /** Route the authenticated area by role: Platform Admins get the admin console,
  *  everyone else (MERCHANT/STAFF) gets the merchant dashboard. The server also
- *  enforces this — /admin/** is PLATFORM_ADMIN-only and /merchant/** is not. */
+ *  enforces this: /admin/** is PLATFORM_ADMIN-only and /merchant/** is not. */
 function AuthedApp() {
   const { user, logout } = useAuth();
   useNoindex(); // the signed-in app must not be indexed
   if (user?.role === 'PLATFORM_ADMIN') return <Suspense fallback={<AppLoading full />}><AdminApp /></Suspense>;
   if (user?.role === 'MERCHANT' || user?.role === 'STAFF') return <MerchantApp />;
   // Authenticated but the role is missing/unrecognised: never strand the user in
-  // an empty merchant shell — show a clear message with a way out.
+  // an empty merchant shell, show a clear message with a way out.
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center',
       justifyContent: 'center', gap: 16, padding: 24, textAlign: 'center', background: 'var(--bg-app)' }}>

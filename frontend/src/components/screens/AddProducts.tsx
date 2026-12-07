@@ -79,7 +79,7 @@ export function AddProducts({
   const confirm = useConfirm();
   const dirtyRef = useRef(false);
   // Draft persistence: only IN-PROGRESS (unsaved) rows survive a refresh /
-  // accidental nav — text/schedule fields, not photos (File objects). Once a row
+  // accidental nav: text/schedule fields, not photos (File objects). Once a row
   // is created it is dropped from the draft (see the persist effect below), so a
   // saved product never resurrects as a stale, disabled "Added" row on the next
   // visit. `saved` is session-only: it is neither persisted nor restored. The

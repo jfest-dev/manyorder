@@ -10,7 +10,7 @@ const loginWithGoogle = vi.fn(); // stable across renders (module-level)
 let authUser: { email: string } | null = null;
 
 // Wrap react-router's useNavigate to capture its args (keeping MemoryRouter real),
-// so we can assert sign-in navigates with { replace: true } — no /signin left behind.
+// so we can assert sign-in navigates with { replace: true }, no /signin left behind.
 const { navigateSpy } = vi.hoisted(() => ({ navigateSpy: vi.fn() }));
 vi.mock('react-router-dom', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react-router-dom')>();

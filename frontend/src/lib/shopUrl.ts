@@ -5,8 +5,8 @@
  * production.
  *
  * This is only for links the app follows or copies (Preview store page, Copy store
- * link, the All-stores preview). Fixed metadata — the canonical tag, Open Graph /
- * Twitter tags and support emails — is intentionally NOT built from this and keeps
+ * link, the All-stores preview). Fixed metadata, the canonical tag, Open Graph /
+ * Twitter tags and support emails, is intentionally NOT built from this and keeps
  * the production manyorder.app host.
  */
 export function shopUrl(slug: string): string {

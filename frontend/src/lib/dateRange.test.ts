@@ -46,8 +46,8 @@ describe('formatDay / formatRange', () => {
   it('writes a same-year range as "2 Dec to 8 Dec 2026" with the word to, never a dash', () => {
     const text = formatRange('2026-12-02', '2026-12-08');
     expect(text).toBe('2 Dec to 8 Dec 2026');
-    expect(text).not.toContain('—');
-    expect(text).not.toContain('–');
+    expect(text).not.toContain('\u2014');
+    expect(text).not.toContain('\u2013');
   });
   it('collapses a single-day range to one date', () => {
     expect(formatRange('2026-12-08', '2026-12-08')).toBe('8 Dec 2026');
