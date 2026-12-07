@@ -28,7 +28,7 @@ describe('AdminShopsList', () => {
     // All four shops are listed, the deleted one included.
     expect(screen.getByText('4 shops')).toBeTruthy();
     expect(screen.getByText('Deleted Co')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Alpha' }));
+    fireEvent.click(screen.getByText('Alpha').closest('tr')!);
     expect(onOpen).toHaveBeenCalledWith(1);
   });
 
