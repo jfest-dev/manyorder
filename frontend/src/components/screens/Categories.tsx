@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Plus, Edit2, Trash2, Package } from 'lucide-react';
-import { Card } from '../Card';
 import { Button } from '../Button';
-import { ReorderableList } from '../ReorderableList';
+import { Table, type TableColumn } from '../Table';
+import { EmptyState } from '../EmptyState';
 import { categoriesApi, ApiError, type CategoryResponse } from '../../lib/api';
 
 const COLORS = ['#8B5CF6', '#3B82F6', '#10B981', '#F59E0B', '#EC4899', '#F97316'];
@@ -120,6 +120,57 @@ export function Categories({ storeId }: CategoriesProps) {
     }
   };
 
+  const iconSquare = (category: CategoryResponse) => {
+    const c = category.color || DEFAULT_COLOR;
+    return (
+      <div style={{ width: '40px', height: '40px', borderRadius: '10px', flexShrink: 0, background: `${c}20`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <Package size={20} style={{ color: c }} />
+      </div>
+    );
+  };
+
+  const editBtn = (category: CategoryResponse) => (
+    <button
+      onClick={() => openEdit(category)}
+      aria-label="Edit category"
+      style={{ flexShrink: 0, padding: '8px 12px', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-field)', background: 'var(--bg-card)', cursor: 'pointer', fontSize: '13px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+    >
+      <Edit2 size={14} /> Edit
+    </button>
+  );
+  const deleteBtn = (category: CategoryResponse) => (
+    <button
+      onClick={() => setDeletingCategory(category)}
+      aria-label="Delete category"
+      style={{ flexShrink: 0, padding: '8px 12px', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-field)', background: 'var(--bg-card)', cursor: 'pointer', fontSize: '13px', display: 'inline-flex', alignItems: 'center', gap: '6px', color: '#DC2626' }}
+    >
+      <Trash2 size={14} /> Delete
+    </button>
+  );
+
+  const columns: TableColumn<CategoryResponse>[] = [
+    {
+      key: 'category', header: 'Category', cell: (category) => (
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          {iconSquare(category)}
+          <span style={{ fontWeight: 600 }}>{category.name}</span>
+        </div>
+      ),
+    },
+    {
+      key: 'products', header: 'Products', cell: (category) => (
+        <span style={{ color: 'var(--text-secondary)' }}>
+          {category.productCount} {category.productCount === 1 ? 'product' : 'products'}
+        </span>
+      ),
+    },
+    {
+      key: 'actions', header: '', align: 'right', cell: (category) => (
+        <div style={{ display: 'inline-flex', gap: '8px' }}>{editBtn(category)}{deleteBtn(category)}</div>
+      ),
+    },
+  ];
+
   return (
     <div>
       {/* Header */}
@@ -142,83 +193,32 @@ export function Categories({ storeId }: CategoriesProps) {
         <p className="text-small" style={{ color: '#DC2626', marginBottom: '16px' }}>{loadError}</p>
       )}
 
-      {loading ? (
-        <p className="text-small" style={{ color: 'var(--text-secondary)' }}>Loading categories…</p>
-      ) : categories.length === 0 ? (
-        <Card>
-          <div style={{ textAlign: 'center', padding: '24px' }}>
-            <Package size={28} style={{ color: 'var(--text-secondary)', marginBottom: '8px' }} />
-            <p className="text-small" style={{ color: 'var(--text-secondary)' }}>
-              No categories yet. Add one to start organizing your products.
-            </p>
-          </div>
-        </Card>
-      ) : (
-        <>
-          <p className="text-xs" style={{ color: 'var(--text-muted)', marginBottom: '12px' }}>
-            Drag the grip to reorder. This is the order categories appear on your storefront.
-          </p>
-          <ReorderableList
-            items={categories}
-            getKey={(category) => category.id}
-            onReorder={handleReorder}
-            renderRow={(category, { handle, setNodeRef, dragging }) => {
-              const c = category.color || DEFAULT_COLOR;
-              return (
-                <div
-                  ref={setNodeRef as (el: HTMLDivElement | null) => void}
-                  style={{
-                    display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '10px',
-                    padding: '12px 14px', background: 'var(--bg-card)',
-                    border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-medium)',
-                    opacity: dragging ? 0.6 : 1,
-                  }}
-                >
-                  {handle}
-                  <div
-                    style={{
-                      width: '40px', height: '40px', borderRadius: '10px', flexShrink: 0,
-                      background: `${c}20`, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    }}
-                  >
-                    <Package size={20} style={{ color: c }} />
-                  </div>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div className="text-small" style={{ fontWeight: 600 }}>{category.name}</div>
-                    <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-                      {category.productCount} {category.productCount === 1 ? 'product' : 'products'}
-                    </p>
-                  </div>
-                  <button
-                    onClick={() => openEdit(category)}
-                    aria-label="Edit category"
-                    style={{
-                      flexShrink: 0, padding: '8px 12px', border: '1px solid var(--border-subtle)',
-                      borderRadius: 'var(--radius-field)', background: 'var(--bg-card)', cursor: 'pointer',
-                      fontSize: '13px', display: 'inline-flex', alignItems: 'center', gap: '6px',
-                    }}
-                  >
-                    <Edit2 size={14} />
-                    Edit
-                  </button>
-                  <button
-                    onClick={() => setDeletingCategory(category)}
-                    aria-label="Delete category"
-                    style={{
-                      flexShrink: 0, padding: '8px 12px', border: '1px solid var(--border-subtle)',
-                      borderRadius: 'var(--radius-field)', background: 'var(--bg-card)', cursor: 'pointer',
-                      fontSize: '13px', display: 'inline-flex', alignItems: 'center', gap: '6px', color: '#DC2626',
-                    }}
-                  >
-                    <Trash2 size={14} />
-                    Delete
-                  </button>
-                </div>
-              );
-            }}
-          />
-        </>
-      )}
+      <Table
+        columns={columns}
+        rows={categories}
+        getKey={(category) => category.id}
+        loading={loading}
+        loadingText="Loading categories…"
+        empty={<EmptyState text="No categories yet. Add one to start organizing your products." />}
+        reorderable
+        onReorder={handleReorder}
+        reorderNote="Drag the grip to reorder. This is the order categories appear on your storefront."
+        renderCard={(category, { handle }) => (
+          <>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              {handle}
+              {iconSquare(category)}
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div className="text-small" style={{ fontWeight: 600 }}>{category.name}</div>
+                <p className="text-xs" style={{ color: 'var(--text-secondary)', margin: 0 }}>
+                  {category.productCount} {category.productCount === 1 ? 'product' : 'products'}
+                </p>
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: '8px', marginTop: '12px' }}>{editBtn(category)}{deleteBtn(category)}</div>
+          </>
+        )}
+      />
 
       {/* Add / Edit Category Modal */}
       {(showAddModal || editingCategory) && (
