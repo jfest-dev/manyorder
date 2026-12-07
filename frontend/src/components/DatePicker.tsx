@@ -22,6 +22,10 @@ interface DatePickerProps {
   min?: string;                  // earliest selectable 'YYYY-MM-DD'
   placeholder?: string;
   ariaLabel?: string;
+  /** Stacking layer for the calendar popover. Defaults to 1100; callers that open
+   *  the field from inside their own overlay (such as the date range bottom sheet,
+   *  z-index 1200) pass a higher value so the calendar sits above it. */
+  contentZIndex?: number;
 }
 
 /**
@@ -29,7 +33,7 @@ interface DatePickerProps {
  * styled via .mo-popover-content / .mo-daypicker in index.css to match the app's
  * dialogs. Replaces native <input type="date"> so the calendar isn't browser chrome.
  */
-export function DatePicker({ value, onChange, min, placeholder = 'Select date', ariaLabel }: DatePickerProps) {
+export function DatePicker({ value, onChange, min, placeholder = 'Select date', ariaLabel, contentZIndex = 1100 }: DatePickerProps) {
   const [open, setOpen] = useState(false);
   const selected = parseYmd(value);
   const minDate = min ? parseYmd(min) : undefined;
@@ -76,7 +80,7 @@ export function DatePicker({ value, onChange, min, placeholder = 'Select date', 
         )}
       </div>
       <Popover.Portal>
-        <Popover.Content className="mo-popover-content" align="start" sideOffset={6} style={{ zIndex: 1100 }}>
+        <Popover.Content className="mo-popover-content" align="start" sideOffset={6} style={{ zIndex: contentZIndex }}>
           <DayPicker
             className="mo-daypicker"
             mode="single"

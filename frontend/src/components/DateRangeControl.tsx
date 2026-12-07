@@ -13,7 +13,13 @@ function useDismiss(open: boolean, onClose: () => void, ref: React.RefObject<HTM
   useEffect(() => {
     if (!open) return;
     const onPointer = (e: Event) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) onClose();
+      const target = e.target as Node | null;
+      if (ref.current && target && ref.current.contains(target)) return;
+      // The Start/End calendars are Radix Popover portals rendered at the document
+      // body, outside this wrapper. A tap on a day must pick the date, not dismiss
+      // the panel, so ignore any pointer event inside that calendar layer.
+      if (target instanceof Element && target.closest('[data-radix-popper-content-wrapper]')) return;
+      onClose();
     };
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     document.addEventListener('mousedown', onPointer);
@@ -26,6 +32,10 @@ function useDismiss(open: boolean, onClose: () => void, ref: React.RefObject<HTM
     };
   }, [open, onClose, ref]);
 }
+
+// The phone bottom sheet sits at z-index 1200; the Start/End calendars must float
+// above it (and above the 1100 desktop panel), so they open on a higher layer.
+const CALENDAR_Z = 1300;
 
 interface Props {
   value: DateRangeValue;
@@ -121,7 +131,9 @@ export function DateRangeControl({
         border: open ? '1px solid var(--primary-solid)' : '1px solid var(--border-strong)',
         borderRadius: 'var(--radius-field)', background: 'var(--bg-card)', cursor: 'pointer',
         fontFamily: 'inherit', fontSize: 14, fontWeight: 600, color: 'var(--text-primary)',
-        outline: 'none', maxWidth: '100%',
+        outline: 'none',
+        // Full width on phones (guideline); content width on desktop.
+        width: phone ? '100%' : undefined, maxWidth: '100%',
       }}
     >
       <Calendar size={16} aria-hidden style={{ flexShrink: 0, color: 'var(--text-secondary)' }} />
@@ -131,7 +143,7 @@ export function DateRangeControl({
           {triggerDates}
         </span>
       )}
-      <ChevronDown size={16} aria-hidden style={{ flexShrink: 0, color: 'var(--text-muted)', transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s ease' }} />
+      <ChevronDown size={16} aria-hidden style={{ flexShrink: 0, color: 'var(--text-muted)', marginLeft: 'auto', transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s ease' }} />
     </button>
   );
 
@@ -167,11 +179,11 @@ export function DateRangeControl({
         <div style={{ padding: '8px 10px 4px', display: 'flex', flexDirection: 'column', gap: 10, borderTop: '1px solid var(--border-subtle)', marginTop: 4 }}>
           <div>
             <label className="text-xs" style={{ display: 'block', color: 'var(--text-secondary)', fontWeight: 600, marginBottom: 6 }}>Start date</label>
-            <DatePicker value={draftFrom} onChange={setDraftFrom} placeholder="Start date" ariaLabel="Custom range start date" />
+            <DatePicker value={draftFrom} onChange={setDraftFrom} placeholder="Start date" ariaLabel="Custom range start date" contentZIndex={CALENDAR_Z} />
           </div>
           <div>
             <label className="text-xs" style={{ display: 'block', color: 'var(--text-secondary)', fontWeight: 600, marginBottom: 6 }}>End date</label>
-            <DatePicker value={draftTo} onChange={setDraftTo} min={draftFrom || undefined} placeholder="End date" ariaLabel="Custom range end date" />
+            <DatePicker value={draftTo} onChange={setDraftTo} min={draftFrom || undefined} placeholder="End date" ariaLabel="Custom range end date" contentZIndex={CALENDAR_Z} />
           </div>
           <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
             <Button variant="primary" size="small" onClick={applyCustom} disabled={!isCustomValid(draftFrom, draftTo)}>Apply</Button>
@@ -182,7 +194,7 @@ export function DateRangeControl({
   );
 
   return (
-    <div ref={wrap} style={{ position: 'relative', display: 'inline-block', maxWidth: '100%' }}>
+    <div ref={wrap} style={{ position: 'relative', display: phone ? 'block' : 'inline-block', width: phone ? '100%' : undefined, maxWidth: '100%' }}>
       {trigger}
       {open && !phone && (
         <div
