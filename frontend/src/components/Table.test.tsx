@@ -53,6 +53,23 @@ describe('Table', () => {
     expect(within(firstRow).getByRole('button', { name: 'Drag to reorder' })).toBeTruthy();
   });
 
+  it('omits the header row when hideHeader is set (feed-style lists)', () => {
+    const { container } = render(<Table columns={COLS} rows={ROWS} getKey={(r) => r.id} hideHeader />);
+    const desktop = container.querySelector('.mo-table-desktop') as HTMLElement;
+    expect(desktop.querySelector('thead')).toBeNull();
+    expect(within(desktop).queryByRole('columnheader')).toBeNull();
+    // Rows are unaffected.
+    expect(desktop.querySelectorAll('tbody tr').length).toBe(3);
+  });
+
+  it('carries the shared 24px-above-the-card spacing on its block, reset for a first child', () => {
+    const { container } = render(<Table columns={COLS} rows={ROWS} getKey={(r) => r.id} />);
+    expect(container.querySelector('.mo-table-block')).toBeTruthy();
+    const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8');
+    expect(css).toMatch(/\.mo-table-block\s*{\s*margin-top:\s*24px;?\s*}/);
+    expect(css).toMatch(/\.mo-table-block:first-child\s*{\s*margin-top:\s*0;?\s*}/);
+  });
+
   it('has no grip column when not reorderable', () => {
     const { container } = render(<Table columns={COLS} rows={ROWS} getKey={(r) => r.id} />);
     const desktop = container.querySelector('.mo-table-desktop') as HTMLElement;

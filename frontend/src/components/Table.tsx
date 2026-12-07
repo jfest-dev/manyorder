@@ -62,6 +62,8 @@ export interface TableProps<T> {
    *  pairs. `handle` is the drag grip (null when not reorderable). */
   renderCard?: (row: T, args: { handle: ReactNode | null }) => ReactNode;
   stickyHeader?: boolean;
+  /** Omit the header row (for feed-like lists that have no column labels). */
+  hideHeader?: boolean;
   className?: string;
   'aria-label'?: string;
 }
@@ -78,7 +80,7 @@ export function Table<T>({
   columns, rows, getKey, onRowClick,
   loading, loadingText = 'Loading…', error, empty,
   reorderable, onReorder, reorderDisabled, reorderNote,
-  renderCard, stickyHeader, className, ...rest
+  renderCard, stickyHeader, hideHeader, className, ...rest
 }: TableProps<T>) {
   const ariaLabel = rest['aria-label'];
   const showGrip = !!reorderable;
@@ -137,12 +139,14 @@ export function Table<T>({
   const desktop = (
     <div className="mo-table-desktop" style={{ overflowX: 'auto' }}>
       <table className={`mo-table${stickyHeader ? ' mo-table-sticky' : ''}`} aria-label={ariaLabel}>
-        <thead>
-          <tr>
-            {showGrip && <th className="mo-table-grip-col" aria-hidden />}
-            {columns.map(headerCell)}
-          </tr>
-        </thead>
+        {!hideHeader && (
+          <thead>
+            <tr>
+              {showGrip && <th className="mo-table-grip-col" aria-hidden />}
+              {columns.map(headerCell)}
+            </tr>
+          </thead>
+        )}
         <tbody>
           {reorderable ? (
             <ReorderableList
@@ -212,7 +216,7 @@ export function Table<T>({
   );
 
   return (
-    <div className={className}>
+    <div className={`mo-table-block${className ? ` ${className}` : ''}`}>
       {reorderNote != null && rows.length > 0 && !loading && !error && (
         <p className="mo-table-note">{reorderNote}</p>
       )}

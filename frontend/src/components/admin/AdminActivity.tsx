@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { adminApi, AdminAuditLogEntry, AdminMerchantSummary, ApiError } from '../../lib/api';
 import { formatDateTime } from '../../lib/adminDatetime';
 import { Select } from '../Select';
+import { Table, type TableColumn } from '../Table';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { ADMIN_FONT } from './adminTokens';
 import { readableAction } from './adminActions';
@@ -70,6 +71,37 @@ export function AdminActivity({ onOpenStore }: Props) {
     return null;
   };
 
+  // Line one: the action and the shop it was done to (the shop name once, clickable).
+  const activityNode = (a: AdminAuditLogEntry) => {
+    const storeName = storeNameFor(a);
+    return (
+      <span style={{ fontWeight: 600 }}>
+        {readableAction(a.action)}
+        {storeName && a.merchantId != null ? (
+          <span style={{ fontWeight: 400, color: 'var(--text-secondary)' }}> · <button type="button" onClick={() => onOpenStore(a.merchantId!)}
+            style={{ background: 'none', border: 'none', padding: 0, color: 'var(--primary-solid)', cursor: 'pointer', fontWeight: 600, fontSize: 'inherit' }}>{storeName}</button></span>
+        ) : storeName ? <span style={{ fontWeight: 400, color: 'var(--text-secondary)' }}> · {storeName}</span> : null}
+      </span>
+    );
+  };
+
+  // The actor and when it happened (and whether the owner was emailed).
+  const metaNode = (a: AdminAuditLogEntry) => (
+    <>
+      <div className="text-xs" style={{ color: 'var(--text-secondary)', wordBreak: 'break-all' }}>{a.actorName || 'Platform admin'}</div>
+      <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
+        {formatDateTime(a.createdAt)}
+        {a.emailSent === true ? ' · emailed owner' : a.emailSent === false ? ' · no email' : ''}
+      </div>
+    </>
+  );
+
+  // A feed, not a columnar table: no header row, two columns (what happened, by whom/when).
+  const columns: TableColumn<AdminAuditLogEntry>[] = [
+    { key: 'activity', cell: activityNode },
+    { key: 'meta', align: 'right', cell: metaNode },
+  ];
+
   return (
     <div>
       <h2 style={{ fontSize: ADMIN_FONT.heading, fontWeight: 700, margin: '0 0 4px' }}>Activity</h2>
@@ -87,33 +119,19 @@ export function AdminActivity({ onOpenStore }: Props) {
         <p className="text-small" style={{ color: 'var(--text-muted)' }}>No admin activity yet.</p>
       ) : (
         <>
-          <div style={{ border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-medium)' }}>
-            {pageItems.map((a) => {
-              const storeName = storeNameFor(a);
-              return (
-              <div key={a.id} style={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row',
-                justifyContent: 'space-between', gap: isMobile ? 4 : 16, padding: '10px 14px', borderTop: '1px solid var(--border-subtle)' }}>
-                <div style={{ minWidth: 0 }}>
-                  {/* Line one: the action and the shop it was done to (the shop name once, clickable). */}
-                  <div className="text-small" style={{ fontWeight: 600 }}>
-                    {readableAction(a.action)}
-                    {storeName && a.merchantId != null ? (
-                      <span style={{ fontWeight: 400, color: 'var(--text-secondary)' }}> · <button type="button" onClick={() => onOpenStore(a.merchantId!)}
-                        style={{ background: 'none', border: 'none', padding: 0, color: 'var(--primary-solid)', cursor: 'pointer', fontWeight: 600, fontSize: 'inherit' }}>{storeName}</button></span>
-                    ) : storeName ? <span style={{ fontWeight: 400, color: 'var(--text-secondary)' }}> · {storeName}</span> : null}
-                  </div>
-                </div>
-                <div style={{ textAlign: isMobile ? 'left' : 'right', flexShrink: 0 }}>
-                  <div className="text-xs" style={{ color: 'var(--text-secondary)', wordBreak: 'break-all' }}>{a.actorName || 'Platform admin'}</div>
-                  <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                    {formatDateTime(a.createdAt)}
-                    {a.emailSent === true ? ' · emailed owner' : a.emailSent === false ? ' · no email' : ''}
-                  </div>
-                </div>
-              </div>
-              );
-            })}
-          </div>
+          <Table
+            columns={columns}
+            rows={pageItems}
+            getKey={(a) => a.id}
+            hideHeader
+            aria-label="Admin activity"
+            renderCard={(a) => (
+              <>
+                <div className="text-small">{activityNode(a)}</div>
+                <div style={{ marginTop: 4 }}>{metaNode(a)}</div>
+              </>
+            )}
+          />
 
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 12, flexWrap: 'wrap' }}>
             <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>

@@ -842,6 +842,11 @@ select:autofill {
 
 /* Shared table: one card for every list of rows (merchant + admin, draggable or
    not). Desktop is a clipped card with a table; phones become a list of cards. */
+/* The shared 24px of space above a table card and whatever sits above it. It lives
+   here, on the block the Table always renders, so no screen sets a one-off margin;
+   it collapses to 0 when the table is the first thing in its container. */
+.mo-table-block { margin-top: 24px; }
+.mo-table-block:first-child { margin-top: 0; }
 .mo-table-card {
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);

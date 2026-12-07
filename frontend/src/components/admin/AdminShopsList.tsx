@@ -70,22 +70,25 @@ export function AdminShopsList({ shops, initialChip, onOpenStore }: {
         <span className="text-xs" style={{ color: 'var(--text-muted)', fontWeight: 600 }}>{S.shops.count(rows.length)}</span>
       </div>
 
-      <Table
-        columns={columns}
-        rows={rows}
-        getKey={(s) => s.id}
-        onRowClick={(s) => onOpenStore(s.id)}
-        empty={S.shops.none}
-        renderCard={(s) => (
-          <>
-            <div style={{ fontWeight: 600, color: 'var(--primary-solid)' }}>{s.name}</div>
-            <div className="text-xs" style={{ color: 'var(--text-secondary)', marginTop: 2 }}>{s.ownerName}</div>
-            <div className="text-xs" style={{ color: 'var(--text-secondary)', marginTop: 2 }}>
-              {S.shops.status[s.status]}{s.protectedFromDeletion ? ` · ${S.shops.protectedTag}` : ''} · {s.ordersLast30Days} · {s.lastOrderAt ? formatDateTime(s.lastOrderAt) : '—'}
-            </div>
-          </>
-        )}
-      />
+      {/* The list sits in a gap:12 panel; the card's own top spacing collapses here. */}
+      <div>
+        <Table
+          columns={columns}
+          rows={rows}
+          getKey={(s) => s.id}
+          onRowClick={(s) => onOpenStore(s.id)}
+          empty={S.shops.none}
+          renderCard={(s) => (
+            <>
+              <div style={{ fontWeight: 600, color: 'var(--primary-solid)' }}>{s.name}</div>
+              <div className="text-xs" style={{ color: 'var(--text-secondary)', marginTop: 2 }}>{s.ownerName}</div>
+              <div className="text-xs" style={{ color: 'var(--text-secondary)', marginTop: 2 }}>
+                {S.shops.status[s.status]}{s.protectedFromDeletion ? ` · ${S.shops.protectedTag}` : ''} · {s.ordersLast30Days} · {s.lastOrderAt ? formatDateTime(s.lastOrderAt) : '—'}
+              </div>
+            </>
+          )}
+        />
+      </div>
     </div>
   );
 }

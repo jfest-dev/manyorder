@@ -54,19 +54,22 @@ export function AdminDeletedList({ shops }: { shops: AdminMerchantSummary[] }) {
         style={{ width: '100%', maxWidth: 320, padding: '8px 10px', borderRadius: 'var(--radius-field)', border: '1px solid var(--border-strong)', fontSize: ADMIN_FONT.body }} />
       <span className="text-xs" style={{ color: 'var(--text-muted)', fontWeight: 600 }}>{S.deleted.count(matched.length)}</span>
 
-      <Table
-        columns={columns}
-        rows={rows}
-        getKey={(s) => s.id}
-        empty={S.deleted.noneMatch}
-        renderCard={(s) => (
-          <>
-            <div style={{ fontWeight: 700 }}>{s.name}</div>
-            <div className="text-xs" style={{ color: 'var(--text-secondary)', marginTop: 2 }}>{s.ownerName} · {s.ownerEmail}</div>
-            <div className="text-xs" style={{ color: 'var(--text-muted)', marginTop: 2 }}>{S.shops.deletedWhen} {s.archivedAt ? formatDateTime(s.archivedAt) : '—'}</div>
-          </>
-        )}
-      />
+      {/* The list sits in a gap:12 panel; the card's own top spacing collapses here. */}
+      <div>
+        <Table
+          columns={columns}
+          rows={rows}
+          getKey={(s) => s.id}
+          empty={S.deleted.noneMatch}
+          renderCard={(s) => (
+            <>
+              <div style={{ fontWeight: 700 }}>{s.name}</div>
+              <div className="text-xs" style={{ color: 'var(--text-secondary)', marginTop: 2 }}>{s.ownerName} · {s.ownerEmail}</div>
+              <div className="text-xs" style={{ color: 'var(--text-muted)', marginTop: 2 }}>{S.shops.deletedWhen} {s.archivedAt ? formatDateTime(s.archivedAt) : '—'}</div>
+            </>
+          )}
+        />
+      </div>
 
       {matched.length > PAGE_SIZE && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
