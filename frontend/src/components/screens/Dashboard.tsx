@@ -3,8 +3,7 @@ import { TrendingUp, ShoppingCart, DollarSign, RotateCcw, XCircle, Star, Chevron
 import { Card } from '../Card';
 import { ordersApi, adminApi, OrderResponse } from '../../lib/api';
 import { formatMoney } from '../../lib/currency';
-import { computeOrderStats, ordersInDateRange, ordersInMonth, monthsWithSales, topProductsByUnits } from '../../lib/orderStats';
-import { Select } from '../Select';
+import { computeOrderStats, ordersInDateRange, topProductsByUnits } from '../../lib/orderStats';
 import { DateRangeControl } from '../DateRangeControl';
 import { resolveRange, formatRange, RANGE_PRESET_LABEL, type DateRangeValue, type RangePreset } from '../../lib/dateRange';
 import { ORDER_STATUS_STYLES } from '../StatusBadge';
@@ -17,16 +16,15 @@ interface DashboardProps {
   adminMerchantId?: number;
 }
 
-// The dashboard tiles scope to one shared date range. The guideline seven presets
-// plus All time (this screen has always offered an all-time view).
+// The dashboard tiles scope to one shared date range, and the Top products card has
+// its own independent one. Both offer the guideline seven presets plus All time (this
+// screen has always offered an all-time view).
 const DASHBOARD_RANGE_OPTIONS: RangePreset[] = ['today', 'yesterday', '7d', '30d', 'month', 'last_month', 'custom', 'all'];
 
 const STATUS_LABEL: Record<string, string> = {
   PENDING: 'Pending', CONFIRMED: 'Confirmed', PREPARING: 'Preparing', READY: 'Ready',
   OUT_FOR_DELIVERY: 'Out for Delivery', DELIVERED: 'Delivered', COMPLETED: 'Completed', CANCELLED: 'Cancelled',
 };
-
-const ALL_TIME = 'all';
 
 const RECENT_LIMIT = 5;
 const TOP_LIMIT = 5;
@@ -68,8 +66,8 @@ export function Dashboard({ store, onNavigate, adminMerchantId }: DashboardProps
   const [error, setError] = useState<string | null>(null);
   // One shared date range for the tiles. Default stays Last 30 days.
   const [rangeValue, setRangeValue] = useState<DateRangeValue>({ preset: '30d', from: '', to: '' });
-  // Top products has its own picker: 'all' or a specific 'YYYY-MM' month.
-  const [topMonth, setTopMonth] = useState<string>(ALL_TIME);
+  // Top products has its own independent date range. Default stays All time.
+  const [topRangeValue, setTopRangeValue] = useState<DateRangeValue>({ preset: 'all', from: '', to: '' });
 
   useEffect(() => {
     let cancelled = false;
@@ -93,17 +91,12 @@ export function Dashboard({ store, onNavigate, adminMerchantId }: DashboardProps
   );
   const stats = useMemo(() => computeOrderStats(windowed), [windowed]);
 
-  // Month picker options: "All time" plus every month that has fulfilled sales.
-  const monthOptions = useMemo(() => monthsWithSales(orders), [orders]);
-  const topSelectOptions = useMemo(
-    () => [{ value: ALL_TIME, label: 'All time' }, ...monthOptions.map((m) => ({ value: m.key, label: m.label }))],
-    [monthOptions],
-  );
-  // Guard against a selected month that is no longer in the list (defensive).
-  const effectiveTopMonth = topMonth !== ALL_TIME && !monthOptions.some((m) => m.key === topMonth) ? ALL_TIME : topMonth;
+  // Top products uses its own date range (resolved to concrete calendar dates),
+  // filtered in the browser like the tiles.
+  const { from: topFrom, to: topTo } = resolveRange(topRangeValue);
   const topProducts = useMemo(
-    () => topProductsByUnits(effectiveTopMonth === ALL_TIME ? orders : ordersInMonth(orders, effectiveTopMonth), TOP_LIMIT),
-    [orders, effectiveTopMonth],
+    () => topProductsByUnits(topRangeValue.preset === 'all' ? orders : ordersInDateRange(orders, topFrom, topTo), TOP_LIMIT),
+    [orders, topRangeValue.preset, topFrom, topTo],
   );
   const recent = useMemo(
     () => [...orders]
@@ -160,19 +153,17 @@ export function Dashboard({ store, onNavigate, adminMerchantId }: DashboardProps
                   <div style={{ fontSize: 16, fontWeight: 700 }}>Top products</div>
                   <span className="text-xs" style={{ color: 'var(--text-muted)' }}>by units sold</span>
                   <div style={{ marginLeft: 'auto' }}>
-                    <Select
-                      value={effectiveTopMonth}
-                      onChange={setTopMonth}
-                      options={topSelectOptions}
+                    <DateRangeControl
+                      value={topRangeValue}
+                      onChange={setTopRangeValue}
+                      options={DASHBOARD_RANGE_OPTIONS}
                       ariaLabel="Top products period"
-                      height={32}
-                      triggerStyle={{ minWidth: 150 }}
                     />
                   </div>
                 </div>
                 {topProducts.length === 0 ? (
                   <div style={{ color: 'var(--text-muted)', fontSize: 13 }}>
-                    {effectiveTopMonth === ALL_TIME ? 'No completed sales yet.' : 'No completed sales in this month.'}
+                    {topRangeValue.preset === 'all' ? 'No completed sales yet.' : 'No completed sales in this period.'}
                   </div>
                 ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>

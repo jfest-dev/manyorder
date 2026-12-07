@@ -31,7 +31,6 @@ export function computeOrderStats(orders: OrderResponse[]): OrderStats {
   return { totalRevenue, totalOrders: orders.length, refundedAmount, cancelledCount };
 }
 
-/** Preset time windows for the Dashboard tiles and top-products list. */
 /** Local-time 'YYYY-MM-DD' key for an ISO datetime, or null if unparseable. */
 function dayKey(iso: string): string | null {
   const d = new Date(iso);
@@ -52,51 +51,6 @@ export function ordersInDateRange(orders: OrderResponse[], start: string, end: s
     const k = dayKey(o.createdAt);
     return k !== null && k >= start && k <= end;
   });
-}
-
-/** Local-time 'YYYY-MM' key for a date, or null if unparseable. */
-function monthKey(iso: string): string | null {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return null;
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-}
-
-/** Human label for a 'YYYY-MM' key, e.g. "August 2026". */
-export function monthLabel(key: string): string {
-  const [y, m] = key.split('-').map(Number);
-  return new Date(y, m - 1, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
-}
-
-/**
- * Orders whose createdAt falls in the given local calendar month ('YYYY-MM').
- * Orders with an unparseable createdAt are excluded.
- */
-export function ordersInMonth(orders: OrderResponse[], key: string): OrderResponse[] {
-  return orders.filter((o) => monthKey(o.createdAt) === key);
-}
-
-export interface MonthOption {
-  key: string;
-  label: string;
-}
-
-/**
- * The calendar months (newest first) that actually contain fulfilled sales,
- * for populating the Top-products month picker. Built from fulfilled orders
- * only (the set Top products counts), so every offered month yields a non-empty
- * list and no dead "nothing to show" entries appear. A month with only
- * pending/cancelled orders is intentionally omitted.
- */
-export function monthsWithSales(orders: OrderResponse[]): MonthOption[] {
-  const keys = new Set<string>();
-  for (const o of orders) {
-    if (!FULFILLED.has(o.status)) continue;
-    const k = monthKey(o.createdAt);
-    if (k) keys.add(k);
-  }
-  return [...keys]
-    .sort((a, b) => b.localeCompare(a)) // 'YYYY-MM' sorts chronologically as strings
-    .map((key) => ({ key, label: monthLabel(key) }));
 }
 
 export interface TopProduct {

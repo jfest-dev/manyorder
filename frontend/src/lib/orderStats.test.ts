@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { OrderResponse, OrderItemResponse, OrderStatus, PaymentStatus } from './api';
-import { computeOrderStats, ordersInDateRange, ordersInMonth, monthsWithSales, monthLabel, topProductsByUnits } from './orderStats';
+import { computeOrderStats, ordersInDateRange, topProductsByUnits } from './orderStats';
 
 // --- fixtures --------------------------------------------------------------
 
@@ -111,61 +111,6 @@ describe('ordersInDateRange', () => {
 
   it('excludes an unparseable createdAt', () => {
     expect(ordersInDateRange([order({ createdAt: 'nope' })], '2026-09-01', '2026-09-30')).toEqual([]);
-  });
-});
-
-// --- ordersInMonth ---------------------------------------------------------
-
-describe('ordersInMonth', () => {
-  it('keeps only orders in the given local calendar month', () => {
-    const orders = [
-      order({ createdAt: new Date(2026, 7, 1, 0, 0, 0).toISOString() }),    // 1 Aug: kept
-      order({ createdAt: new Date(2026, 7, 31, 23, 0, 0).toISOString() }),  // 31 Aug: kept
-      order({ createdAt: new Date(2026, 8, 1, 0, 0, 0).toISOString() }),    // 1 Sep: dropped
-      order({ createdAt: new Date(2026, 6, 31, 23, 0, 0).toISOString() }),  // 31 Jul: dropped
-    ];
-    expect(ordersInMonth(orders, '2026-08')).toHaveLength(2);
-  });
-
-  it('handles the year rollover (December vs January)', () => {
-    const orders = [
-      order({ createdAt: new Date(2025, 11, 15, 12, 0, 0).toISOString() }), // Dec 2025
-      order({ createdAt: new Date(2026, 0, 5, 12, 0, 0).toISOString() }),   // Jan 2026
-    ];
-    expect(ordersInMonth(orders, '2025-12')).toHaveLength(1);
-    expect(ordersInMonth(orders, '2026-01')).toHaveLength(1);
-  });
-
-  it('excludes an unparseable createdAt', () => {
-    expect(ordersInMonth([order({ createdAt: 'nope' })], '2026-08')).toHaveLength(0);
-  });
-});
-
-// --- monthsWithSales / monthLabel ------------------------------------------
-
-describe('monthsWithSales', () => {
-  it('lists only months with fulfilled sales, newest first, with labels', () => {
-    const orders = [
-      order({ status: 'COMPLETED', createdAt: new Date(2026, 7, 10, 12, 0, 0).toISOString() }), // Aug
-      order({ status: 'DELIVERED', createdAt: new Date(2026, 6, 2, 12, 0, 0).toISOString() }),  // Jul
-      order({ status: 'COMPLETED', createdAt: new Date(2026, 7, 20, 12, 0, 0).toISOString() }), // Aug (dedup)
-      order({ status: 'PENDING', createdAt: new Date(2026, 5, 1, 12, 0, 0).toISOString() }),    // Jun: not fulfilled, omitted
-      order({ status: 'CANCELLED', createdAt: new Date(2026, 4, 1, 12, 0, 0).toISOString() }),  // May: omitted
-    ];
-    expect(monthsWithSales(orders)).toEqual([
-      { key: '2026-08', label: monthLabel('2026-08') },
-      { key: '2026-07', label: monthLabel('2026-07') },
-    ]);
-  });
-
-  it('returns an empty list when there are no fulfilled sales', () => {
-    expect(monthsWithSales([order({ status: 'PENDING' })])).toEqual([]);
-  });
-
-  it('monthLabel formats a key as month and year', () => {
-    // Locale-independent check: contains the year and is non-empty.
-    expect(monthLabel('2026-08')).toContain('2026');
-    expect(monthLabel('2026-08').length).toBeGreaterThan(4);
   });
 });
 
