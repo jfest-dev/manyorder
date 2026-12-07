@@ -155,6 +155,8 @@ export const ADMIN_STRINGS = {
     searchPlaceholder: 'Search shops',
     none: 'No shops match.',
     count: (n: number) => `${n.toLocaleString()} ${n === 1 ? 'shop' : 'shops'}`,
+    colShop: 'Shop',
+    colCustomers: 'Customers',
   },
 
   recentActions: {

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { adminApi, AdminCustomersPage, ApiError } from '../../lib/api';
+import { Table, type TableColumn } from '../Table';
 import { ADMIN_FONT } from './adminTokens';
 import { ADMIN_STRINGS as S } from './adminStrings';
 
@@ -34,6 +35,12 @@ export function AdminCustomersList({ onOpenStore }: { onOpenStore: (id: number) 
   const total = data?.totalElements ?? 0;
   const totalPages = data?.totalPages ?? 1;
 
+  type CustRow = AdminCustomersPage['content'][number];
+  const columns: TableColumn<CustRow>[] = [
+    { key: 'shop', header: S.customersList.colShop, cell: (s) => <span style={{ color: 'var(--primary-solid)', fontWeight: 600 }}>{s.shopName}</span> },
+    { key: 'customers', header: S.customersList.colCustomers, align: 'right', cell: (s) => <span style={{ color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>{S.shops.customerCount(s.customerCount)}</span> },
+  ];
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={S.customersList.searchPlaceholder} aria-label={S.customersList.searchPlaceholder}
@@ -43,13 +50,19 @@ export function AdminCustomersList({ onOpenStore }: { onOpenStore: (id: number) 
       {error ? <div className="text-small" style={{ color: 'var(--error-color)' }}>{error}</div>
         : rows.length === 0 ? <div className="text-small" style={{ color: 'var(--text-muted)' }}>{loading ? S.loading : S.customersList.none}</div>
         : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, opacity: loading ? 0.6 : 1 }}>
-            {rows.map((s) => (
-              <div key={s.shopId} style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
-                <button type="button" onClick={() => onOpenStore(s.shopId)} style={linkBtn}>{s.shopName}</button>
-                <span className="text-xs" style={{ color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>{S.shops.customerCount(s.customerCount)}</span>
-              </div>
-            ))}
+          <div style={{ opacity: loading ? 0.6 : 1 }}>
+            <Table
+              columns={columns}
+              rows={rows}
+              getKey={(s) => s.shopId}
+              onRowClick={(s) => onOpenStore(s.shopId)}
+              renderCard={(s) => (
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
+                  <span style={{ color: 'var(--primary-solid)', fontWeight: 600 }}>{s.shopName}</span>
+                  <span className="text-xs" style={{ color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>{S.shops.customerCount(s.customerCount)}</span>
+                </div>
+              )}
+            />
           </div>
         )}
 
@@ -63,11 +76,6 @@ export function AdminCustomersList({ onOpenStore }: { onOpenStore: (id: number) 
     </div>
   );
 }
-
-const linkBtn: React.CSSProperties = {
-  background: 'none', border: 'none', padding: 0, color: 'var(--primary-solid)', cursor: 'pointer',
-  fontWeight: 600, fontSize: 'inherit', textAlign: 'left',
-};
 
 function pagerBtn(disabled: boolean): React.CSSProperties {
   return {

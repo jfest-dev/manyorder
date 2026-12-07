@@ -39,8 +39,8 @@ describe('AdminCustomersList', () => {
   it('opens a shop on click', async () => {
     const onOpen = vi.fn();
     render(<AdminCustomersList onOpenStore={onOpen} />);
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Beta' })).toBeTruthy());
-    fireEvent.click(screen.getByRole('button', { name: 'Beta' }));
+    await waitFor(() => expect(screen.getByText('Beta')).toBeTruthy());
+    fireEvent.click(screen.getByText('Beta').closest('tr')!);
     expect(onOpen).toHaveBeenCalledWith(2);
   });
 });
