@@ -51,7 +51,7 @@ export function AdminShopsList({ shops, initialChip, onOpenStore }: {
       </span>
     ) },
     { key: 'orders', header: S.shops.colOrders30, align: 'right', cell: (s) => s.ordersLast30Days },
-    { key: 'last', header: S.shops.colLastOrder, cell: (s) => <span style={{ color: 'var(--text-secondary)' }}>{s.lastOrderAt ? formatDateTimeCompact(s.lastOrderAt) : '—'}</span> },
+    { key: 'last', header: S.shops.colLastOrder, cell: (s) => <span style={{ color: 'var(--text-secondary)' }}>{s.lastOrderAt ? formatDateTimeCompact(s.lastOrderAt) : '-'}</span> },
   ];
 
   return (
@@ -91,7 +91,7 @@ export function AdminShopsList({ shops, initialChip, onOpenStore }: {
               <div className="text-xs" style={{ color: 'var(--text-secondary)', marginTop: 4, display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                 <MerchantStatusBadge status={s.status} label={S.shops.status[s.status]} />
                 {s.protectedFromDeletion && <span>{S.shops.protectedTag}</span>}
-                <span>{s.ordersLast30Days} · {s.lastOrderAt ? formatDateTime(s.lastOrderAt) : '—'}</span>
+                <span>{s.ordersLast30Days} · {s.lastOrderAt ? formatDateTime(s.lastOrderAt) : '-'}</span>
               </div>
             </>
           )}

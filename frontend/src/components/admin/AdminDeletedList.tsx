@@ -46,7 +46,7 @@ export function AdminDeletedList({ shops }: { shops: AdminMerchantSummary[] }) {
         </span>
       ),
     },
-    { key: 'when', header: S.deleted.colWhen, cell: (s) => <span style={{ color: 'var(--text-secondary)' }}>{s.archivedAt ? formatDateTimeCompact(s.archivedAt) : '—'}</span> },
+    { key: 'when', header: S.deleted.colWhen, cell: (s) => <span style={{ color: 'var(--text-secondary)' }}>{s.archivedAt ? formatDateTimeCompact(s.archivedAt) : '-'}</span> },
   ];
 
   return (
@@ -66,7 +66,7 @@ export function AdminDeletedList({ shops }: { shops: AdminMerchantSummary[] }) {
             <>
               <div style={{ fontWeight: 700 }}>{s.name}</div>
               <div className="text-xs" style={{ color: 'var(--text-secondary)', marginTop: 2 }}>{s.ownerName} · {s.ownerEmail}</div>
-              <div className="text-xs" style={{ color: 'var(--text-muted)', marginTop: 2 }}>{S.shops.deletedWhen} {s.archivedAt ? formatDateTime(s.archivedAt) : '—'}</div>
+              <div className="text-xs" style={{ color: 'var(--text-muted)', marginTop: 2 }}>{S.shops.deletedWhen} {s.archivedAt ? formatDateTime(s.archivedAt) : '-'}</div>
             </>
           )}
         />

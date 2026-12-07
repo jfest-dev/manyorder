@@ -282,7 +282,7 @@ function WhatHappened({ data, onOpenStore }: { data: DashboardData; onOpenStore:
           { key: 'store', header: S.happened.colStore, cell: (s) => <button type="button" onClick={() => onOpenStore(s.id)} style={linkBtn}>{s.name}</button> },
           { key: 'orders', header: S.happened.colOrders, align: 'right', cell: (s) => <>{s.orders}</> },
           { key: 'sales', header: S.happened.colSales, align: 'right', cell: (s) => <>{formatMoney(s.sales, s.currency)}</> },
-          { key: 'last', header: S.happened.colLastOrder, nowrap: true, cell: (s) => <span style={{ color: 'var(--text-secondary)' }}>{s.lastOrderAt ? formatDateTimeCompact(s.lastOrderAt) : '—'}</span> },
+          { key: 'last', header: S.happened.colLastOrder, nowrap: true, cell: (s) => <span style={{ color: 'var(--text-secondary)' }}>{s.lastOrderAt ? formatDateTimeCompact(s.lastOrderAt) : '-'}</span> },
         ]}
         rows={h.stores}
         getKey={(s) => s.id}
@@ -291,7 +291,7 @@ function WhatHappened({ data, onOpenStore }: { data: DashboardData; onOpenStore:
         renderCard={(s) => (
           <>
             <button type="button" onClick={() => onOpenStore(s.id)} style={{ ...linkBtn, fontWeight: 700 }}>{s.name}</button>
-            <div className="text-xs" style={{ color: 'var(--text-secondary)', marginTop: 2 }}>{s.orders} {S.happened.colOrders.toLowerCase()} · {formatMoney(s.sales, s.currency)} · {s.lastOrderAt ? formatDateTime(s.lastOrderAt) : '—'}</div>
+            <div className="text-xs" style={{ color: 'var(--text-secondary)', marginTop: 2 }}>{s.orders} {S.happened.colOrders.toLowerCase()} · {formatMoney(s.sales, s.currency)} · {s.lastOrderAt ? formatDateTime(s.lastOrderAt) : '-'}</div>
           </>
         )}
       />

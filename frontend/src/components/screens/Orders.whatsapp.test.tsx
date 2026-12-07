@@ -48,7 +48,7 @@ beforeEach(() => {
   } as unknown as MediaQueryList));
 });
 
-describe('Orders — shared table', () => {
+describe('Orders: shared table', () => {
   it('renders as the shared table: the standard header and one row per order', async () => {
     renderOrders();
     await screen.findByText('Mei');

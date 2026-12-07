@@ -869,14 +869,14 @@ select:autofill {
 }
 .mo-table thead th {
   text-align: left;
-  /* Header is Body style at 600 — a little bigger than the 13px body rows. */
+  /* Header is Body style at 600, a little bigger than the 13px body rows. */
   font-size: 14px;
   font-weight: 600;
   color: #000000;
   padding: 14px 16px;
   /* White like the body rows: a grey fill blends into the page background. */
   background: var(--bg-card);
-  /* 1px #DDDDDD line under the header — never a black or heavier line. */
+  /* 1px #DDDDDD line under the header, never a black or heavier line. */
   border-bottom: 1px solid var(--border-subtle);
   white-space: nowrap;
 }

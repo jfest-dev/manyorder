@@ -381,7 +381,7 @@ export function Customers({ storeId, currency, adminMerchantId, readOnly = false
     {
       key: 'contact', header: 'Contact', cell: (c) => (
         <div style={{ color: 'var(--text-secondary)' }}>
-          <div>{c.phoneNumber || '—'}</div>
+          <div>{c.phoneNumber || '-'}</div>
           {c.email ? <div className="text-xs" style={{ color: 'var(--text-muted)' }}>{c.email}</div> : null}
         </div>
       ),
@@ -481,7 +481,7 @@ export function Customers({ storeId, currency, adminMerchantId, readOnly = false
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', marginBottom: '10px' }}>
               <div style={{ minWidth: 0 }}>
                 <div className="text-small" style={{ fontWeight: 500, marginBottom: '4px' }}>{c.fullName}</div>
-                <div className="text-xs" style={{ color: 'var(--text-secondary)' }}>{c.phoneNumber || '—'}{c.email ? ` · ${c.email}` : ''}</div>
+                <div className="text-xs" style={{ color: 'var(--text-secondary)' }}>{c.phoneNumber || '-'}{c.email ? ` · ${c.email}` : ''}</div>
                 <div className="text-xs" style={{ color: 'var(--text-muted)', marginTop: '2px' }}>Joined {fmtDate(c.createdAt)}</div>
                 <TagChips tags={c.tags} />
               </div>

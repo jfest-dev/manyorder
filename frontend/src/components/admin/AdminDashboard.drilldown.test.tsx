@@ -59,7 +59,7 @@ describe('AdminDashboard tile drill-downs', () => {
     const label = await screen.findByText('Sales');
     const tile = label.parentElement as HTMLElement; // the tile: label row + metric row
     expect(within(tile).getByText('0')).toBeTruthy();
-    expect(within(tile).queryByText('—')).toBeNull();
+    expect(within(tile).queryByText('-')).toBeNull();
   });
 
   it('the Shops tile opens the searchable shops list', async () => {

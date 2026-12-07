@@ -7,7 +7,7 @@ beforeEach(() => cleanup());
 
 const pill = (label: string) => screen.getByText(label) as HTMLElement;
 
-// Guideline §2 order-status colours — each status keeps its own hue.
+// Guideline §2 order-status colours, each status keeps its own hue.
 describe('OrderStatusBadge', () => {
   const CASES: [Parameters<typeof OrderStatusBadge>[0]['status'], string, string, string][] = [
     ['PENDING', 'Pending', 'rgb(255, 247, 237)', 'rgb(194, 65, 12)'],           // #FFF7ED / #C2410C

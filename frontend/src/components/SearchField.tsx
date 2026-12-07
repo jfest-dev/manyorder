@@ -17,7 +17,7 @@ interface SearchFieldProps {
  *  field rules: 40px tall, 8px radius, a 1px line that turns black on focus, and 16px
  *  text on phones (via the shared .text-small rule, which is 13px on merchant screens,
  *  14px in the admin console, and 16px under 767px so iOS Safari never zooms on focus).
- *  Appearance only — typing, the accessible name and the placeholder are unchanged. */
+ *  Appearance only: typing, the accessible name and the placeholder are unchanged. */
 export function SearchField({ value, onChange, ariaLabel, placeholder, style, disabled, autoFocus }: SearchFieldProps) {
   const [focused, setFocused] = useState(false);
   return (

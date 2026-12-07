@@ -87,7 +87,7 @@ export interface TableProps<T> {
 
 /**
  * One table design for every list of rows (merchant and admin, draggable or not).
- * Desktop: a Card with no padding wrapping a <table> — header row 14/600 black on
+ * Desktop: a Card with no padding wrapping a <table>, header row 14/600 black on
  * white with a 1px #DDDDDD line under it, body rows 13/400 black with 14px 16px
  * padding (roomy ~46px rows), 1px lines between rows and none under the last, hover
  * #F5F5F5. Phones: each row becomes a Card in an 8px-gap list, body text 13px.
