@@ -1,20 +1,25 @@
 import { OrderStatus, PaymentStatus } from '../lib/api';
 
-const ORDER_STATUS_STYLES: Record<OrderStatus, { bg: string; fg: string; label: string }> = {
-  PENDING:          { bg: '#FEF3C7', fg: '#B45309', label: 'Pending' },
-  CONFIRMED:        { bg: '#DBEAFE', fg: '#1D4ED8', label: 'Confirmed' },
-  PREPARING:        { bg: '#E0E7FF', fg: '#4338CA', label: 'Preparing' },
-  READY:            { bg: '#CFFAFE', fg: '#0E7490', label: 'Ready' },
-  OUT_FOR_DELIVERY: { bg: '#FDE68A', fg: '#92400E', label: 'Out for delivery' },
-  DELIVERED:        { bg: '#D1FAE5', fg: '#047857', label: 'Delivered' },
-  COMPLETED:        { bg: '#D1FAE5', fg: '#047857', label: 'Completed' },
-  CANCELLED:        { bg: '#FEE2E2', fg: '#B91C1C', label: 'Cancelled' },
+// THE single source of order- and payment-status colours for the whole frontend
+// (design guideline §2). Every status pill and status control reads its colour from
+// here, so e.g. Pending looks identical on the merchant Orders list, the dashboard and
+// the storefront. Each order status keeps its own hue; Refunded is the grey neutral
+// tag, built from the existing neutral tokens rather than fresh hex.
+export const ORDER_STATUS_STYLES: Record<OrderStatus, { bg: string; fg: string; label: string }> = {
+  PENDING:          { bg: '#FFF7ED', fg: '#C2410C', label: 'Pending' },
+  CONFIRMED:        { bg: '#EFF6FF', fg: '#1D4ED8', label: 'Confirmed' },
+  PREPARING:        { bg: '#EEF2FF', fg: '#4338CA', label: 'Preparing' },
+  READY:            { bg: '#F5F3FF', fg: '#6D28D9', label: 'Ready' },
+  OUT_FOR_DELIVERY: { bg: '#ECFEFF', fg: '#0E7490', label: 'Out for delivery' },
+  DELIVERED:        { bg: '#F0FDF4', fg: '#15803D', label: 'Delivered' },
+  COMPLETED:        { bg: '#ECFDF5', fg: '#047857', label: 'Completed' },
+  CANCELLED:        { bg: '#FEF2F2', fg: '#B91C1C', label: 'Cancelled' },
 };
 
-const PAYMENT_STATUS_STYLES: Record<PaymentStatus, { bg: string; fg: string; label: string }> = {
-  UNPAID:   { bg: '#FEF3C7', fg: '#B45309', label: 'Unpaid' },
-  PAID:     { bg: '#D1FAE5', fg: '#047857', label: 'Paid' },
-  REFUNDED: { bg: '#F3F4F6', fg: '#4B5563', label: 'Refunded' },
+export const PAYMENT_STATUS_STYLES: Record<PaymentStatus, { bg: string; fg: string; label: string; border?: string }> = {
+  UNPAID:   { bg: '#FFF7ED', fg: '#C2410C', label: 'Unpaid' },
+  PAID:     { bg: '#ECFDF5', fg: '#047857', label: 'Paid' },
+  REFUNDED: { bg: 'var(--tag-neutral)', fg: 'var(--text-muted)', border: '1px solid var(--border-strong)', label: 'Refunded' },
 };
 
 /** A merchant/shop account state, as admins see it on store pages and lists. */

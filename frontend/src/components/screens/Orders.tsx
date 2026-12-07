@@ -5,6 +5,7 @@ import { Button } from '../Button';
 import { Card } from '../Card';
 import { Table, type TableColumn } from '../Table';
 import { SearchField } from '../SearchField';
+import { ORDER_STATUS_STYLES, PAYMENT_STATUS_STYLES } from '../StatusBadge';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { ordersApi, adminApi, OrderResponse, OrderStatus, PaymentStatus, OrderType } from '../../lib/api';
 import { WhatsappRequests } from './WhatsappRequests';
@@ -36,24 +37,6 @@ interface OrdersProps {
    *  The admin console switches this on; the merchant screen never does. */
   readOnly?: boolean;
 }
-
-const STATUS_STYLE: Record<OrderStatus, { bg: string; fg: string }> = {
-  PENDING: { bg: '#FFF7ED', fg: '#C2410C' },
-  CONFIRMED: { bg: '#EFF6FF', fg: '#1D4ED8' },
-  PREPARING: { bg: '#EEF2FF', fg: '#4338CA' },
-  READY: { bg: '#F5F3FF', fg: '#6D28D9' },
-  OUT_FOR_DELIVERY: { bg: '#ECFEFF', fg: '#0E7490' },
-  DELIVERED: { bg: '#F0FDF4', fg: '#15803D' },
-  COMPLETED: { bg: '#ECFDF5', fg: '#047857' },
-  CANCELLED: { bg: '#FEF2F2', fg: '#B91C1C' },
-};
-
-const PAYMENT_STYLE: Record<PaymentStatus, { bg: string; fg: string; border?: string }> = {
-  PAID: { bg: '#ECFDF5', fg: '#047857' },
-  UNPAID: { bg: '#FFF7ED', fg: '#C2410C' },
-  // Refunded is the grey neutral tag (not a status colour).
-  REFUNDED: { bg: '#F5F5F5', fg: '#666666', border: '1px solid #DDDDDD' },
-};
 
 /** Mirrors the server-side state machine for UX; the API remains the enforcer. */
 const NEXT_STATUS: Record<OrderStatus, OrderStatus[]> = {
@@ -605,10 +588,10 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
     </span>
   );
   const totalCell = (o: OrderResponse) => <span style={{ fontWeight: 600 }}>{formatMoney(o.totalAmount, store.currency)}</span>;
-  const paymentCell = (o: OrderResponse) => <Badge text={o.paymentStatus} {...PAYMENT_STYLE[o.paymentStatus]} />;
+  const paymentCell = (o: OrderResponse) => <Badge text={o.paymentStatus} {...PAYMENT_STATUS_STYLES[o.paymentStatus]} />;
   const methodCell = (o: OrderResponse) => <span style={{ color: 'var(--text-secondary)' }}>{o.paymentMethod || '-'}</span>;
   const itemsCell = (o: OrderResponse) => <>{o.items.reduce((n, i) => n + i.quantity, 0)}</>;
-  const statusCell = (o: OrderResponse) => <Badge text={STATUS_LABEL[o.status]} {...STATUS_STYLE[o.status]} />;
+  const statusCell = (o: OrderResponse) => <Badge text={STATUS_LABEL[o.status]} {...ORDER_STATUS_STYLES[o.status]} />;
   const dateCell = (o: OrderResponse) => <span style={{ color: 'var(--text-muted)' }}>{fmtDate(o.createdAt)}</span>;
 
   const orderColumns: TableColumn<OrderResponse>[] = [
@@ -751,7 +734,7 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
           <p className="text-xs" style={{ fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '10px' }}>STATUS</p>
           {readOnly ? (
             <div style={{ marginBottom: '16px' }}>
-              <Badge text={STATUS_LABEL[o.status]} {...STATUS_STYLE[o.status]} />
+              <Badge text={STATUS_LABEL[o.status]} {...ORDER_STATUS_STYLES[o.status]} />
             </div>
           ) : (
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '16px' }}>
@@ -768,14 +751,14 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
 
           <p className="text-xs" style={{ fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '10px' }}>PAYMENT</p>
           {readOnly ? (
-            <Badge text={o.paymentStatus} {...PAYMENT_STYLE[o.paymentStatus]} />
+            <Badge text={o.paymentStatus} {...PAYMENT_STATUS_STYLES[o.paymentStatus]} />
           ) : (
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
               {(['UNPAID', 'PAID', 'REFUNDED'] as PaymentStatus[]).map((p) => (
                 <button key={p} disabled={busy} onClick={() => changePayment(o, p)} className="text-xs"
                   style={{ padding: '6px 12px', borderRadius: 'var(--radius-pill)', cursor: 'pointer', fontWeight: 600,
                     border: o.paymentStatus === p ? '2px solid var(--primary-solid)' : '1px solid var(--border-strong)',
-                    background: PAYMENT_STYLE[p].bg, color: PAYMENT_STYLE[p].fg }}>
+                    background: PAYMENT_STATUS_STYLES[p].bg, color: PAYMENT_STATUS_STYLES[p].fg }}>
                   {p}
                 </button>
               ))}

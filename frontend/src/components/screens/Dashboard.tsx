@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { TrendingUp, ShoppingCart, DollarSign, RotateCcw, XCircle, Star, ChevronRight } from 'lucide-react';
 import { Card } from '../Card';
-import { ordersApi, adminApi, OrderResponse, OrderStatus } from '../../lib/api';
+import { ordersApi, adminApi, OrderResponse } from '../../lib/api';
 import { formatMoney } from '../../lib/currency';
 import { computeOrderStats, ordersWithinRange, ordersInDateRange, ordersToday, ordersInMonth, monthsWithSales, topProductsByUnits, type RangeKey } from '../../lib/orderStats';
 import { Select } from '../Select';
 import { DatePicker } from '../DatePicker';
+import { ORDER_STATUS_STYLES } from '../StatusBadge';
 import type { Store } from '../../App';
 
 interface DashboardProps {
@@ -35,17 +36,6 @@ function prettyDate(ymd: string): string {
 const STATUS_LABEL: Record<string, string> = {
   PENDING: 'Pending', CONFIRMED: 'Confirmed', PREPARING: 'Preparing', READY: 'Ready',
   OUT_FOR_DELIVERY: 'Out for Delivery', DELIVERED: 'Delivered', COMPLETED: 'Completed', CANCELLED: 'Cancelled',
-};
-
-const STATUS_STYLE: Record<OrderStatus, { bg: string; fg: string }> = {
-  PENDING: { bg: '#FFF7ED', fg: '#C2410C' },
-  CONFIRMED: { bg: '#EFF6FF', fg: '#1D4ED8' },
-  PREPARING: { bg: '#EEF2FF', fg: '#4338CA' },
-  READY: { bg: '#F5F3FF', fg: '#6D28D9' },
-  OUT_FOR_DELIVERY: { bg: '#ECFEFF', fg: '#0E7490' },
-  DELIVERED: { bg: '#F0FDF4', fg: '#15803D' },
-  COMPLETED: { bg: '#ECFDF5', fg: '#047857' },
-  CANCELLED: { bg: '#FEF2F2', fg: '#B91C1C' },
 };
 
 const ALL_TIME = 'all';
@@ -294,7 +284,7 @@ export function Dashboard({ store, onNavigate, adminMerchantId }: DashboardProps
                 ) : (
                   <div style={{ display: 'flex', flexDirection: 'column' }}>
                     {recent.map((o) => {
-                      const st = STATUS_STYLE[o.status];
+                      const st = ORDER_STATUS_STYLES[o.status];
                       return (
                         <button
                           key={o.id}
