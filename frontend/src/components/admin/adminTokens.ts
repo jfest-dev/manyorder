@@ -32,10 +32,11 @@ export const ADMIN_ICON = { sm: 14, md: 16, lg: 18 } as const;
 
 /** Ready-made text styles, so a screen writes `...adminText.body` instead of a raw number. */
 export const adminText: Record<'title' | 'heading' | 'body' | 'small' | 'caption' | 'metric', CSSProperties> = {
+  // Weights follow the guideline scale: 400, 600, 700 only (Title 700, Heading 600).
   title: { fontSize: ADMIN_FONT.title, fontWeight: 700 },
-  heading: { fontSize: ADMIN_FONT.heading, fontWeight: 700 },
+  heading: { fontSize: ADMIN_FONT.heading, fontWeight: 600 },
   body: { fontSize: ADMIN_FONT.body },
   small: { fontSize: ADMIN_FONT.small },
   caption: { fontSize: ADMIN_FONT.caption },
-  metric: { fontSize: ADMIN_FONT.metric, fontWeight: 800 },
+  metric: { fontSize: ADMIN_FONT.metric, fontWeight: 700 },
 };
