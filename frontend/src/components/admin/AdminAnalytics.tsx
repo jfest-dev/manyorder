@@ -4,7 +4,7 @@ import {
   AdminAnalyticsRange, AdminAnalyticsCurrencyValue,
 } from '../../lib/api';
 import { formatMoney } from '../../lib/currency';
-import { ADMIN_FONT } from './adminTokens';
+import { ADMIN_FONT, adminText } from './adminTokens';
 import { DatePicker } from '../DatePicker';
 
 interface Props {
@@ -192,12 +192,12 @@ function Tiles({ data }: { data: AdminAnalyticsData }) {
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
       <Tile label="Orders">
-        <div style={{ fontSize: ADMIN_FONT.metric, fontWeight: 800 }}>{o.total}</div>
+        <div style={{ ...adminText.metric }}>{o.total}</div>
         {deltaLine(o.total, o.previousTotal)}
       </Tile>
       {o.byCurrency.map((c) => <ValueTile key={c.currency} v={c} />)}
       <Tile label="New stores">
-        <div style={{ fontSize: ADMIN_FONT.metric, fontWeight: 800 }}>{data.stores.newInRange}</div>
+        <div style={{ ...adminText.metric }}>{data.stores.newInRange}</div>
         {deltaLine(data.stores.newInRange, data.stores.previousNewInRange)}
       </Tile>
     </div>
@@ -216,7 +216,7 @@ function Tile({ label, children }: { label: string; children: React.ReactNode })
 function ValueTile({ v }: { v: AdminAnalyticsCurrencyValue }) {
   return (
     <Tile label={`Value · ${v.currency}`}>
-      <div style={{ fontSize: ADMIN_FONT.metric, fontWeight: 800 }}>{formatMoney(v.value, v.currency)}</div>
+      <div style={{ ...adminText.metric }}>{formatMoney(v.value, v.currency)}</div>
       <div className="text-xs" style={{ color: 'var(--text-muted)', marginTop: 3 }}>
         {v.orders} {v.orders === 1 ? 'order' : 'orders'} · avg {formatMoney(v.averageOrderValue, v.currency)}
       </div>

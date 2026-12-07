@@ -9,7 +9,7 @@ import { formatMoney } from '../../lib/currency';
 import { formatDateTime, formatDateTimeCompact } from '../../lib/adminDatetime';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { Button } from '../Button';
-import { ADMIN_FONT } from './adminTokens';
+import { ADMIN_FONT, adminText } from './adminTokens';
 import { ADMIN_STRINGS as S } from './adminStrings';
 import { readableAction } from './adminActions';
 import { DatePicker } from '../DatePicker';
@@ -196,7 +196,7 @@ function OpenTile({ k, label, n, open, onToggle }: { k: string; label: string; n
     <button type="button" aria-expanded={on} aria-label={`${label}: ${n}`} onClick={() => onToggle(k)}
       style={{ flex: '1 1 150px', minWidth: 140, textAlign: 'left', cursor: 'pointer', background: 'var(--bg-card)',
         border: on ? '1px solid var(--primary-solid)' : '1px solid var(--border-subtle)', borderRadius: 'var(--radius-medium)', padding: 14 }}>
-      <div style={{ fontSize: ADMIN_FONT.metric, fontWeight: 800 }}>{n}</div>
+      <div style={{ ...adminText.metric }}>{n}</div>
       <div className="text-xs" style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>{label}</div>
     </button>
   );
@@ -278,13 +278,13 @@ function WhatHappened({ data, onOpenStore }: { data: DashboardData; onOpenStore:
   return (
     <Panel title={S.happened.title}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-        <Tile label={S.happened.orders}><span style={{ fontSize: ADMIN_FONT.metric, fontWeight: 800 }}>{h.orders.current}</span><Arrow t={h.orders} /></Tile>
+        <Tile label={S.happened.orders}><span style={{ ...adminText.metric }}>{h.orders.current}</span><Arrow t={h.orders} /></Tile>
         <Tile label={S.happened.sales} help={S.happened.salesHelp}>
-          {h.sales.length === 0 ? <span style={{ fontSize: ADMIN_FONT.metric, fontWeight: 800 }}>—</span>
+          {h.sales.length === 0 ? <span style={{ ...adminText.metric }}>—</span>
             : h.sales.map((s) => <div key={s.currency} style={{ fontSize: ADMIN_FONT.body, fontWeight: 700 }}>{formatMoney(s.value, s.currency)}</div>)}
         </Tile>
-        <Tile label={S.happened.signUps}><span style={{ fontSize: ADMIN_FONT.metric, fontWeight: 800 }}>{h.signUps.current}</span><Arrow t={h.signUps} /></Tile>
-        <Tile label={S.happened.signIns} help={S.happened.signInsHelp}><span style={{ fontSize: ADMIN_FONT.metric, fontWeight: 800 }}>{h.signIns.current}</span><Arrow t={h.signIns} /></Tile>
+        <Tile label={S.happened.signUps}><span style={{ ...adminText.metric }}>{h.signUps.current}</span><Arrow t={h.signUps} /></Tile>
+        <Tile label={S.happened.signIns} help={S.happened.signInsHelp}><span style={{ ...adminText.metric }}>{h.signIns.current}</span><Arrow t={h.signIns} /></Tile>
       </div>
       <h4 style={{ fontSize: ADMIN_FONT.body, fontWeight: 700, margin: '18px 0 8px' }}>{S.happened.storesTitle}</h4>
       {isMobile ? (

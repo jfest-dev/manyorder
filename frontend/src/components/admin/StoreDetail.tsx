@@ -3,7 +3,7 @@ import { Copy, Check } from 'lucide-react';
 import { adminApi, AdminStoreDetail, AdminAuditLogEntry, ProductResponse, ApiError } from '../../lib/api';
 import { formatMoney } from '../../lib/currency';
 import { formatDate, formatDateTime } from '../../lib/adminDatetime';
-import { ADMIN_FONT } from './adminTokens';
+import { ADMIN_FONT, adminText } from './adminTokens';
 import { readableAction } from './adminActions';
 import { VerifiedBadge } from '../VerifiedBadge';
 import { Checkbox } from '../Checkbox';
@@ -169,7 +169,7 @@ export function StoreDetail({ merchantId, onChanged }: { merchantId: number; onC
       <div style={cardStyle}>
         <p style={titleStyle}>Activity</p>
         <div style={{ marginBottom: 14 }}>
-          <div style={{ fontSize: ADMIN_FONT.metric, fontWeight: 800, lineHeight: 1.1 }}>{money(activity.revenue)}</div>
+          <div style={{ ...adminText.metric, lineHeight: 1.1 }}>{money(activity.revenue)}</div>
           <div className="text-xs" style={{ color: 'var(--text-secondary)', marginTop: 4 }}>Revenue (completed and delivered)</div>
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 10 }}>
