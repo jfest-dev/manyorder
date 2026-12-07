@@ -48,26 +48,21 @@ beforeEach(() => {
   } as unknown as MediaQueryList));
 });
 
-describe('Orders — table column layout', () => {
-  it('lays the header and rows on one shared template, with an Order column wide enough for its tags', async () => {
+describe('Orders — shared table', () => {
+  it('renders as the shared table: the standard header and one row per order', async () => {
     renderOrders();
     await screen.findByText('Mei');
 
-    const head = document.querySelector('.orders-head') as HTMLElement;
-    const row = document.querySelector('.orders-row') as HTMLElement;
-    expect(head).toBeTruthy();
-    expect(row).toBeTruthy();
+    const table = document.querySelector('.mo-table') as HTMLElement;
+    expect(table).toBeTruthy();
 
-    // Header and rows use the exact same column template, so columns can never drift apart.
-    const headCols = head.style.gridTemplateColumns;
-    expect(row.style.gridTemplateColumns).toBe(headCols);
+    // The same header labels as before, in order.
+    const headers = Array.from(table.querySelectorAll('thead th')).map((th) => th.textContent);
+    expect(headers).toEqual(['Order', 'Customer', 'Fulfilment', 'Total', 'Payment', 'Method', 'Items', 'Status', 'Date', '']);
 
-    // The first (Order) column is wide enough to hold the order number together with its
-    // small tags (the "New" marker and the ~86px channel tag), so a tag is laid out inside
-    // the column instead of spilling into the Customer column. The old 78px only fit the
-    // bare number.
-    const firstTrack = parseInt(headCols.split(/\s+/)[0], 10);
-    expect(firstTrack).toBeGreaterThanOrEqual(90);
+    // One clickable row per order (no rows expanded yet, so no detail rows).
+    expect(table.querySelectorAll('tbody tr').length).toBe(2);
+    expect(table.querySelector('tbody .mo-table-detail-row')).toBeNull();
   });
 });
 

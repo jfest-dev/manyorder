@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ChevronDown, Download, Plus, Search, MessageCircle, Copy, Check, DollarSign, ShoppingBag, RotateCcw, XCircle, SlidersHorizontal, X } from 'lucide-react';
+import { Download, Plus, Search, MessageCircle, Copy, Check, DollarSign, ShoppingBag, RotateCcw, XCircle, SlidersHorizontal, X } from 'lucide-react';
 import { Button } from '../Button';
 import { Card } from '../Card';
+import { Table, type TableColumn } from '../Table';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { ordersApi, adminApi, OrderResponse, OrderStatus, PaymentStatus, OrderType } from '../../lib/api';
 import { WhatsappRequests } from './WhatsappRequests';
@@ -133,13 +134,6 @@ function CopyValue({ text, muted = false }: { text: string; muted?: boolean }) {
     </button>
   );
 }
-
-// One shared column template for the orders table header and its rows, so the two can
-// never drift apart. The first (Order) column is wide enough to hold the order number
-// alongside its small tags (the "New" marker and the channel tag), so a tag is laid out
-// inside the column and never spills across the gap into the Customer column. The old
-// width only fit the bare number, which let a tag overflow and touch the next column.
-const ORDERS_GRID_COLUMNS = '96px 1.2fr 96px 92px 90px 96px 52px 120px 0.9fr 36px';
 
 // Time-range scope for the whole screen: 'today', rolling presets, custom range.
 type TileRange = RangeKey | 'today' | 'custom';
@@ -587,6 +581,210 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
   // orders, refunded/cancelled are context.
   const { totalRevenue, refundedAmount, cancelledCount } = useMemo(() => computeOrderStats(rangedOrders), [rangedOrders]);
 
+  // ---- Shared cell renderers (used by both the desktop columns and the phone card) ----
+  const orderIdCell = (o: OrderResponse) => (
+    <span style={{ fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+      #{o.id}
+      {isNewOrder(o) && (
+        <span style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.02em', padding: '1px 6px', borderRadius: '999px', background: '#DC2626', color: '#FFFFFF', lineHeight: 1.5 }}>New</span>
+      )}
+      <OrderSourceTag source={sourceOf(o)} />
+    </span>
+  );
+  const customerCell = (o: OrderResponse) => (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+      {o.contactName || o.customerName || '-'}
+      {o.customerTags.map((t) => <TagChip key={t.name} tag={t} size="xs" />)}
+    </span>
+  );
+  const fulfilmentCell = (o: OrderResponse) => (
+    <span style={{ display: 'inline-block', fontSize: '11px', fontWeight: 600, padding: '2px 9px', borderRadius: '999px',
+      background: o.orderType === 'DELIVERY' ? '#EFF6FF' : '#F3F4F6', color: o.orderType === 'DELIVERY' ? '#1D4ED8' : '#4B5563' }}>
+      {fulfilmentLabel(o.orderType)}
+    </span>
+  );
+  const totalCell = (o: OrderResponse) => <span style={{ fontWeight: 600 }}>{formatMoney(o.totalAmount, store.currency)}</span>;
+  const paymentCell = (o: OrderResponse) => <Badge text={o.paymentStatus} {...PAYMENT_STYLE[o.paymentStatus]} />;
+  const methodCell = (o: OrderResponse) => <span style={{ color: 'var(--text-secondary)' }}>{o.paymentMethod || '-'}</span>;
+  const itemsCell = (o: OrderResponse) => <>{o.items.reduce((n, i) => n + i.quantity, 0)}</>;
+  const statusCell = (o: OrderResponse) => <Badge text={STATUS_LABEL[o.status]} {...STATUS_STYLE[o.status]} />;
+  const dateCell = (o: OrderResponse) => <span style={{ color: 'var(--text-muted)' }}>{fmtDate(o.createdAt)}</span>;
+
+  const orderColumns: TableColumn<OrderResponse>[] = [
+    { key: 'order', header: 'Order', cell: orderIdCell },
+    { key: 'customer', header: 'Customer', cell: customerCell },
+    { key: 'fulfilment', header: 'Fulfilment', cell: fulfilmentCell },
+    { key: 'total', header: 'Total', cell: totalCell },
+    { key: 'payment', header: 'Payment', cell: paymentCell },
+    { key: 'method', header: 'Method', cell: methodCell },
+    { key: 'items', header: 'Items', cell: itemsCell },
+    { key: 'status', header: 'Status', cell: statusCell },
+    { key: 'date', header: 'Date', cell: dateCell, nowrap: true },
+  ];
+
+  // Phone card: the same fields, each with its label (as the list showed on phones before).
+  const cardLine = (label: string, node: ReactNode) => (
+    <div style={{ display: 'flex', gap: '8px', fontSize: '13px' }}>
+      <span style={{ minWidth: 84, color: 'var(--text-secondary)', fontWeight: 600 }}>{label}</span>
+      <span style={{ minWidth: 0 }}>{node}</span>
+    </div>
+  );
+  const renderOrderCard = (o: OrderResponse) => (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+      <div style={{ fontWeight: 700, fontSize: '14px', display: 'inline-flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+        #{o.id}
+        {isNewOrder(o) && (
+          <span style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.02em', padding: '1px 6px', borderRadius: '999px', background: '#DC2626', color: '#FFFFFF', lineHeight: 1.5 }}>New</span>
+        )}
+        <OrderSourceTag source={sourceOf(o)} />
+      </div>
+      {cardLine('Customer', customerCell(o))}
+      {cardLine('Fulfilment', fulfilmentCell(o))}
+      {cardLine('Total', totalCell(o))}
+      {cardLine('Payment', paymentCell(o))}
+      {cardLine('Method', methodCell(o))}
+      {cardLine('Items', itemsCell(o))}
+      {cardLine('Status', statusCell(o))}
+      {cardLine('Date', dateCell(o))}
+    </div>
+  );
+
+  // The per-order detail panel shown under an expanded row (unchanged content).
+  const renderOrderDetail = (o: OrderResponse) => {
+    const busy = busyOrderId === o.id;
+    const waUrl = messageCustomerUrl(o);
+    return (
+      <div className="orders-detail">
+        {/* Items, money breakdown + labeled details */}
+        <div style={{ background: 'var(--bg-card-subtle)', borderRadius: 'var(--radius-medium)', padding: '16px' }}>
+          <p className="text-xs" style={{ fontWeight: 700, color: 'var(--text-secondary)', letterSpacing: '0.03em', marginBottom: '10px' }}>ITEMS</p>
+          {o.items.length === 0 && <p className="text-small" style={{ color: 'var(--text-muted)' }}>No line items recorded.</p>}
+          {o.items.map((i, idx) => (
+            <div key={idx} className="text-small" style={{ display: 'flex', justifyContent: 'space-between', gap: '10px', padding: '4px 0' }}>
+              <span style={{ color: 'var(--text-primary)', minWidth: 0 }}>
+                {i.productName} × {i.quantity}
+                {i.modifiers.length > 0 && (
+                  <span style={{ display: 'block', color: 'var(--text-muted)', fontSize: '11px', marginTop: '1px' }}>
+                    {i.modifiers.map((m) => m.optionName).join(', ')}
+                  </span>
+                )}
+                {i.notes && (
+                  <span style={{ display: 'block', color: 'var(--text-muted)', fontSize: '11px', fontStyle: 'italic', marginTop: '1px' }}>“{i.notes}”</span>
+                )}
+              </span>
+              <span style={{ color: 'var(--text-primary)', whiteSpace: 'nowrap' }}>{formatMoney(i.lineSubtotal, store.currency)}</span>
+            </div>
+          ))}
+
+          <div style={{ borderTop: '1px solid var(--border-subtle)', marginTop: '10px', paddingTop: '10px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+            <BreakdownRow label="Subtotal" value={formatMoney(o.subtotal, store.currency)} />
+            {o.deliveryFeePending
+              ? <BreakdownRow label="Delivery fee" value="To be confirmed" accent="#B45309" />
+              : o.orderType === 'DELIVERY' && (
+                  o.deliveryFee > 0
+                    ? <BreakdownRow label="Delivery fee" value={formatMoney(o.deliveryFee, store.currency)} />
+                    : <BreakdownRow label="Delivery fee" value="Free" accent="#047857" />
+                )}
+            {o.discountAmount > 0 && (
+              <BreakdownRow label={`Discount${o.discountCode ? ` (${o.discountCode})` : ''}`} value={`− ${formatMoney(o.discountAmount, store.currency)}`} accent="#047857" />
+            )}
+            <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: '4px', fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)' }}>
+              <span>{o.deliveryFeePending ? 'Estimated total' : 'Total'}</span>
+              <span>{formatMoney(o.totalAmount, store.currency)}</span>
+            </div>
+          </div>
+
+          <div style={{ borderTop: '1px solid var(--border-subtle)', marginTop: '14px', paddingTop: '14px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <InfoRow label="Contact" value={
+              <>
+                {(o.contactName || o.customerName)
+                  ? <CopyValue text={o.contactName || o.customerName || ''} />
+                  : <div>-</div>}
+                {o.contactPhone
+                  ? <CopyValue text={o.contactPhone} muted />
+                  : <div style={{ color: 'var(--text-secondary)' }}>No phone</div>}
+                {o.contactEmail && <CopyValue text={o.contactEmail} muted />}
+                {o.customerTags.length > 0 && (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '2px' }}>
+                    {o.customerTags.map((t) => <TagChip key={t.name} tag={t} size="xs" />)}
+                  </div>
+                )}
+              </>
+            } />
+            {o.orderType === 'DELIVERY' && (
+              <InfoRow label="Deliver to" value={
+                o.deliveryAddress
+                  ? <CopyValue text={o.deliveryAddress} />
+                  : <div style={{ color: 'var(--text-secondary)' }}>No address given</div>
+              } />
+            )}
+            {o.paymentReference && (
+              <InfoRow label="Payment ref" value={o.paymentReference} />
+            )}
+            {o.whatsappRef && (
+              <InfoRow label="WhatsApp ref" value={<CopyValue text={o.whatsappRef} />} />
+            )}
+            {o.notes && <InfoRow label="Notes" value={<span style={{ whiteSpace: 'pre-wrap' }}>{o.notes}</span>} />}
+          </div>
+        </div>
+
+        {/* Actions */}
+        <div style={{ background: 'var(--bg-card-subtle)', borderRadius: 'var(--radius-medium)', padding: '16px' }}>
+          {waUrl ? (
+            <a href={waUrl} target="_blank" rel="noopener noreferrer"
+              style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', height: '40px', borderRadius: 'var(--radius-field)', background: '#25D366', color: 'white', fontSize: '13px', fontWeight: 600, textDecoration: 'none', marginBottom: '16px' }}>
+              <MessageCircle size={16} /> Message customer on WhatsApp
+            </a>
+          ) : (
+            <p className="text-xs" style={{ color: 'var(--text-muted)', marginBottom: '16px' }}>
+              No phone on file, so we can't message this customer.
+            </p>
+          )}
+          {canEdit && onEditOrder && (
+            <div style={{ marginBottom: '16px' }}>
+              <Button variant="secondary" onClick={() => onEditOrder(o.id)}>
+                Edit Order Details
+              </Button>
+            </div>
+          )}
+          <p className="text-xs" style={{ fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '10px' }}>STATUS</p>
+          {readOnly ? (
+            <div style={{ marginBottom: '16px' }}>
+              <Badge text={STATUS_LABEL[o.status]} {...STATUS_STYLE[o.status]} />
+            </div>
+          ) : (
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '16px' }}>
+              {NEXT_STATUS[o.status].length === 0 && (
+                <p className="text-small" style={{ color: 'var(--text-muted)' }}>Order is {STATUS_LABEL[o.status].toLowerCase()}. No further steps.</p>
+              )}
+              {NEXT_STATUS[o.status].map((s) => (
+                <Button key={s} variant={s === 'CANCELLED' ? 'secondary' : 'primary'} disabled={busy} onClick={() => changeStatus(o, s)}>
+                  {s === 'CANCELLED' ? 'Cancel Order' : `Mark ${STATUS_LABEL[s]}`}
+                </Button>
+              ))}
+            </div>
+          )}
+
+          <p className="text-xs" style={{ fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '10px' }}>PAYMENT</p>
+          {readOnly ? (
+            <Badge text={o.paymentStatus} {...PAYMENT_STYLE[o.paymentStatus]} />
+          ) : (
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              {(['UNPAID', 'PAID', 'REFUNDED'] as PaymentStatus[]).map((p) => (
+                <button key={p} disabled={busy} onClick={() => changePayment(o, p)} className="text-xs"
+                  style={{ padding: '6px 12px', borderRadius: 'var(--radius-pill)', cursor: 'pointer', fontWeight: 600,
+                    border: o.paymentStatus === p ? '2px solid var(--primary-solid)' : '1px solid var(--border-strong)',
+                    background: PAYMENT_STYLE[p].bg, color: PAYMENT_STYLE[p].fg }}>
+                  {p}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div>
       {/* WhatsApp requests inbox (leads to follow up) — sellers only, not the admin view. */}
@@ -687,250 +885,30 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
         />
       )}
 
-      {/* Table */}
-      <div style={{ background: 'var(--bg-card)', borderRadius: 'var(--radius-card)', border: '1px solid var(--border-subtle)', overflow: 'hidden' }}>
-        <div
-          className="text-xs orders-head"
-          style={{
-            display: 'grid', gridTemplateColumns: ORDERS_GRID_COLUMNS,
-            gap: '12px', padding: '14px 20px', background: 'var(--bg-card-subtle)',
-            color: 'var(--text-secondary)', fontWeight: 600,
-          }}
-        >
-          <span>Order</span><span>Customer</span><span>Fulfilment</span><span>Total</span><span>Payment</span><span>Method</span>
-          <span>Items</span><span>Status</span><span>Date</span><span />
-        </div>
-
-        {loading ? (
-          <p className="text-small" style={{ padding: '32px 20px', color: 'var(--text-secondary)' }}>Loading orders…</p>
-        ) : !rangeReady ? (
-          <p className="text-small" style={{ padding: '32px 20px', color: 'var(--text-muted)' }}>
-            {customInvalid ? 'Adjust the dates above to see orders.' : 'Pick a start and end date to see orders.'}
+      {/* Orders use the shared Table: the same card, header, rows, lines and hover
+          as Products and Customers, with an expandable detail row per order. */}
+      <Table
+        columns={orderColumns}
+        rows={loading || !rangeReady ? [] : filtered}
+        getKey={(o) => o.id}
+        loading={loading}
+        loadingText="Loading orders…"
+        empty={
+          <p className="text-small" style={{ padding: '32px 20px', color: !rangeReady ? 'var(--text-muted)' : 'var(--text-secondary)' }}>
+            {!rangeReady
+              ? (customInvalid ? 'Adjust the dates above to see orders.' : 'Pick a start and end date to see orders.')
+              : (filterCount > 0 || query ? 'No orders match these filters.' : 'No orders in this range.')}
           </p>
-        ) : filtered.length === 0 ? (
-          <p className="text-small" style={{ padding: '32px 20px', color: 'var(--text-secondary)' }}>
-            {filterCount > 0 || query ? 'No orders match these filters.' : 'No orders in this range.'}
-          </p>
-        ) : (
-          filtered.map((o) => {
-            const expanded = expandedIds.has(o.id);
-            const busy = busyOrderId === o.id;
-            const isNew = isNewOrder(o);
-            return (
-              <div
-                key={o.id}
-                style={{ borderTop: '1px solid var(--border-subtle)' }}
-              >
-                <div
-                  onClick={() => toggleExpanded(o.id)}
-                  className="orders-row"
-                  style={{
-                    display: 'grid', gridTemplateColumns: ORDERS_GRID_COLUMNS,
-                    gap: '12px', padding: '16px 20px', alignItems: 'center', cursor: 'pointer',
-                    opacity: busy ? 0.6 : 1,
-                  }}
-                >
-                  <span className="order-id text-small" style={{ fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                    #{o.id}
-                    {isNew && (
-                      <span style={{
-                        fontSize: '10px', fontWeight: 700, letterSpacing: '0.02em',
-                        padding: '1px 6px', borderRadius: '999px', background: '#DC2626',
-                        color: '#FFFFFF', lineHeight: 1.5,
-                      }}>New</span>
-                    )}
-                    <OrderSourceTag source={sourceOf(o)} />
-                  </span>
-                  <span className="text-small" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}><span className="m-label">Customer</span>{o.contactName || o.customerName || '-'}
-                    {o.customerTags.map((t) => <TagChip key={t.name} tag={t} size="xs" />)}
-                  </span>
-                  <span><span className="m-label">Fulfilment</span>
-                    <span style={{
-                      display: 'inline-block', fontSize: '11px', fontWeight: 600,
-                      padding: '2px 9px', borderRadius: '999px',
-                      background: o.orderType === 'DELIVERY' ? '#EFF6FF' : '#F3F4F6',
-                      color: o.orderType === 'DELIVERY' ? '#1D4ED8' : '#4B5563',
-                    }}>
-                      {fulfilmentLabel(o.orderType)}
-                    </span>
-                  </span>
-                  <span className="text-small" style={{ fontWeight: 600 }}><span className="m-label">Total</span>{formatMoney(o.totalAmount, store.currency)}</span>
-                  <span><span className="m-label">Payment</span>
-                    <Badge text={o.paymentStatus} {...PAYMENT_STYLE[o.paymentStatus]} />
-                  </span>
-                  <span className="text-small" style={{ color: 'var(--text-secondary)' }}><span className="m-label">Method</span>{o.paymentMethod || '-'}</span>
-                  <span className="text-small"><span className="m-label">Items</span>{o.items.reduce((n, i) => n + i.quantity, 0)}</span>
-                  <span><span className="m-label">Status</span><Badge text={STATUS_LABEL[o.status]} {...STATUS_STYLE[o.status]} /></span>
-                  <span className="text-xs" style={{ color: 'var(--text-muted)' }}><span className="m-label">Date</span>{fmtDate(o.createdAt)}</span>
-                  <span className="order-chevron" style={{ color: 'var(--text-muted)', display: 'inline-flex' }}>
-                    <ChevronDown
-                      size={16}
-                      style={{
-                        transform: expanded ? 'rotate(180deg)' : 'rotate(0deg)',
-                        transition: 'transform 0.2s ease',
-                      }}
-                    />
-                  </span>
-                </div>
-
-                {expanded && (
-                  <div className="orders-detail" style={{ padding: '0 20px 20px', display: 'grid', gridTemplateColumns: '1.5fr 1fr', gap: '20px' }}>
-                    {/* Items, money breakdown + labeled details */}
-                    <div style={{ background: 'var(--bg-card-subtle)', borderRadius: 'var(--radius-medium)', padding: '16px' }}>
-                      <p className="text-xs" style={{ fontWeight: 700, color: 'var(--text-secondary)', letterSpacing: '0.03em', marginBottom: '10px' }}>ITEMS</p>
-                      {o.items.length === 0 && <p className="text-small" style={{ color: 'var(--text-muted)' }}>No line items recorded.</p>}
-                      {o.items.map((i, idx) => (
-                        <div key={idx} className="text-small" style={{ display: 'flex', justifyContent: 'space-between', gap: '10px', padding: '4px 0' }}>
-                          <span style={{ color: 'var(--text-primary)', minWidth: 0 }}>
-                            {i.productName} × {i.quantity}
-                            {i.modifiers.length > 0 && (
-                              <span style={{ display: 'block', color: 'var(--text-muted)', fontSize: '11px', marginTop: '1px' }}>
-                                {i.modifiers.map((m) => m.optionName).join(', ')}
-                              </span>
-                            )}
-                            {i.notes && (
-                              <span style={{ display: 'block', color: 'var(--text-muted)', fontSize: '11px', fontStyle: 'italic', marginTop: '1px' }}>“{i.notes}”</span>
-                            )}
-                          </span>
-                          <span style={{ color: 'var(--text-primary)', whiteSpace: 'nowrap' }}>{formatMoney(i.lineSubtotal, store.currency)}</span>
-                        </div>
-                      ))}
-
-                      <div style={{ borderTop: '1px solid var(--border-subtle)', marginTop: '10px', paddingTop: '10px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                        <BreakdownRow label="Subtotal" value={formatMoney(o.subtotal, store.currency)} />
-                        {o.deliveryFeePending
-                          ? <BreakdownRow label="Delivery fee" value="To be confirmed" accent="#B45309" />
-                          : o.orderType === 'DELIVERY' && (
-                              o.deliveryFee > 0
-                                ? <BreakdownRow label="Delivery fee" value={formatMoney(o.deliveryFee, store.currency)} />
-                                : <BreakdownRow label="Delivery fee" value="Free" accent="#047857" />
-                            )}
-                        {o.discountAmount > 0 && (
-                          <BreakdownRow label={`Discount${o.discountCode ? ` (${o.discountCode})` : ''}`} value={`− ${formatMoney(o.discountAmount, store.currency)}`} accent="#047857" />
-                        )}
-                        <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: '4px', fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)' }}>
-                          <span>{o.deliveryFeePending ? 'Estimated total' : 'Total'}</span>
-                          <span>{formatMoney(o.totalAmount, store.currency)}</span>
-                        </div>
-                      </div>
-
-                      <div style={{ borderTop: '1px solid var(--border-subtle)', marginTop: '14px', paddingTop: '14px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                        <InfoRow label="Contact" value={
-                          <>
-                            {(o.contactName || o.customerName)
-                              ? <CopyValue text={o.contactName || o.customerName || ''} />
-                              : <div>-</div>}
-                            {o.contactPhone
-                              ? <CopyValue text={o.contactPhone} muted />
-                              : <div style={{ color: 'var(--text-secondary)' }}>No phone</div>}
-                            {o.contactEmail && <CopyValue text={o.contactEmail} muted />}
-                            {o.customerTags.length > 0 && (
-                              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '2px' }}>
-                                {o.customerTags.map((t) => <TagChip key={t.name} tag={t} size="xs" />)}
-                              </div>
-                            )}
-                          </>
-                        } />
-                        {o.orderType === 'DELIVERY' && (
-                          <InfoRow label="Deliver to" value={
-                            o.deliveryAddress
-                              ? <CopyValue text={o.deliveryAddress} />
-                              : <div style={{ color: 'var(--text-secondary)' }}>No address given</div>
-                          } />
-                        )}
-                        {o.paymentReference && (
-                          <InfoRow label="Payment ref" value={o.paymentReference} />
-                        )}
-                        {o.whatsappRef && (
-                          <InfoRow label="WhatsApp ref" value={<CopyValue text={o.whatsappRef} />} />
-                        )}
-                        {o.notes && <InfoRow label="Notes" value={<span style={{ whiteSpace: 'pre-wrap' }}>{o.notes}</span>} />}
-                      </div>
-                    </div>
-
-                    {/* Actions */}
-                    <div style={{ background: 'var(--bg-card-subtle)', borderRadius: 'var(--radius-medium)', padding: '16px' }}>
-                      {(() => {
-                        const waUrl = messageCustomerUrl(o);
-                        return waUrl ? (
-                          <a
-                            href={waUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            style={{
-                              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
-                              height: '40px', borderRadius: 'var(--radius-field)', background: '#25D366', color: 'white',
-                              fontSize: '13px', fontWeight: 600, textDecoration: 'none', marginBottom: '16px',
-                            }}
-                          >
-                            <MessageCircle size={16} /> Message customer on WhatsApp
-                          </a>
-                        ) : (
-                          <p className="text-xs" style={{ color: 'var(--text-muted)', marginBottom: '16px' }}>
-                            No phone on file, so we can't message this customer.
-                          </p>
-                        );
-                      })()}
-                      {canEdit && onEditOrder && (
-                        <div style={{ marginBottom: '16px' }}>
-                          <Button variant="secondary" onClick={() => onEditOrder(o.id)}>
-                            Edit Order Details
-                          </Button>
-                        </div>
-                      )}
-                      <p className="text-xs" style={{ fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '10px' }}>STATUS</p>
-                      {readOnly ? (
-                        <div style={{ marginBottom: '16px' }}>
-                          <Badge text={STATUS_LABEL[o.status]} {...STATUS_STYLE[o.status]} />
-                        </div>
-                      ) : (
-                        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '16px' }}>
-                          {NEXT_STATUS[o.status].length === 0 && (
-                            <p className="text-small" style={{ color: 'var(--text-muted)' }}>Order is {STATUS_LABEL[o.status].toLowerCase()}. No further steps.</p>
-                          )}
-                          {NEXT_STATUS[o.status].map((s) => (
-                            <Button
-                              key={s}
-                              variant={s === 'CANCELLED' ? 'secondary' : 'primary'}
-                              disabled={busy}
-                              onClick={() => changeStatus(o, s)}
-                            >
-                              {s === 'CANCELLED' ? 'Cancel Order' : `Mark ${STATUS_LABEL[s]}`}
-                            </Button>
-                          ))}
-                        </div>
-                      )}
-
-                      <p className="text-xs" style={{ fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '10px' }}>PAYMENT</p>
-                      {readOnly ? (
-                        <Badge text={o.paymentStatus} {...PAYMENT_STYLE[o.paymentStatus]} />
-                      ) : (
-                        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                          {(['UNPAID', 'PAID', 'REFUNDED'] as PaymentStatus[]).map((p) => (
-                            <button
-                              key={p}
-                              disabled={busy}
-                              onClick={() => changePayment(o, p)}
-                              className="text-xs"
-                              style={{
-                                padding: '6px 12px', borderRadius: 'var(--radius-pill)', cursor: 'pointer', fontWeight: 600,
-                                border: o.paymentStatus === p ? '2px solid var(--primary-solid)' : '1px solid var(--border-strong)',
-                                background: PAYMENT_STYLE[p].bg, color: PAYMENT_STYLE[p].fg,
-                              }}
-                            >
-                              {p}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
-            );
-          })
-        )}
-      </div>
+        }
+        expandable
+        isRowExpanded={(o) => expandedIds.has(o.id)}
+        onToggleRow={(o) => toggleExpanded(o.id)}
+        rowStyle={(o) => ({ opacity: busyOrderId === o.id ? 0.6 : 1 })}
+        renderDetail={renderOrderDetail}
+        renderCard={renderOrderCard}
+        phoneQuery="(max-width: 1024px)"
+        aria-label="Orders"
+      />
 
       {rangeReady && (
         <p className="text-small" style={{ color: 'var(--text-secondary)', marginTop: '16px' }}>
@@ -939,31 +917,9 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
       )}
 
       <style>{`
-        .m-label { display: none; }
+        .orders-detail { display: grid; grid-template-columns: 1.5fr 1fr; gap: 20px; padding: 0 20px 20px; }
         @media (max-width: 1024px) {
-          .orders-head { display: none !important; }
-          .orders-row {
-            display: flex !important;
-            flex-direction: column;
-            align-items: stretch !important;
-            gap: 6px !important;
-            position: relative;
-            padding-right: 44px !important;
-          }
-          .orders-row > span { display: flex; align-items: center; gap: 8px; }
-          .orders-row .order-id { font-weight: 700; font-size: 14px; }
-          .orders-row .m-label {
-            display: inline-block;
-            min-width: 84px;
-            color: var(--text-secondary);
-            font-weight: 600;
-          }
-          .orders-row .order-chevron {
-            position: absolute;
-            top: 16px;
-            right: 20px;
-          }
-          .orders-detail { grid-template-columns: minmax(0, 1fr) !important; }
+          .orders-detail { grid-template-columns: minmax(0, 1fr); padding: 0; }
         }
       `}</style>
     </div>

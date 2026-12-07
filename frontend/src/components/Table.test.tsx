@@ -97,6 +97,59 @@ describe('Table', () => {
     expect(container.querySelector('.mo-table-desktop')).toBeNull();
   });
 
+  it('expandable: adds a trailing chevron column, toggles on row click, and shows a detail row', () => {
+    const onToggleRow = vi.fn();
+    const { container, rerender } = render(
+      <Table
+        columns={COLS}
+        rows={ROWS}
+        getKey={(r) => r.id}
+        expandable
+        isRowExpanded={() => false}
+        onToggleRow={onToggleRow}
+        renderDetail={(r) => <div className="detail">detail for {r.name}</div>}
+      />,
+    );
+    const desktop = container.querySelector('.mo-table-desktop') as HTMLElement;
+    // Header gains a trailing (blank) chevron column.
+    expect(desktop.querySelector('thead th.mo-table-chevron-col')).toBeTruthy();
+    // Each body row carries a chevron cell; no detail rows while collapsed.
+    expect(desktop.querySelector('tbody td.mo-table-chevron')).toBeTruthy();
+    expect(desktop.querySelector('.mo-table-detail-row')).toBeNull();
+    // Clicking a row toggles it.
+    (desktop.querySelectorAll('tbody tr')[0] as HTMLElement).click();
+    expect(onToggleRow).toHaveBeenCalledWith(ROWS[0]);
+
+    // When a row is expanded, its detail renders in a full-width row beneath it.
+    rerender(
+      <Table
+        columns={COLS}
+        rows={ROWS}
+        getKey={(r) => r.id}
+        expandable
+        isRowExpanded={(r) => r.id === 2}
+        onToggleRow={onToggleRow}
+        renderDetail={(r) => <div className="detail">detail for {r.name}</div>}
+      />,
+    );
+    const detailRow = container.querySelector('.mo-table-detail-row') as HTMLElement;
+    expect(detailRow).toBeTruthy();
+    const detailCell = detailRow.querySelector('td') as HTMLTableCellElement;
+    // Spans every column (2 data + 1 chevron).
+    expect(detailCell.getAttribute('colspan')).toBe('3');
+    expect(detailCell.querySelector('.detail')?.textContent).toBe('detail for Pastry');
+  });
+
+  it('embedded: drops the outer card chrome and the top spacing so it sits inside a Panel', () => {
+    const { container } = render(<Table columns={COLS} rows={ROWS} getKey={(r) => r.id} embedded />);
+    expect(container.querySelector('.mo-table-block-embedded')).toBeTruthy();
+    expect(container.querySelector('.mo-table-block')).toBeNull();
+    expect(container.querySelector('.mo-table-card.mo-table-card-embedded')).toBeTruthy();
+    const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8');
+    expect(css).toMatch(/\.mo-table-card-embedded\s*{[^}]*box-shadow:\s*none/);
+    expect(css).toMatch(/\.mo-table-block-embedded\s*{\s*margin-top:\s*0;?\s*}/);
+  });
+
   it('calls onRowClick with the row when a desktop row is clicked', () => {
     const onRowClick = vi.fn();
     const { container } = render(
@@ -132,7 +185,7 @@ describe('Table', () => {
     // still carries the guards so a future edit cannot silently drop them.
     const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8');
     expect(css).toMatch(/\.mo-table tbody tr:last-child td\s*{\s*border-bottom:\s*none;?\s*}/);
-    expect(css).toContain('.mo-table tbody tr:hover td { background: #f5f5f5; }');
+    expect(css).toContain('.mo-table tbody tr:not(.mo-table-detail-row):hover td { background: #f5f5f5; }');
     const head = css.slice(css.indexOf('.mo-table thead th'), css.indexOf('.mo-table thead th') + 260);
     expect(head).toContain('background: #f5f5f5');
     expect(head).toContain('font-weight: 600');

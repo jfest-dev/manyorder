@@ -1,19 +1,20 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { EmptyState } from './EmptyState';
 import { ReorderableList } from './ReorderableList';
 
-/** True on phone-width viewports. Guarded so it is safe when matchMedia is absent
- *  (jsdom / SSR), where it stays false (desktop) until an effect can measure. */
-function usePhoneViewport(): boolean {
+/** True when the viewport matches `query` (the phone breakpoint). Guarded so it is
+ *  safe when matchMedia is absent (jsdom / SSR), where it stays false (desktop). */
+function usePhoneViewport(query: string): boolean {
   const [phone, setPhone] = useState(false);
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-    const mq = window.matchMedia('(max-width: 768px)');
+    const mq = window.matchMedia(query);
     setPhone(mq.matches);
     const onChange = (e: MediaQueryListEvent) => setPhone(e.matches);
     mq.addEventListener('change', onChange);
     return () => mq.removeEventListener('change', onChange);
-  }, []);
+  }, [query]);
   return phone;
 }
 
@@ -39,8 +40,11 @@ export interface TableProps<T> {
   columns: TableColumn<T>[];
   rows: T[];
   getKey: (row: T) => string | number;
-  /** Row click (the whole desktop row and phone card become clickable). */
+  /** Row click (the whole desktop row and phone card become clickable). Ignored
+   *  when the table is expandable (clicking a row toggles its detail instead). */
   onRowClick?: (row: T) => void;
+  /** Extra per-row style, e.g. a dimmed row while it is busy. */
+  rowStyle?: (row: T) => CSSProperties;
   /** Loading / error / empty, all shown inside the card. */
   loading?: boolean;
   loadingText?: string;
@@ -56,6 +60,12 @@ export interface TableProps<T> {
   /** Note shown ABOVE the card (small grey), e.g. "Drag to reorder…". Never
    *  rendered inside the card or the header. */
   reorderNote?: ReactNode;
+  /** Expandable rows: a trailing chevron, clicking a row toggles a detail panel
+   *  rendered under it (full width on desktop, inside the card on phones). */
+  expandable?: boolean;
+  isRowExpanded?: (row: T) => boolean;
+  onToggleRow?: (row: T) => void;
+  renderDetail?: (row: T) => ReactNode;
   /** Phone layout: the existing per-row card body. Table supplies the shared Card
    *  shell (white, radius 16, border, shadow) and the 8px gap; the content stays
    *  as the screen draws it. When omitted, the columns are stacked as label/value
@@ -64,6 +74,13 @@ export interface TableProps<T> {
   stickyHeader?: boolean;
   /** Omit the header row (for feed-like lists that have no column labels). */
   hideHeader?: boolean;
+  /** Embedded inside a Panel/card: drop the outer card border, radius and shadow
+   *  (and the 24px-above spacing) so the table sits flush in its container. The
+   *  header fill, row padding, lines and hover are unchanged. */
+  embedded?: boolean;
+  /** The phone breakpoint. Defaults to 768px; a wide table (e.g. Orders) may pass
+   *  a larger one so it becomes cards earlier, matching its old behaviour. */
+  phoneQuery?: string;
   className?: string;
   'aria-label'?: string;
 }
@@ -77,14 +94,18 @@ export interface TableProps<T> {
  * from the caller; this owns appearance and structure only.
  */
 export function Table<T>({
-  columns, rows, getKey, onRowClick,
+  columns, rows, getKey, onRowClick, rowStyle,
   loading, loadingText = 'Loading…', error, empty,
   reorderable, onReorder, reorderDisabled, reorderNote,
-  renderCard, stickyHeader, hideHeader, className, ...rest
+  expandable, isRowExpanded, onToggleRow, renderDetail,
+  renderCard, stickyHeader, hideHeader, embedded, phoneQuery, className, ...rest
 }: TableProps<T>) {
   const ariaLabel = rest['aria-label'];
   const showGrip = !!reorderable;
-  const phoneView = usePhoneViewport();
+  const phoneView = usePhoneViewport(phoneQuery ?? '(max-width: 768px)');
+
+  // Columns the body spans: the data columns plus the grip and chevron columns.
+  const colSpan = columns.length + (showGrip ? 1 : 0) + (expandable ? 1 : 0);
 
   const stateMessage = (node: ReactNode, tone?: 'error') => (
     <div style={{ padding: '48px 24px', textAlign: 'center', color: tone === 'error' ? 'var(--error-color)' : 'var(--text-muted)' }}>
@@ -95,6 +116,14 @@ export function Table<T>({
   const emptyNode = typeof empty === 'string' || empty == null
     ? <EmptyState text={(empty as string) ?? 'Nothing here yet.'} icon={<></>} />
     : empty;
+
+  const chevron = (expanded: boolean) => (
+    <ChevronDown
+      size={16}
+      aria-hidden
+      style={{ color: 'var(--text-muted)', transform: expanded ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s ease' }}
+    />
+  );
 
   // ---- Desktop <tr> for a row ----
   const headerCell = (c: TableColumn<T>) => (
@@ -113,10 +142,13 @@ export function Table<T>({
       {c.cell(row)}
     </td>
   ));
-  const rowStyle = (dragging: boolean): React.CSSProperties => ({
+  const baseRowStyle = (dragging: boolean, row: T): CSSProperties => ({
     opacity: dragging ? 0.6 : 1,
-    cursor: onRowClick ? 'pointer' : undefined,
+    cursor: expandable || onRowClick ? 'pointer' : undefined,
+    ...(rowStyle ? rowStyle(row) : null),
   });
+  const rowClick = (row: T) =>
+    expandable ? () => onToggleRow?.(row) : onRowClick ? () => onRowClick(row) : undefined;
 
   // ---- Phone card for a row ----
   const phoneCard = (row: T, handle: ReactNode | null) => {
@@ -144,6 +176,7 @@ export function Table<T>({
             <tr>
               {showGrip && <th className="mo-table-grip-col" aria-hidden />}
               {columns.map(headerCell)}
+              {expandable && <th className="mo-table-chevron-col" aria-hidden />}
             </tr>
           </thead>
         )}
@@ -157,8 +190,8 @@ export function Table<T>({
               renderRow={(row, { handle, setNodeRef, dragging }) => (
                 <tr
                   ref={setNodeRef as (el: HTMLTableRowElement | null) => void}
-                  style={rowStyle(dragging)}
-                  onClick={onRowClick ? () => onRowClick(row) : undefined}
+                  style={baseRowStyle(dragging, row)}
+                  onClick={rowClick(row)}
                 >
                   <td className="mo-table-grip">{handle}</td>
                   {bodyCells(row)}
@@ -166,20 +199,50 @@ export function Table<T>({
               )}
             />
           ) : (
-            rows.map((row) => (
-              <tr
-                key={getKey(row)}
-                style={rowStyle(false)}
-                onClick={onRowClick ? () => onRowClick(row) : undefined}
-              >
-                {bodyCells(row)}
-              </tr>
-            ))
+            rows.map((row) => {
+              const expanded = !!(expandable && isRowExpanded?.(row));
+              return (
+                <Fragment key={getKey(row)}>
+                  <tr
+                    className={expanded ? 'mo-table-row-expanded' : undefined}
+                    style={baseRowStyle(false, row)}
+                    onClick={rowClick(row)}
+                  >
+                    {bodyCells(row)}
+                    {expandable && <td className="mo-table-chevron">{chevron(expanded)}</td>}
+                  </tr>
+                  {expanded && renderDetail && (
+                    <tr className="mo-table-detail-row">
+                      <td className="mo-table-detail-cell" colSpan={colSpan}>{renderDetail(row)}</td>
+                    </tr>
+                  )}
+                </Fragment>
+              );
+            })
           )}
         </tbody>
       </table>
     </div>
   );
+
+  const phoneCardRow = (row: T, handle: ReactNode | null, extra?: CSSProperties) => {
+    const expanded = !!(expandable && isRowExpanded?.(row));
+    return (
+      <div
+        className="mo-table-card-row"
+        style={{ cursor: expandable || onRowClick ? 'pointer' : undefined, ...(rowStyle ? rowStyle(row) : null), ...extra }}
+        onClick={rowClick(row)}
+      >
+        {expandable ? (
+          <div className="mo-table-card-expandable">
+            <div className="mo-table-card-main">{phoneCard(row, handle)}</div>
+            <span className="mo-table-card-chevron">{chevron(expanded)}</span>
+          </div>
+        ) : phoneCard(row, handle)}
+        {expanded && renderDetail && <div className="mo-table-card-detail">{renderDetail(row)}</div>}
+      </div>
+    );
+  };
 
   const phone = (
     <div className="mo-table-phone">
@@ -201,26 +264,20 @@ export function Table<T>({
           )}
         />
       ) : (
-        rows.map((row) => (
-          <div
-            key={getKey(row)}
-            className="mo-table-card-row"
-            style={{ cursor: onRowClick ? 'pointer' : undefined }}
-            onClick={onRowClick ? () => onRowClick(row) : undefined}
-          >
-            {phoneCard(row, null)}
-          </div>
-        ))
+        rows.map((row) => <Fragment key={getKey(row)}>{phoneCardRow(row, null)}</Fragment>)
       )}
     </div>
   );
 
+  const cardClass = `mo-table-card${embedded ? ' mo-table-card-embedded' : ''}${phoneView ? ' mo-table-card-bare' : ''}`;
+  const blockClass = embedded ? 'mo-table-block-embedded' : 'mo-table-block';
+
   return (
-    <div className={`mo-table-block${className ? ` ${className}` : ''}`}>
+    <div className={`${blockClass}${className ? ` ${className}` : ''}`}>
       {reorderNote != null && rows.length > 0 && !loading && !error && (
         <p className="mo-table-note">{reorderNote}</p>
       )}
-      <div className="mo-table-card">
+      <div className={cardClass}>
         {loading
           ? stateMessage(loadingText)
           : error

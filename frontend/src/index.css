@@ -878,7 +878,13 @@ select:autofill {
   vertical-align: middle;
 }
 .mo-table tbody tr:last-child td { border-bottom: none; }
-.mo-table tbody tr:hover td { background: #f5f5f5; }
+.mo-table tbody tr:not(.mo-table-detail-row):hover td { background: #f5f5f5; }
+/* An expanded row joins its detail: drop the line between them, keep the line below. */
+.mo-table tbody tr.mo-table-row-expanded td { border-bottom: none; }
+.mo-table-chevron-col { width: 36px; }
+.mo-table tbody td.mo-table-chevron { width: 36px; text-align: center; color: var(--text-muted); }
+/* The detail panel spans the whole width and brings its own padding. */
+.mo-table tbody td.mo-table-detail-cell { padding: 0; }
 .mo-table-grip-col { width: 40px; }
 .mo-table tbody td.mo-table-grip {
   width: 40px;
@@ -906,12 +912,30 @@ select:autofill {
 }
 .mo-table-card-row + .mo-table-card-row { margin-top: 8px; }
 
-@media (max-width: 768px) {
-  .mo-table-card {
-    border: none;
-    border-radius: 0;
-    box-shadow: none;
-    background: transparent;
-    overflow: visible;
-  }
+/* Phones: each row is its own card, so the outer card drops its chrome. Driven in
+   JS (the Table toggles this class) so the phone breakpoint can be set per table. */
+.mo-table-card-bare {
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  overflow: visible;
 }
+
+/* Embedded in a Panel: no outer card chrome and no top spacing, since the Panel is
+   already the white card. The header fill, row padding, lines and hover stay. */
+.mo-table-card-embedded {
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  overflow: visible;
+}
+.mo-table-block-embedded { margin-top: 0; }
+
+/* Expandable rows on phones: the chevron sits top-right of the card, the detail
+   opens under the card body. */
+.mo-table-card-expandable { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.mo-table-card-main { min-width: 0; flex: 1; }
+.mo-table-card-chevron { flex-shrink: 0; display: inline-flex; }
+.mo-table-card-detail { margin-top: 12px; }
