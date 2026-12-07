@@ -1,6 +1,21 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { EmptyState } from './EmptyState';
 import { ReorderableList } from './ReorderableList';
+
+/** True on phone-width viewports. Guarded so it is safe when matchMedia is absent
+ *  (jsdom / SSR), where it stays false (desktop) until an effect can measure. */
+function usePhoneViewport(): boolean {
+  const [phone, setPhone] = useState(false);
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(max-width: 768px)');
+    setPhone(mq.matches);
+    const onChange = (e: MediaQueryListEvent) => setPhone(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+  return phone;
+}
 
 export type TableAlign = 'left' | 'right' | 'center';
 
@@ -67,7 +82,7 @@ export function Table<T>({
 }: TableProps<T>) {
   const ariaLabel = rest['aria-label'];
   const showGrip = !!reorderable;
-  const colCount = columns.length + (showGrip ? 1 : 0);
+  const phoneView = usePhoneViewport();
 
   const stateMessage = (node: ReactNode, tone?: 'error') => (
     <div style={{ padding: '48px 24px', textAlign: 'center', color: tone === 'error' ? 'var(--error-color)' : 'var(--text-muted)' }}>
@@ -141,7 +156,7 @@ export function Table<T>({
                   style={rowStyle(dragging)}
                   onClick={onRowClick ? () => onRowClick(row) : undefined}
                 >
-                  <td className="mo-table-grip">{!reorderDisabled && handle}</td>
+                  <td className="mo-table-grip">{handle}</td>
                   {bodyCells(row)}
                 </tr>
               )}
@@ -177,7 +192,7 @@ export function Table<T>({
               style={{ opacity: dragging ? 0.6 : 1, cursor: onRowClick ? 'pointer' : undefined }}
               onClick={onRowClick ? () => onRowClick(row) : undefined}
             >
-              {phoneCard(row, reorderDisabled ? null : handle)}
+              {phoneCard(row, handle)}
             </div>
           )}
         />
@@ -208,12 +223,7 @@ export function Table<T>({
             ? stateMessage(error, 'error')
             : rows.length === 0
               ? emptyNode
-              : (
-                <>
-                  {desktop}
-                  {phone}
-                </>
-              )}
+              : (phoneView ? phone : desktop)}
       </div>
     </div>
   );

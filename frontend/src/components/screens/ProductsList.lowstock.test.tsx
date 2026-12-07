@@ -43,9 +43,9 @@ describe('ProductsList low-stock flagging', () => {
     render(<ProductsList storeId={5} currency="SGD" />);
     await screen.findAllByText('LowCroissant');
 
-    // Exactly one low product, and the list renders a desktop + a mobile row for it,
-    // so the "Low" badge appears twice and only for that product.
-    expect(screen.getAllByText('Low')).toHaveLength(2);
+    // The shared Table renders a single layout (desktop here), so the one low
+    // product shows exactly one "Low" badge.
+    expect(screen.getAllByText('Low')).toHaveLength(1);
 
     // The zero-stock product is out of stock, not "Low".
     expect(screen.getAllByText('Out of Stock').length).toBeGreaterThan(0);

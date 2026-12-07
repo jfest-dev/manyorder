@@ -890,8 +890,8 @@ select:autofill {
   margin: 0 0 8px;
 }
 
-/* Phones: the outer card drops its chrome and each row is its own Card, 8px apart. */
-.mo-table-phone { display: none; }
+/* Phones: each row is its own Card, 8px apart (the layout is chosen in JS, so the
+   outer card drops its chrome at phone width and the rows carry the card look). */
 .mo-table-card-row {
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
@@ -902,8 +902,6 @@ select:autofill {
 .mo-table-card-row + .mo-table-card-row { margin-top: 8px; }
 
 @media (max-width: 768px) {
-  .mo-table-desktop { display: none; }
-  .mo-table-phone { display: block; }
   .mo-table-card {
     border: none;
     border-radius: 0;

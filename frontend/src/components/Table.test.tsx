@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen, cleanup, within } from '@testing-library/react';
+import { render, screen, cleanup, within, waitFor } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { mockMatchMedia } from '../test-utils/matchMedia';
 import { Table, type TableColumn } from './Table';
 
 interface Row { id: number; name: string; qty: number; }
@@ -16,7 +17,7 @@ const COLS: TableColumn<Row>[] = [
   { key: 'qty', header: 'Products', cell: (r) => r.qty, align: 'right' },
 ];
 
-beforeEach(() => cleanup());
+beforeEach(() => { cleanup(); mockMatchMedia(false); }); // desktop by default
 
 describe('Table', () => {
   it('renders a header row and one body row per item on desktop', () => {
@@ -59,7 +60,8 @@ describe('Table', () => {
     expect(desktop.querySelector('.mo-table-grip')).toBeNull();
   });
 
-  it('renders each row as a card in the phone layout using the supplied card body', () => {
+  it('renders each row as a card in the phone layout using the supplied card body', async () => {
+    mockMatchMedia(true); // phone
     const { container } = render(
       <Table
         columns={COLS}
@@ -68,10 +70,14 @@ describe('Table', () => {
         renderCard={(r) => <div className="phone-body">{r.name} · {r.qty}</div>}
       />,
     );
+    // The phone layout appears once the media-query effect runs.
+    await waitFor(() => expect(container.querySelector('.mo-table-phone')).toBeTruthy());
     const phone = container.querySelector('.mo-table-phone') as HTMLElement;
     const cards = phone.querySelectorAll('.mo-table-card-row');
     expect(cards.length).toBe(3);
     expect(cards[0].querySelector('.phone-body')?.textContent).toBe('Coffee · 12');
+    // Only one layout is in the DOM (no duplicate desktop copy).
+    expect(container.querySelector('.mo-table-desktop')).toBeNull();
   });
 
   it('calls onRowClick with the row when a desktop row is clicked', () => {
