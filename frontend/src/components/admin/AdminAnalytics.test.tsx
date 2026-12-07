@@ -17,6 +17,7 @@ vi.mock('../DatePicker', () => ({
 }));
 
 import { AdminAnalytics } from './AdminAnalytics';
+import { resolveRange } from '../../lib/dateRange';
 
 const PAYLOAD = {
   window: { range: '30d', fromDate: '2026-10-01', toDate: '2026-10-30', fromUtc: '2026-09-30T16:00:00Z', toUtc: '2026-10-30T16:00:00Z', compare: false, prevFromUtc: null, prevToUtc: null },
@@ -53,13 +54,25 @@ describe('AdminAnalytics', () => {
     expect(screen.getByText('Out of stock products')).toBeTruthy();  // snapshot
   });
 
-  it('requests a different named range when a chip is clicked', async () => {
+  it('uses the shared date range control and requests a different named range when an option is picked', async () => {
     const user = userEvent.setup();
     render(<AdminAnalytics onOpenStore={vi.fn()} />);
     await waitFor(() => expect(analytics).toHaveBeenCalled());
 
-    await user.click(screen.getByRole('button', { name: '7 days' }));
+    await user.click(screen.getByRole('button', { name: 'Date range' }));
+    await user.click(screen.getByRole('menuitemradio', { name: 'Last 7 days' }));
     await waitFor(() => expect(analytics).toHaveBeenCalledWith({ range: '7d', compare: false }));
+  });
+
+  it('sends This month as a resolved custom range (the analytics backend has no month)', async () => {
+    const user = userEvent.setup();
+    render(<AdminAnalytics onOpenStore={vi.fn()} />);
+    await waitFor(() => expect(analytics).toHaveBeenCalled());
+
+    await user.click(screen.getByRole('button', { name: 'Date range' }));
+    await user.click(screen.getByRole('menuitemradio', { name: 'This month' }));
+    const expected = resolveRange({ preset: 'month', from: '', to: '' });
+    await waitFor(() => expect(analytics).toHaveBeenCalledWith({ range: 'custom', from: expected.from, to: expected.to, compare: false }));
   });
 
   it('passes compare=true when the toggle is on', async () => {
@@ -76,7 +89,8 @@ describe('AdminAnalytics', () => {
     render(<AdminAnalytics onOpenStore={vi.fn()} />);
     await waitFor(() => expect(analytics).toHaveBeenCalled());
 
-    await user.click(screen.getByRole('button', { name: 'Custom' }));
+    await user.click(screen.getByRole('button', { name: 'Date range' }));
+    await user.click(screen.getByRole('menuitemradio', { name: 'Custom' }));
     expect(screen.getByLabelText('Custom range start date')).toBeTruthy();
     expect(screen.getByLabelText('Custom range end date')).toBeTruthy();
   });
@@ -87,12 +101,12 @@ describe('AdminAnalytics', () => {
     await waitFor(() => expect(analytics).toHaveBeenCalled());
     analytics.mockClear();
 
-    await user.click(screen.getByRole('button', { name: 'Custom' }));
-    // DatePicker is mocked (below) to a plain date input keyed by its aria-label.
-    await user.clear(screen.getByLabelText('Custom range start date'));
+    await user.click(screen.getByRole('button', { name: 'Date range' }));
+    await user.click(screen.getByRole('menuitemradio', { name: 'Custom' }));
+    // DatePicker is mocked (above) to a plain date input keyed by its aria-label.
     await user.type(screen.getByLabelText('Custom range start date'), '2026-01-01');
-    await user.clear(screen.getByLabelText('Custom range end date'));
     await user.type(screen.getByLabelText('Custom range end date'), '2027-06-01');
+    await user.click(screen.getByRole('button', { name: 'Apply' }));
 
     expect(await screen.findByText(/max 366 days/i)).toBeTruthy();
     expect(analytics).not.toHaveBeenCalledWith({ range: 'custom', from: '2026-01-01', to: '2027-06-01', compare: false });

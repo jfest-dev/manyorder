@@ -5,20 +5,16 @@ import {
 } from '../../lib/api';
 import { formatMoney } from '../../lib/currency';
 import { ADMIN_FONT, adminText } from './adminTokens';
-import { DatePicker } from '../DatePicker';
+import { DateRangeControl } from '../DateRangeControl';
+import { resolveRange, type DateRangeValue, type RangePreset } from '../../lib/dateRange';
 
 interface Props {
   onOpenStore: (id: number) => void;
 }
 
-const RANGE_OPTIONS: { key: AdminAnalyticsRange; label: string }[] = [
-  { key: 'today', label: 'Today' },
-  { key: 'yesterday', label: 'Yesterday' },
-  { key: '7d', label: '7 days' },
-  { key: '30d', label: '30 days' },
-  { key: 'all', label: 'All time' },
-  { key: 'custom', label: 'Custom' },
-];
+// The guideline seven presets plus All time (analytics has always offered it). This
+// month and Last month are sent to the backend as custom ranges (it has no 'month').
+const ANALYTICS_RANGE_OPTIONS: RangePreset[] = ['today', 'yesterday', '7d', '30d', 'month', 'last_month', 'custom', 'all'];
 
 // Matches the server cap (AdminMetricsRange.MAX_CUSTOM_DAYS): the custom range is
 // validated here and on the server, so an over-long range never reaches the endpoint.
@@ -40,15 +36,16 @@ const FUNNEL_LABELS: Record<string, string> = {
 /** Range-scoped admin analytics with a time-range selector and a custom calendar.
  *  The server resolves all day boundaries in Asia/Singapore and echoes the window. */
 export function AdminAnalytics({ onOpenStore }: Props) {
-  const [range, setRange] = useState<AdminAnalyticsRange>('30d');
+  const [rangeValue, setRangeValue] = useState<DateRangeValue>({ preset: '30d', from: '', to: '' });
   const [compare, setCompare] = useState(false);
-  const [customStart, setCustomStart] = useState('');
-  const [customEnd, setCustomEnd] = useState('');
   const [data, setData] = useState<AdminAnalyticsData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const isCustom = range === 'custom';
+  const preset = rangeValue.preset;
+  const isCustom = preset === 'custom';
+  const customStart = rangeValue.from;
+  const customEnd = rangeValue.to;
   const customDays = isCustom && customStart && customEnd ? inclusiveDays(customStart, customEnd) : 0;
   const customReversed = isCustom && !!customStart && !!customEnd && customStart > customEnd;
   const customTooLong = customDays > MAX_CUSTOM_DAYS;
@@ -57,24 +54,31 @@ export function AdminAnalytics({ onOpenStore }: Props) {
     ? 'Start date must be on or before the end date.'
     : customTooLong ? `The range is too long (max ${MAX_CUSTOM_DAYS} days).` : '';
 
+  // The analytics backend has no 'month'/'last_month': send those (and Custom) as a
+  // resolved custom range. Today/Yesterday/7d/30d/All go through directly.
+  const resolved = resolveRange(rangeValue);
+  const sendCustom = preset === 'custom' || preset === 'month' || preset === 'last_month';
+  const apiRange: AdminAnalyticsRange = sendCustom ? 'custom' : (preset as AdminAnalyticsRange);
+  const apiFrom = preset === 'custom' ? customStart : resolved.from;
+  const apiTo = preset === 'custom' ? customEnd : resolved.to;
+
   useEffect(() => {
     if (!customValid) return;
     let cancelled = false;
     setLoading(true);
     setError(null);
     adminApi
-      .analytics(isCustom ? { range: 'custom', from: customStart, to: customEnd, compare } : { range, compare })
+      .analytics(apiRange === 'custom' ? { range: 'custom', from: apiFrom, to: apiTo, compare } : { range: apiRange, compare })
       .then((d) => { if (!cancelled) { setData(d); setLoading(false); } })
       .catch((e) => { if (!cancelled) { setError(e instanceof ApiError ? e.message : 'Could not load analytics'); setLoading(false); } });
     return () => { cancelled = true; };
-  }, [range, compare, customStart, customEnd, isCustom, customValid]);
+  }, [apiRange, apiFrom, apiTo, compare, customValid]);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <Controls
-        range={range} setRange={setRange} compare={compare} setCompare={setCompare}
-        customStart={customStart} setCustomStart={setCustomStart}
-        customEnd={customEnd} setCustomEnd={setCustomEnd} customMessage={customMessage}
+        value={rangeValue} onChange={setRangeValue} compare={compare} setCompare={setCompare}
+        customMessage={customMessage}
       />
       {data && <WindowCaption data={data} />}
 
@@ -107,53 +111,23 @@ function Panel({ title, children }: { title: string; children: React.ReactNode }
 }
 
 function Controls({
-  range, setRange, compare, setCompare, customStart, setCustomStart, customEnd, setCustomEnd, customMessage,
+  value, onChange, compare, setCompare, customMessage,
 }: {
-  range: AdminAnalyticsRange; setRange: (r: AdminAnalyticsRange) => void;
+  value: DateRangeValue; onChange: (v: DateRangeValue) => void;
   compare: boolean; setCompare: (c: boolean) => void;
-  customStart: string; setCustomStart: (s: string) => void;
-  customEnd: string; setCustomEnd: (s: string) => void; customMessage: string;
+  customMessage: string;
 }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', justifyContent: 'space-between' }}>
-        <div role="group" aria-label="Time range" style={{ display: 'inline-flex', flexWrap: 'wrap', border: '1px solid var(--border-strong)', borderRadius: 'var(--radius-field)', overflow: 'hidden', background: 'var(--bg-card)' }}>
-          {RANGE_OPTIONS.map((opt, i) => {
-            const active = opt.key === range;
-            return (
-              <button key={opt.key} type="button" onClick={() => setRange(opt.key)} aria-pressed={active}
-                style={{
-                  padding: '8px 12px', fontSize: 13, fontWeight: 600, cursor: 'pointer', border: 'none',
-                  borderLeft: i === 0 ? 'none' : '1px solid var(--border-subtle)',
-                  background: active ? 'var(--primary-solid)' : 'transparent', color: active ? 'white' : 'var(--text-secondary)',
-                }}>
-                {opt.label}
-              </button>
-            );
-          })}
-        </div>
+        <DateRangeControl value={value} onChange={onChange} options={ANALYTICS_RANGE_OPTIONS} ariaLabel="Date range" />
         <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--text-secondary)', cursor: 'pointer' }}>
           <input type="checkbox" checked={compare} onChange={(e) => setCompare(e.target.checked)} />
           Compare with previous period
         </label>
       </div>
-
-      {range === 'custom' && (
-        <div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'flex-end' }}>
-            <div style={{ minWidth: 160 }}>
-              <label className="text-xs" style={{ color: 'var(--text-secondary)', display: 'block', marginBottom: 6 }}>Start date</label>
-              <DatePicker value={customStart} onChange={setCustomStart} placeholder="Start date" ariaLabel="Custom range start date" />
-            </div>
-            <div style={{ minWidth: 160 }}>
-              <label className="text-xs" style={{ color: 'var(--text-secondary)', display: 'block', marginBottom: 6 }}>End date</label>
-              <DatePicker value={customEnd} onChange={setCustomEnd} min={customStart || undefined} placeholder="End date" ariaLabel="Custom range end date" />
-            </div>
-          </div>
-          {customMessage && (
-            <p className="text-small" style={{ color: 'var(--error-color)', margin: '8px 0 0' }}>{customMessage}</p>
-          )}
-        </div>
+      {customMessage && (
+        <p className="text-small" style={{ color: 'var(--error-color)', margin: 0 }}>{customMessage}</p>
       )}
     </div>
   );
