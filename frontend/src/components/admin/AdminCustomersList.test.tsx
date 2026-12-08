@@ -13,7 +13,7 @@ import { AdminCustomersList } from './AdminCustomersList';
 
 const PAGE = {
   content: [{ shopId: 1, shopName: 'Alpha', customerCount: 3 }, { shopId: 2, shopName: 'Beta', customerCount: 1 }],
-  totalElements: 2, totalPages: 1, page: 1,
+  totalElements: 2, totalPages: 1, page: 1, totalCustomers: 4,
 };
 
 beforeEach(() => { cleanup(); mockMatchMedia(false); customersList.mockReset().mockResolvedValue(PAGE); });

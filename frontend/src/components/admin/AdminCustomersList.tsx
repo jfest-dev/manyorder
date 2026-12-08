@@ -34,6 +34,7 @@ export function AdminCustomersList({ onOpenStore }: { onOpenStore: (id: number) 
 
   const rows = data?.content ?? [];
   const total = data?.totalElements ?? 0;
+  const totalCustomers = data?.totalCustomers ?? 0;
   const totalPages = data?.totalPages ?? 1;
 
   type CustRow = AdminCustomersPage['content'][number];
@@ -46,7 +47,12 @@ export function AdminCustomersList({ onOpenStore }: { onOpenStore: (id: number) 
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <SearchField value={q} onChange={setQ} placeholder={S.customersList.searchPlaceholder} ariaLabel={S.customersList.searchPlaceholder}
         style={{ width: '100%', maxWidth: 320 }} />
-      <span className="text-xs" style={{ color: 'var(--text-muted)', fontWeight: 600 }}>{S.customersList.count(total)}</span>
+      {/* The customer total matches the Customers tile; the shop count is the breakdown. */}
+      <div className="text-xs" style={{ color: 'var(--text-muted)', fontWeight: 600, display: 'flex', gap: 6 }}>
+        <span>{S.customersList.customerTotal(totalCustomers)}</span>
+        <span aria-hidden="true">·</span>
+        <span>{S.customersList.count(total)}</span>
+      </div>
 
       {error ? <div className="text-small" style={{ color: 'var(--error-color)' }}>{error}</div>
         : rows.length === 0 ? <div className="text-small" style={{ color: 'var(--text-muted)' }}>{loading ? S.loading : S.customersList.none}</div>

@@ -40,8 +40,10 @@ public interface MerchantRepository extends JpaRepository<Merchant, Long> {
     // Admin dashboard metrics.
     long countByArchivedAtIsNullAndSuspendedAtIsNull();   // active
     long countBySuspendedAtIsNotNull();                   // suspended
-    long countByArchivedAtIsNotNull();                    // archived
-    long countByProtectedFromDeletionTrue();              // protected from deletion
+    long countByArchivedAtIsNotNull();                    // archived (any)
+    long countByArchivedAtIsNotNullAndSuspendedAtIsNull(); // deleted (archived, not suspended): the Deleted tile
+    long countByProtectedFromDeletionTrue();              // protected from deletion (any)
+    long countByProtectedFromDeletionTrueAndArchivedAtIsNull(); // protected and still live: the Protected tile
 
     // --- Admin dashboard: named lists for the "needs action" rows and drop-off drill-down. ---
 

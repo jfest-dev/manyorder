@@ -19,7 +19,7 @@ function inChip(s: AdminMerchantSummary, chip: string): boolean {
   switch (chip) {
     case 'active': return s.status === 'ACTIVE';
     case 'suspended': return s.status === 'SUSPENDED';
-    case 'protected': return !!s.protectedFromDeletion && s.status !== 'ARCHIVED';
+    case 'protected': return !!s.protectedFromDeletion && s.archivedAt == null;
     case 'deleted': return s.status === 'ARCHIVED';
     default: return true; // all
   }

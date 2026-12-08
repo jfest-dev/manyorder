@@ -240,7 +240,9 @@ function DrillDown({ open, shops, range, from, to, periodLabel, onOpenStore }: {
   // filter preselected, so the list total always equals the tile's number.
   if (open === 'active' || open === 'shops' || open === 'suspended' || open === 'protected') {
     const chip = open === 'shops' ? 'all' : open;
-    return <div style={box}>{shops == null ? loading : <AdminShopsList shops={shops} initialChip={chip} onOpenStore={onOpenStore} />}</div>;
+    // Key by the chip so switching between these tiles re-opens the list on the matching
+    // filter (the initial chip is applied on mount), not whichever one was open before.
+    return <div style={box}>{shops == null ? loading : <AdminShopsList key={chip} shops={shops} initialChip={chip} onOpenStore={onOpenStore} />}</div>;
   }
 
   if (open === 'deleted') {

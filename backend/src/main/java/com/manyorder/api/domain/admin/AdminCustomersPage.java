@@ -10,7 +10,8 @@ public record AdminCustomersPage(
         List<Row> content,
         long totalElements,
         int totalPages,
-        int page) {
+        int page,
+        long totalCustomers) {
 
     public record Row(Long shopId, String shopName, long customerCount) {
     }

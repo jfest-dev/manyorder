@@ -191,9 +191,14 @@ public class AdminMerchantService {
                 merchantRepository.count(),
                 merchantRepository.countByArchivedAtIsNullAndSuspendedAtIsNull(),
                 merchantRepository.countBySuspendedAtIsNotNull(),
-                merchantRepository.countByArchivedAtIsNotNull(),
+                // Deleted counts archived shops that are not suspended, matching the status the
+                // Deleted list shows (a suspended shop reads as Suspended, not Deleted), so
+                // Active + Suspended + Deleted add up to the total shop count.
+                merchantRepository.countByArchivedAtIsNotNullAndSuspendedAtIsNull(),
                 orderRepository.count(),
-                customerRepository.count(),
+                // Customers of live shops only, matching the Customers list (which lists live
+                // shops), so the tile equals that list's customer total.
+                customerRepository.countCustomersInShops(null),
                 merchantRepository.countByCreatedAtAfter(LocalDateTime.now().minusDays(30)),
                 userRepository.countByRole(UserRole.MERCHANT));
     }
@@ -387,7 +392,10 @@ public class AdminMerchantService {
         List<AdminCustomersPage.Row> rows = result.getContent().stream()
                 .map(r -> new AdminCustomersPage.Row(r.getId(), r.getName(), r.getCustomerCount()))
                 .toList();
-        return new AdminCustomersPage(rows, result.getTotalElements(), result.getTotalPages(), result.getNumber() + 1);
+        // Total customers across the live shops that match the search, so the list's headline
+        // equals the Customers tile (which counts customers of live shops) when unfiltered.
+        long totalCustomers = customerRepository.countCustomersInShops(likePattern(needle));
+        return new AdminCustomersPage(rows, result.getTotalElements(), result.getTotalPages(), result.getNumber() + 1, totalCustomers);
     }
 
     /**

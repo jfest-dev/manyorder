@@ -292,7 +292,9 @@ public class AdminDashboardService {
         return new RightNow(
                 merchantRepository.countByArchivedAtIsNullAndSuspendedAtIsNull(),
                 merchantRepository.countBySuspendedAtIsNotNull(),
-                merchantRepository.countByProtectedFromDeletionTrue(),
+                // Protected counts only live shops, matching the Protected filter on the shops
+                // list the tile opens (a protected shop that was deleted is not counted).
+                merchantRepository.countByProtectedFromDeletionTrueAndArchivedAtIsNull(),
                 authEventRepository.countDistinctUsers(AuthEventType.LOGIN, now.minusDays(7), now),
                 authEventRepository.countDistinctUsers(AuthEventType.LOGIN, now.minusDays(30), now),
                 active, suspended, protectedStores, owners7, owners30);

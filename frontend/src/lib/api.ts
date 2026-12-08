@@ -1358,6 +1358,8 @@ export interface AdminCustomersPage {
   totalElements: number;
   totalPages: number;
   page: number;
+  /** Customers across the live shops in the list, so it matches the Customers tile. */
+  totalCustomers: number;
 }
 
 export interface AdminOwnerRow {
