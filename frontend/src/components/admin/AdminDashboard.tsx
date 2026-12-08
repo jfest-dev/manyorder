@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import {
   adminApi, ApiError, AdminDashboard as DashboardData, AdminDashboardRange,
@@ -116,7 +117,7 @@ export function AdminDashboard({ onOpenStore, onOpenActivity, metrics, recentAct
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20, opacity: loading ? 0.6 : 1 }}>
             <WhatHappened data={data} onOpenStore={onOpenStore} />
             <NeedsAction items={data.needsAction} onOpenStore={onOpenStore} />
-            <Panel title={S.dropOff.title}><DropOff steps={data.dropOff} /></Panel>
+            <Panel title={S.dropOff.title} help={S.dropOff.help}><DropOff steps={data.dropOff} /></Panel>
             <Panel title={S.recentActions.title}><RecentActions actions={recentActions ?? []} onOpenActivity={onOpenActivity} /></Panel>
           </div>
         )}
@@ -124,10 +125,10 @@ export function AdminDashboard({ onOpenStore, onOpenActivity, metrics, recentAct
   );
 }
 
-function Panel({ title, children }: { title: string; children: React.ReactNode }) {
+function Panel({ title, help, children }: { title: string; help?: string; children: React.ReactNode }) {
   return (
     <section style={{ border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-medium)', background: 'var(--bg-card)', boxShadow: 'var(--shadow-card)', padding: 16 }}>
-      <h3 style={{ ...adminText.heading, margin: '0 0 12px' }}>{title}</h3>
+      <h3 style={{ ...adminText.heading, margin: '0 0 12px', display: 'flex', alignItems: 'center', gap: 6 }}>{title}{help && <HelpPopover text={help} />}</h3>
       {children}
     </section>
   );
@@ -508,29 +509,49 @@ function ReminderDialog({ dialog, onChange, onSend, onCancel }: {
   );
 }
 
-function DropOff({ steps }: { steps: AdminDashboardDropStep[] }) {
+export function DropOff({ steps }: { steps: AdminDashboardDropStep[] }) {
   const [open, setOpen] = useState<string | null>(null);
-  const max = Math.max(1, ...steps.map((s) => s.count));
+  // Each bar is the share of all sign-ups (the first step's count) that reached that step,
+  // so the bars read as a share of sign-ups, not relative to the tallest step.
+  const total = steps.length > 0 ? steps[0].count : 0;
+  if (total === 0) {
+    return <p className="text-small" style={{ color: 'var(--text-secondary)', margin: 0 }}>{S.dropOff.empty}</p>;
+  }
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       {steps.map((s, idx) => {
         const prev = idx > 0 ? steps[idx - 1].count : null;
         const dropped = prev != null ? prev - s.count : 0;
-        const expanded = open === s.step;
+        // A row expands only when people stopped at this step. A row with nobody stopping
+        // is plain text: no chevron, not clickable, and no empty-detail message.
+        const expandable = s.stuck.length > 0;
+        const expanded = expandable && open === s.step;
+        const share = Math.max(0, Math.min(100, (s.count / total) * 100));
+        const row = (
+          <>
+            <span className="text-small" style={{ width: 130, color: 'var(--text-secondary)' }}>{S.dropOff.steps[s.step] ?? s.step}</span>
+            <span style={{ flex: 1, height: 8, background: 'var(--bg-card-subtle)', borderRadius: 999, overflow: 'hidden' }}>
+              <span style={{ display: 'block', width: `${share}%`, height: '100%', background: 'var(--primary-solid)', borderRadius: 999 }} />
+            </span>
+            <span className="text-small" style={{ width: 150, textAlign: 'right' }}>{s.count}{prev != null && dropped > 0 ? <span style={{ color: 'var(--text-muted)' }}> · {dropped} {S.dropOff.dropped}</span> : null}</span>
+            <span style={{ width: 16, flexShrink: 0, display: 'inline-flex', justifyContent: 'center' }}>
+              {expandable && <ChevronDown size={16} aria-hidden style={{ color: 'var(--text-muted)', transform: expanded ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s ease' }} />}
+            </span>
+          </>
+        );
         return (
           <div key={s.step}>
-            <button type="button" onClick={() => setOpen(expanded ? null : s.step)}
-              style={{ width: '100%', background: 'none', border: 'none', padding: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left' }}>
-              <span className="text-small" style={{ width: 130, color: 'var(--text-secondary)' }}>{S.dropOff.steps[s.step] ?? s.step}</span>
-              <span style={{ flex: 1, height: 18, background: 'var(--border-subtle)', borderRadius: 4, overflow: 'hidden' }}>
-                <span style={{ display: 'block', width: `${(s.count / max) * 100}%`, height: '100%', background: 'var(--primary-solid)' }} />
-              </span>
-              <span className="text-small" style={{ width: 150, textAlign: 'right' }}>{s.count}{prev != null && dropped > 0 ? <span style={{ color: 'var(--text-muted)' }}> · {dropped} {S.dropOff.dropped}</span> : null}</span>
-            </button>
+            {expandable ? (
+              <button type="button" aria-expanded={expanded} onClick={() => setOpen(expanded ? null : s.step)}
+                style={{ width: '100%', background: 'none', border: 'none', padding: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left' }}>
+                {row}
+              </button>
+            ) : (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>{row}</div>
+            )}
             {expanded && (
               <div style={{ margin: '6px 0 6px 142px', display: 'flex', flexDirection: 'column', gap: 4 }}>
-                {s.stuck.length === 0 ? <span className="text-xs" style={{ color: 'var(--text-muted)' }}>{S.dropOff.stuckEmpty}</span>
-                  : s.stuck.map((e) => <span key={`${e.kind}${e.id}`} className="text-small" style={{ color: 'var(--text-secondary)' }}>{e.name}</span>)}
+                {s.stuck.map((e) => <span key={`${e.kind}${e.id}`} className="text-small" style={{ color: 'var(--text-secondary)' }}>{e.name}</span>)}
               </div>
             )}
           </div>

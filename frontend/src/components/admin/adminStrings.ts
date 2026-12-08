@@ -77,6 +77,8 @@ export const ADMIN_STRINGS = {
 
   dropOff: {
     title: 'Where sign-ups stop',
+    help: 'Each bar shows the share of sign-ups that reached that step.',
+    empty: 'No sign-ups in this period.',
     steps: {
       signed_up: 'Signed up',
       verified: 'Confirmed email',
@@ -85,7 +87,6 @@ export const ADMIN_STRINGS = {
       first_order: 'Got a first order',
     } as Record<string, string>,
     dropped: 'dropped here',
-    stuckEmpty: 'No one stopped at this step.',
   },
 
   rightNow: {
