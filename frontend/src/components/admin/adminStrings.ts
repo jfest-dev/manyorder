@@ -134,7 +134,7 @@ export const ADMIN_STRINGS = {
   },
 
   ordersList: {
-    searchPlaceholder: 'Search by order number or shop',
+    searchPlaceholder: 'Search orders',
     statusLabel: 'Order status',
     anyStatus: 'Any status',
     colOrder: 'Order',

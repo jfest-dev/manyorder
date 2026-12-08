@@ -408,7 +408,7 @@ export function Customers({ storeId, currency, adminMerchantId, readOnly = false
         <SearchField
           value={searchQuery}
           onChange={setSearchQuery}
-          placeholder="Search by name, phone, or email"
+          placeholder="Search customers"
           ariaLabel="Search customers"
           style={{ flex: 1, minWidth: 250 }}
         />

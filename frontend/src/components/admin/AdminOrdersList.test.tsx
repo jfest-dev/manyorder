@@ -37,7 +37,7 @@ describe('AdminOrdersList', () => {
     render(<AdminOrdersList range="30d" from="" to="" onOpenStore={vi.fn()} />);
     await waitFor(() => expect(screen.getByText('#200')).toBeTruthy());
 
-    fireEvent.change(screen.getByLabelText('Search by order number or shop'), { target: { value: 'zed' } });
+    fireEvent.change(screen.getByLabelText('Search orders'), { target: { value: 'zed' } });
     await waitFor(() => expect(ordersList).toHaveBeenCalledWith(expect.objectContaining({ q: 'zed', page: 1 })));
 
     // The styled Status button opens a menu of checkable statuses with their counts.

@@ -154,7 +154,7 @@ export function MerchantsList({ onView, onToggleSuspend, busyId, reloadToken }: 
           <SearchField
             value={searchInput}
             onChange={setSearchInput}
-            placeholder="Search name, slug or owner"
+            placeholder="Search merchants"
             ariaLabel="Search merchants"
             style={{ flex: 1, minWidth: 0 }}
           />

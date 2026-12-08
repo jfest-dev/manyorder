@@ -399,7 +399,7 @@ export function ProductsList({ storeId, currency, onNavigate, onEditProduct, adm
         <SearchField
           value={searchQuery}
           onChange={setSearchQuery}
-          placeholder="Search by product, category, SKU or status"
+          placeholder="Search products"
           ariaLabel="Search products"
           style={{ flex: 1, minWidth: 250 }}
         />

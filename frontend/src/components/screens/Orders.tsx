@@ -764,7 +764,7 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
           value={query}
           onChange={setQuery}
           ariaLabel="Search orders"
-          placeholder="Search by order #, customer, product, status or payment"
+          placeholder="Search orders"
           style={{ flex: '1 1 320px', minWidth: 240 }}
         />
         <Button
