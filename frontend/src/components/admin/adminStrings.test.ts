@@ -34,6 +34,8 @@ describe('admin dashboard strings are in plain words', () => {
 
   it('uses the plain top-tile labels the admin asked for', () => {
     const tiles = Object.values(ADMIN_STRINGS.rightNow);
-    expect(tiles).toEqual(['Active shops', 'Suspended', 'Protected', 'Signed in this week', 'Signed in this month']);
+    // The two fixed-window tiles (Signed in this week/month) were removed: they ignored the
+    // date filter and duplicated the "Signed in" tile in What happened.
+    expect(tiles).toEqual(['Active shops', 'Suspended', 'Protected']);
   });
 });

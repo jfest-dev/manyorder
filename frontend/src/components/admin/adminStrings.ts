@@ -93,8 +93,6 @@ export const ADMIN_STRINGS = {
     activeStores: 'Active shops',
     suspendedStores: 'Suspended',
     protectedStores: 'Protected',
-    ownersActive7: 'Signed in this week',
-    ownersActive30: 'Signed in this month',
   },
 
   totals: {

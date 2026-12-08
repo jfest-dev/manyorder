@@ -198,8 +198,6 @@ function TilesRow({ r, metrics, open, onToggle }: { r: DashboardData['rightNow']
         <OpenTile k="active" label={S.rightNow.activeStores} n={r.activeStores} open={open} onToggle={onToggle} />
         <OpenTile k="suspended" label={S.rightNow.suspendedStores} n={r.suspendedStores} open={open} onToggle={onToggle} />
         <OpenTile k="protected" label={S.rightNow.protectedStores} n={r.protectedStores} open={open} onToggle={onToggle} />
-        <OpenTile k="o7" label={S.rightNow.ownersActive7} n={r.ownersActive7Days} open={open} onToggle={onToggle} />
-        <OpenTile k="o30" label={S.rightNow.ownersActive30} n={r.ownersActive30Days} open={open} onToggle={onToggle} />
       </div>
       {metrics && (
         <div style={TILE_GRID}>
@@ -242,8 +240,6 @@ function DrillDown({ open, r, shops, range, from, to, onOpenStore }: {
   }
   if (open === 'suspended') return <div style={box}><NamesList list={r.suspendedStoreList} total={r.suspendedStores} onOpenStore={onOpenStore} /></div>;
   if (open === 'protected') return <div style={box}><NamesList list={r.protectedStoreList} total={r.protectedStores} onOpenStore={onOpenStore} /></div>;
-  if (open === 'o7') return <div style={box}><NamesList list={r.ownersActive7List} total={r.ownersActive7Days} onOpenStore={onOpenStore} /></div>;
-  if (open === 'o30') return <div style={box}><NamesList list={r.ownersActive30List} total={r.ownersActive30Days} onOpenStore={onOpenStore} /></div>;
 
   if (open === 'deleted') {
     if (shops == null) return <div style={box}>{loading}</div>;
