@@ -116,7 +116,7 @@ export function AdminDashboard({ onOpenStore, onOpenActivity, onOpenMerchants, m
         : !data ? <p className="text-small" style={{ color: 'var(--text-secondary)' }}>{S.loading}</p>
         : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 24, opacity: loading ? 0.6 : 1 }}>
-            <WhatHappened data={data} onOpenStore={onOpenStore} onOpenMerchants={onOpenMerchants} />
+            <WhatHappened data={data} onOpenStore={onOpenStore} onOpenMerchants={onOpenMerchants} onOpenOrders={() => toggle('orders')} />
             <NeedsAction items={data.needsAction} onOpenStore={onOpenStore} />
             <Panel title={S.dropOff.title} help={S.dropOff.help}><DropOff steps={data.dropOff} /></Panel>
             <Panel title={S.recentActions.title}><RecentActions actions={recentActions ?? []} onOpenActivity={onOpenActivity} /></Panel>
@@ -257,7 +257,7 @@ function DrillDown({ open, r, shops, range, from, to, onOpenStore }: {
   return null;
 }
 
-function WhatHappened({ data, onOpenStore, onOpenMerchants }: { data: DashboardData; onOpenStore: (id: number) => void; onOpenMerchants?: () => void }) {
+function WhatHappened({ data, onOpenStore, onOpenMerchants, onOpenOrders }: { data: DashboardData; onOpenStore: (id: number) => void; onOpenMerchants?: () => void; onOpenOrders?: () => void }) {
   const h = data.happened;
   // Show only the five shops with the most sales here; the full list is the Merchants
   // section, reached from the "View all shops" link below the table.
@@ -317,6 +317,7 @@ function WhatHappened({ data, onOpenStore, onOpenMerchants }: { data: DashboardD
           </>
         )}
       />
+      {onOpenOrders && <button type="button" onClick={onOpenOrders} style={{ ...linkBtn, fontSize: ADMIN_FONT.caption, marginTop: 12 }}>{S.happened.viewAllOrders}</button>}
     </Panel>
   );
 }

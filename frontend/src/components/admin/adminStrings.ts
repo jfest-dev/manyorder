@@ -28,6 +28,7 @@ export const ADMIN_STRINGS = {
     viewAllShops: 'View all shops',
     latestTitle: 'Latest orders',
     noOrders: 'No orders yet.',
+    viewAllOrders: 'View all orders',
   },
 
   needsAction: {
