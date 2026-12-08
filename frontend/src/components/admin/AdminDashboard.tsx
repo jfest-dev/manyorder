@@ -128,7 +128,7 @@ export function AdminDashboard({ onOpenStore, onOpenActivity, metrics, recentAct
 function Panel({ title, help, children }: { title: string; help?: string; children: React.ReactNode }) {
   return (
     <section style={{ border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-medium)', background: 'var(--bg-card)', boxShadow: 'var(--shadow-card)', padding: 16 }}>
-      <h3 style={{ ...adminText.heading, margin: '0 0 12px', display: 'flex', alignItems: 'center', gap: 6 }}>{title}{help && <HelpPopover text={help} />}</h3>
+      <h3 style={{ ...adminText.heading, margin: '0 0 16px', display: 'flex', alignItems: 'center', gap: 6 }}>{title}{help && <HelpPopover text={help} />}</h3>
       {children}
     </section>
   );
@@ -172,7 +172,7 @@ function Tile({ label, help, children }: { label: string; help?: string; childre
   return (
     <div style={tileBox(false)}>
       <TileLabel label={label} help={help} />
-      <div style={{ marginTop: 6 }}>{children}</div>
+      <div style={{ marginTop: 8 }}>{children}</div>
     </div>
   );
 }
@@ -185,7 +185,7 @@ function OpenTile({ k, label, n, open, onToggle }: { k: string; label: string; n
     <button type="button" aria-expanded={on} aria-label={`${label}: ${n}`} onClick={() => onToggle(k)}
       style={{ ...tileBox(on), textAlign: 'left', cursor: 'pointer', font: 'inherit', width: '100%' }}>
       <TileLabel label={label} />
-      <div style={{ ...adminText.metric, marginTop: 6 }}>{n}</div>
+      <div style={{ ...adminText.metric, marginTop: 8 }}>{n}</div>
     </button>
   );
 }
@@ -222,7 +222,7 @@ function NamesList({ list, total, onOpenStore }: { list: AdminDashboardEntity[];
           ? <button key={`s-${e.id}`} type="button" onClick={() => onOpenStore(e.id)} style={{ ...linkBtn, fontSize: ADMIN_FONT.caption }}>{e.name}</button>
           : <span key={`u-${e.id}`} className="text-xs" style={{ color: 'var(--text-secondary)' }}>{e.name}</span>)}
       </div>
-      {total > list.length && <div className="text-xs" style={{ color: 'var(--text-muted)', marginTop: 6 }}>+{total - list.length} more</div>}
+      {total > list.length && <div className="text-xs" style={{ color: 'var(--text-muted)', marginTop: 8 }}>+{total - list.length} more</div>}
     </>
   );
 }
@@ -275,7 +275,7 @@ function WhatHappened({ data, onOpenStore }: { data: DashboardData; onOpenStore:
         <Tile label={S.happened.signUps}><span style={{ ...adminText.metric }}>{h.signUps.current}</span><Arrow t={h.signUps} /></Tile>
         <Tile label={S.happened.signIns} help={S.happened.signInsHelp}><span style={{ ...adminText.metric }}>{h.signIns.current}</span><Arrow t={h.signIns} /></Tile>
       </div>
-      <h4 style={{ ...adminText.heading, margin: '18px 0 8px' }}>{S.happened.storesTitle}</h4>
+      <h4 style={{ ...adminText.heading, margin: '24px 0 12px' }}>{S.happened.storesTitle}</h4>
       <Table
         embedded
         phoneQuery="(max-width: 640px)"
@@ -296,7 +296,7 @@ function WhatHappened({ data, onOpenStore }: { data: DashboardData; onOpenStore:
           </>
         )}
       />
-      <h4 style={{ ...adminText.heading, margin: '18px 0 8px' }}>{S.happened.latestTitle}</h4>
+      <h4 style={{ ...adminText.heading, margin: '24px 0 12px' }}>{S.happened.latestTitle}</h4>
       <Table
         embedded
         hideHeader
@@ -618,7 +618,7 @@ function RecentActions({ actions, onOpenActivity }: { actions: AdminAuditLogEntr
           )}
         />
       )}
-      {onOpenActivity && <button type="button" onClick={onOpenActivity} style={{ ...linkBtn, fontSize: ADMIN_FONT.caption, marginTop: 10 }}>{S.recentActions.viewAll}</button>}
+      {onOpenActivity && <button type="button" onClick={onOpenActivity} style={{ ...linkBtn, fontSize: ADMIN_FONT.caption, marginTop: 12 }}>{S.recentActions.viewAll}</button>}
     </div>
   );
 }
