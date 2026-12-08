@@ -1285,6 +1285,7 @@ export interface AdminMetrics {
   totalOrders: number;
   totalCustomers: number;
   newMerchantsLast30Days: number;
+  owners: number;
 }
 
 export interface AdminMerchantSummary {
@@ -1541,15 +1542,32 @@ export interface AdminDashboard {
   timingsMs: Record<string, number>;
 }
 
+/**
+ * Fill admin fields a backend may not send yet, so the screens never crash on a
+ * missing field. This matters during a deploy, when the frontend goes live a few
+ * minutes before the backend, and when running against an older local backend.
+ * Defaults are applied here, where the data enters, not at each use site.
+ */
+function withDashboardDefaults(d: AdminDashboard): AdminDashboard {
+  const happened = d.happened ?? ({} as AdminDashboard['happened']);
+  return { ...d, happened: { ...happened, signedUpList: happened.signedUpList ?? { total: 0, rows: [] } } };
+}
+function withMerchantDefaults(m: AdminMerchantSummary): AdminMerchantSummary {
+  return { ...m, sales: m.sales ?? 0 };
+}
+function withMetricsDefaults(m: AdminMetrics): AdminMetrics {
+  return { ...m, owners: m.owners ?? 0 };
+}
+
 export const adminApi = {
-  metrics: () => request<AdminMetrics>('/admin/metrics'),
+  metrics: () => request<AdminMetrics>('/admin/metrics').then(withMetricsDefaults),
   overview: () => request<AdminOverview>('/admin/metrics/overview'),
   dashboard: (params: { range?: AdminDashboardRange; from?: string; to?: string } = {}) => {
     const qs = new URLSearchParams();
     if (params.range && params.range !== 'custom') qs.set('range', params.range);
     if (params.range === 'custom') { if (params.from) qs.set('from', params.from); if (params.to) qs.set('to', params.to); }
     const q = qs.toString();
-    return request<AdminDashboard>(`/admin/metrics/dashboard${q ? `?${q}` : ''}`);
+    return request<AdminDashboard>(`/admin/metrics/dashboard${q ? `?${q}` : ''}`).then(withDashboardDefaults);
   },
   analytics: (params: AdminAnalyticsParams = {}) => {
     const qs = new URLSearchParams();
@@ -1562,7 +1580,7 @@ export const adminApi = {
     const q = qs.toString();
     return request<AdminAnalytics>(`/admin/metrics/analytics${q ? `?${q}` : ''}`);
   },
-  listMerchants: () => request<AdminMerchantSummary[]>('/admin/merchants'),
+  listMerchants: () => request<AdminMerchantSummary[]>('/admin/merchants').then((list) => list.map(withMerchantDefaults)),
   businessTypes: () => request<string[]>('/admin/merchants/business-types'),
   searchMerchants: (params: AdminMerchantSearchParams = {}) => {
     const qs = new URLSearchParams();
@@ -1574,7 +1592,8 @@ export const adminApi = {
     if (params.page != null) qs.set('page', String(params.page));
     if (params.size != null) qs.set('size', String(params.size));
     const q = qs.toString();
-    return request<AdminMerchantPage>(`/admin/merchants/search${q ? `?${q}` : ''}`);
+    return request<AdminMerchantPage>(`/admin/merchants/search${q ? `?${q}` : ''}`)
+      .then((p) => ({ ...p, content: p.content.map(withMerchantDefaults) }));
   },
   /** Server-side paged orders across every store (admin Orders list). One page at a time. */
   ordersList: (params: AdminOrdersSearchParams = {}) => {
@@ -1597,7 +1616,7 @@ export const adminApi = {
     const q = qs.toString();
     return request<AdminCustomersPage>(`/admin/customers/search${q ? `?${q}` : ''}`);
   },
-  getMerchant: (merchantId: number) => request<AdminMerchantSummary>(`/admin/merchants/${merchantId}`),
+  getMerchant: (merchantId: number) => request<AdminMerchantSummary>(`/admin/merchants/${merchantId}`).then(withMerchantDefaults),
   storeDetail: (merchantId: number) => request<AdminStoreDetail>(`/admin/merchants/${merchantId}/detail`),
   auditLog: (storeId?: number) =>
     request<AdminAuditLogEntry[]>(`/admin/audit-log${storeId != null ? `?storeId=${storeId}` : ''}`),
