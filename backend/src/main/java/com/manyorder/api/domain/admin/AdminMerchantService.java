@@ -29,6 +29,8 @@ import com.manyorder.api.domain.order.OrderStatus;
 import com.manyorder.api.domain.product.ProductRepository;
 import com.manyorder.api.domain.product.ProductService;
 import com.manyorder.api.domain.user.User;
+import com.manyorder.api.domain.user.UserRepository;
+import com.manyorder.api.domain.user.UserRole;
 import com.manyorder.api.security.StoreAccessService;
 
 /** Read side of the Platform Admin surface: cross-merchant list, drill-down, and metrics. */
@@ -43,6 +45,7 @@ public class AdminMerchantService {
     private final OrderRepository orderRepository;
     private final CustomerRepository customerRepository;
     private final AdminAuditLogRepository auditLogRepository;
+    private final UserRepository userRepository;
     private final StoreAccessService storeAccessService;
 
     public AdminMerchantService(MerchantRepository merchantRepository,
@@ -50,12 +53,14 @@ public class AdminMerchantService {
                                 OrderRepository orderRepository,
                                 CustomerRepository customerRepository,
                                 AdminAuditLogRepository auditLogRepository,
+                                UserRepository userRepository,
                                 StoreAccessService storeAccessService) {
         this.merchantRepository = merchantRepository;
         this.productRepository = productRepository;
         this.orderRepository = orderRepository;
         this.customerRepository = customerRepository;
         this.auditLogRepository = auditLogRepository;
+        this.userRepository = userRepository;
         this.storeAccessService = storeAccessService;
     }
 
@@ -189,7 +194,8 @@ public class AdminMerchantService {
                 merchantRepository.countByArchivedAtIsNotNull(),
                 orderRepository.count(),
                 customerRepository.count(),
-                merchantRepository.countByCreatedAtAfter(LocalDateTime.now().minusDays(30)));
+                merchantRepository.countByCreatedAtAfter(LocalDateTime.now().minusDays(30)),
+                userRepository.countByRole(UserRole.MERCHANT));
     }
 
     /** How many stores to sample per "Needs attention" category (true totals are counted separately). */

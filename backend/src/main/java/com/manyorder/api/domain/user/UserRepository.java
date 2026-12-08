@@ -24,6 +24,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
     /** The platform admin, if one exists (there is at most one). */
     Optional<User> findFirstByRole(UserRole role);
 
+    /** How many accounts hold a given role (the Owners tile counts MERCHANT accounts). */
+    long countByRole(UserRole role);
+
     /** Stamp the account's last successful sign-in without loading the row (a targeted
      *  update, used by the best-effort post-sign-in recorder). */
     @org.springframework.data.jpa.repository.Modifying

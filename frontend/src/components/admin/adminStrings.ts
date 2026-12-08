@@ -105,6 +105,7 @@ export const ADMIN_STRINGS = {
     archived: 'Deleted by owner',
     orders: 'Orders',
     customers: 'Customers',
+    owners: 'Owners',
   },
 
   shops: {

@@ -12,5 +12,6 @@ public record AdminMetricsResponse(
         long archivedMerchants,
         long totalOrders,
         long totalCustomers,
-        long newMerchantsLast30Days) {
+        long newMerchantsLast30Days,
+        long owners) {
 }

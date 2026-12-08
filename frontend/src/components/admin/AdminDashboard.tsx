@@ -212,6 +212,7 @@ function TilesRow({ r, metrics, open, onToggle }: { r: DashboardData['rightNow']
           <OpenTile k="deleted" label={S.totals.archived} n={metrics.archivedMerchants} open={open} onToggle={onToggle} />
           <OpenTile k="orders" label={S.totals.orders} n={metrics.totalOrders} open={open} onToggle={onToggle} />
           <OpenTile k="customers" label={S.totals.customers} n={metrics.totalCustomers} open={open} onToggle={onToggle} />
+          <Tile label={S.totals.owners}><span style={{ ...adminText.metric }}>{metrics.owners}</span></Tile>
         </div>
       )}
     </div>

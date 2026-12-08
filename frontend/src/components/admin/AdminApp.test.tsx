@@ -44,7 +44,7 @@ const MERCHANT = {
 };
 const METRICS = {
   totalMerchants: 1, activeMerchants: 1, suspendedMerchants: 0, archivedMerchants: 0,
-  totalOrders: 5, totalCustomers: 2, newMerchantsLast30Days: 1,
+  totalOrders: 5, totalCustomers: 2, newMerchantsLast30Days: 1, owners: 1,
 };
 const OVERVIEW = {
   valueLast30Days: [], valueAllTime: [],
