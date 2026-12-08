@@ -137,7 +137,7 @@ public class DataSeeder implements CommandLineRunner {
 
     private void seedKiriBrew(User owner, String hash) {
         Merchant kiri = store(owner, "Kiri Brew", "kirikiri-brew", "manyorder.app@gmail.com", "+6581234567",
-                "Food & Beverage", "#000000", "Singapore", "12345", "Test St 922 Test Test",
+                "food", "#000000", "Singapore", "12345", "Test St 922 Test Test",
                 "Mon-Sat, 11am-11pm | Closed on Sun",
                 "Small-batch specialty coffee roasted in-house every morning. Pour-overs, espresso, cold brew and seasonal pastries; brewed with a lot of care and a little obsession, right here in the neighbourhood.",
                 "PayNow to +65 8123 4567 and upload the receipt, or pay cash on pickup.");

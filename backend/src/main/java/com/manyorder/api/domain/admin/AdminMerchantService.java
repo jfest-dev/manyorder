@@ -63,10 +63,36 @@ public class AdminMerchantService {
         return merchantRepository.findAllByOrderByCreatedAtDesc().stream().map(this::toSummary).toList();
     }
 
-    /** Distinct business-type values present across all stores (for the admin filter). */
+    /**
+     * The display labels older shops and the seeder saved, mapped to the codes the app now
+     * stores. Keep the six in step with frontend/src/lib/storeFields.ts (BUSINESS_TYPES).
+     * Keyed by the lower-cased label; a value that is not a known label (already a code, or
+     * a genuine legacy value like "Retail") is returned unchanged.
+     */
+    private static final Map<String, String> BUSINESS_TYPE_LABEL_TO_CODE = Map.of(
+            "fashion & apparel", "fashion",
+            "food & beverage", "food",
+            "electronics", "electronics",
+            "beauty & cosmetics", "beauty",
+            "home & living", "home",
+            "other", "other");
+
+    /** Treat a saved label and its code as the same value, so "Food & Beverage" and "food"
+     *  are one entry and one filter. Case-insensitive; unknown values pass through. */
+    static String normalizeBusinessType(String value) {
+        if (value == null) return null;
+        return BUSINESS_TYPE_LABEL_TO_CODE.getOrDefault(value.trim().toLowerCase(), value);
+    }
+
+    /** Distinct business-type values present across all stores (for the admin filter), with
+     *  labels collapsed into their code so a label never shows as a second entry. */
     @Transactional(readOnly = true)
     public List<String> listBusinessTypes() {
-        return merchantRepository.findDistinctBusinessTypes();
+        return merchantRepository.findDistinctBusinessTypes().stream()
+                .map(AdminMerchantService::normalizeBusinessType)
+                .distinct()
+                .sorted(String.CASE_INSENSITIVE_ORDER)
+                .toList();
     }
 
     /**
@@ -115,8 +141,13 @@ public class AdminMerchantService {
         }
         if (status != null && !status.isBlank() && !statusOf(m).equalsIgnoreCase(status)) return false;
         if (currency != null && !currency.isBlank() && !currency.equalsIgnoreCase(m.getCurrency())) return false;
-        if (businessType != null && !businessType.isBlank()
-                && !businessType.equalsIgnoreCase(m.getBusinessType())) return false;
+        if (businessType != null && !businessType.isBlank()) {
+            // Compare on the normalised value so picking "food" matches both a shop stored
+            // as the code "food" and one stored as the label "Food & Beverage".
+            String want = normalizeBusinessType(businessType);
+            String have = normalizeBusinessType(m.getBusinessType());
+            if (have == null || !want.equalsIgnoreCase(have)) return false;
+        }
         return true;
     }
 

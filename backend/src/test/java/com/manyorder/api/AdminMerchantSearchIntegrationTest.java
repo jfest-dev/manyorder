@@ -85,4 +85,38 @@ class AdminMerchantSearchIntegrationTest extends IntegrationTestBase {
         // Merchant token is forbidden.
         getWithToken("/admin/merchants/business-types", owner, 403);
     }
+
+    @Test
+    void businessTypes_collapseSavedLabelIntoItsCode_andFilterMatchesBoth() throws Exception {
+        String admin = loginAndGetToken("admin@manyorder.app", SEED_DEMO_PASSWORD);
+        createStoreWithType("bt4-a@test.com", "BT4 Code", "bt4-food-code", "food");
+        createStoreWithType("bt4-b@test.com", "BT4 Label", "bt4-food-label", "Food & Beverage");
+        createStoreWithType("bt4-c@test.com", "BT4 Retail", "bt4-retail", "Retail");
+
+        // The distinct list collapses the label into the code (no "Food & Beverage" entry)
+        // and keeps a genuine legacy value as its own entry.
+        JsonNode types = json(getWithToken("/admin/merchants/business-types", admin, 200));
+        int food = 0; boolean label = false, retail = false;
+        for (JsonNode t : types) {
+            if ("food".equals(t.asText())) food++;
+            if ("Food & Beverage".equals(t.asText())) label = true;
+            if ("Retail".equals(t.asText())) retail = true;
+        }
+        assertEquals(1, food, "the code appears once");
+        assertTrue(!label, "the label is collapsed into the code, not a second entry");
+        assertTrue(retail, "a genuine legacy value stays");
+
+        // Filtering by the code matches both the code store and the label store.
+        JsonNode byFood = json(getWithToken("/admin/merchants/search?q=bt4-food&businessType=food", admin, 200));
+        assertEquals(2, byFood.get("totalElements").asLong());
+    }
+
+    private void createStoreWithType(String ownerEmail, String name, String slug, String businessType) throws Exception {
+        String owner = registerAndGetToken(ownerEmail, "MERCHANT", null);
+        mockMvc.perform(post("/merchant/stores").header("Authorization", "Bearer " + owner)
+                .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                .content("{\"storeName\":\"" + name + "\",\"slug\":\"" + slug
+                        + "\",\"businessType\":\"" + businessType + "\"}"))
+                .andExpect(status().isCreated());
+    }
 }
