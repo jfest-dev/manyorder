@@ -3,7 +3,7 @@ import { ChevronDown } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import {
   adminApi, ApiError, AdminDashboard as DashboardData, AdminDashboardRange,
-  AdminDashboardTrend, AdminDashboardActionItem, AdminDashboardDropStep, AdminDashboardEntity,
+  AdminDashboardTrend, AdminDashboardActionItem, AdminDashboardDropStep,
   AdminMetrics, AdminAuditLogEntry, AdminMerchantSummary,
 } from '../../lib/api';
 import { formatMoney } from '../../lib/currency';
@@ -95,7 +95,7 @@ export function AdminDashboard({ onOpenStore, onOpenActivity, onOpenMerchants, m
 
   // Shops data (for the Active shops, Shops and Deleted drill-downs), loaded once. The
   // Orders and Customers lists page themselves from the server, so they do not need it.
-  const needsShops = ['active', 'shops', 'deleted'].includes(open ?? '');
+  const needsShops = ['active', 'shops', 'deleted', 'suspended', 'protected'].includes(open ?? '');
   useEffect(() => {
     if (!needsShops || shops != null) return;
     let cancelled = false;
@@ -116,7 +116,7 @@ export function AdminDashboard({ onOpenStore, onOpenActivity, onOpenMerchants, m
       {data && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <TilesRow r={data.rightNow} metrics={metrics} open={open} onToggle={toggle} />
-          <DrillDown open={open} r={data.rightNow} shops={shops}
+          <DrillDown open={open} shops={shops}
             range={apiRange} from={apiFrom} to={apiTo} periodLabel={periodLabel} onOpenStore={onOpenStore} />
         </div>
       )}
@@ -225,23 +225,9 @@ function TilesRow({ r, metrics, open, onToggle }: { r: DashboardData['rightNow']
   );
 }
 
-function NamesList({ list, total, onOpenStore }: { list: AdminDashboardEntity[]; total: number; onOpenStore: (id: number) => void }) {
-  if (list.length === 0) return <div className="text-xs" style={{ color: 'var(--text-muted)' }}>No names to show.</div>;
-  return (
-    <>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'baseline' }}>
-        {list.map((e) => e.kind === 'store'
-          ? <button key={`s-${e.id}`} type="button" onClick={() => onOpenStore(e.id)} style={{ ...linkBtn, fontSize: ADMIN_FONT.caption }}>{e.name}</button>
-          : <span key={`u-${e.id}`} className="text-xs" style={{ color: 'var(--text-secondary)' }}>{e.name}</span>)}
-      </div>
-      {total > list.length && <div className="text-xs" style={{ color: 'var(--text-muted)', marginTop: 8 }}>+{total - list.length} more</div>}
-    </>
-  );
-}
-
 /** The expanded drill-down for whichever tile is open. */
-function DrillDown({ open, r, shops, range, from, to, periodLabel, onOpenStore }: {
-  open: string | null; r: DashboardData['rightNow'];
+function DrillDown({ open, shops, range, from, to, periodLabel, onOpenStore }: {
+  open: string | null;
   shops: AdminMerchantSummary[] | null;
   range: AdminDashboardRange; from: string; to: string; periodLabel: string; onOpenStore: (id: number) => void;
 }) {
@@ -249,11 +235,12 @@ function DrillDown({ open, r, shops, range, from, to, periodLabel, onOpenStore }
   const box: React.CSSProperties = { border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-medium)', background: 'var(--bg-card)', padding: 14 };
   const loading = <div className="text-xs" style={{ color: 'var(--text-muted)' }}>{S.loading}</div>;
 
-  if (open === 'active' || open === 'shops') {
-    return <div style={box}>{shops == null ? loading : <AdminShopsList shops={shops} initialChip={open === 'active' ? 'active' : 'all'} onOpenStore={onOpenStore} />}</div>;
+  // Active, Shops, Suspended and Protected all open the same shops list, with the matching
+  // filter preselected, so the list total always equals the tile's number.
+  if (open === 'active' || open === 'shops' || open === 'suspended' || open === 'protected') {
+    const chip = open === 'shops' ? 'all' : open;
+    return <div style={box}>{shops == null ? loading : <AdminShopsList shops={shops} initialChip={chip} onOpenStore={onOpenStore} />}</div>;
   }
-  if (open === 'suspended') return <div style={box}><NamesList list={r.suspendedStoreList} total={r.suspendedStores} onOpenStore={onOpenStore} /></div>;
-  if (open === 'protected') return <div style={box}><NamesList list={r.protectedStoreList} total={r.protectedStores} onOpenStore={onOpenStore} /></div>;
 
   if (open === 'deleted') {
     if (shops == null) return <div style={box}>{loading}</div>;
