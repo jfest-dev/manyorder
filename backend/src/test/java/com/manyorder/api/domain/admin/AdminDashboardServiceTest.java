@@ -160,6 +160,31 @@ class AdminDashboardServiceTest {
         assertEquals(1, signedUp);
     }
 
+    @Test
+    void signedUpListShowsNewestPeopleWithTheirEarliestShopAndTotal() {
+        // A historical window the shared test DB has no committed signups in.
+        LocalDateTime base = LocalDateTime.of(2026, 8, 2, 5, 0);
+        // Person A signed up first and owns two shops; the earliest must be the one shown.
+        User a = owner(true, base);
+        Merchant aFirst = store(a, base.plusHours(1));
+        store(a, base.plusHours(2)); // a later shop, not the one shown
+        // Person B signed up later and has no shop; newest first puts B before A.
+        User b = owner(true, base.plusHours(3));
+
+        var list = service.dashboard(null, LocalDate.of(2026, 8, 1), LocalDate.of(2026, 8, 3))
+                .happened().signedUpList();
+        assertEquals(2, list.total());
+        assertEquals(2, list.rows().size());
+        // Newest first: B then A.
+        assertEquals(b.getId(), list.rows().get(0).userId());
+        assertEquals(a.getId(), list.rows().get(1).userId());
+        // B has no shop; both shop fields are null.
+        assertTrue(list.rows().get(0).shopId() == null && list.rows().get(0).shopName() == null);
+        // A shows the earliest shop and carries the email the admin console already shows.
+        assertEquals(aFirst.getId(), list.rows().get(1).shopId());
+        assertEquals(a.getEmail(), list.rows().get(1).email());
+    }
+
     // --- seeding helpers ---
 
     private User owner(boolean verified, LocalDateTime createdAt) {

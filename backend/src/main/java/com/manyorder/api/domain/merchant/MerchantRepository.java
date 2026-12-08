@@ -150,6 +150,17 @@ public interface MerchantRepository extends JpaRepository<Merchant, Long> {
             + "(SELECT o FROM Order o WHERE o.merchant = m AND o.createdAt >= :since)")
     long countActiveStoresWithoutRecentOrders(@Param("since") LocalDateTime since);
 
+    /** Each listed owner's earliest shop (by creation time), for the dashboard "Signed up"
+     *  list. One row per owner, unless two shops share the exact earliest timestamp (the
+     *  caller keeps the first). Includes archived shops, so the person's first shop shows
+     *  even if they later closed it. */
+    @Query("""
+            SELECT m.owner.id AS ownerId, m.id AS id, m.name AS name FROM Merchant m
+            WHERE m.owner.id IN :ownerIds
+              AND m.createdAt = (SELECT MIN(m2.createdAt) FROM Merchant m2 WHERE m2.owner = m.owner)
+            """)
+    List<com.manyorder.api.domain.admin.EarliestShopRef> findEarliestShopPerOwner(@Param("ownerIds") List<Long> ownerIds);
+
     /** Distinct non-blank business-type values across all stores, for the admin filter. */
     @Query("SELECT DISTINCT m.businessType FROM Merchant m WHERE m.businessType IS NOT NULL AND m.businessType <> '' ORDER BY m.businessType")
     List<String> findDistinctBusinessTypes();

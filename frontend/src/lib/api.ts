@@ -1516,6 +1516,8 @@ export interface AdminDashboardOrderRow { id: number; storeId: number; storeName
 export interface AdminDashboardActionItem { kind: string; name: string; storeId: number | null; userId: number | null; ownerEmail: string | null; ownerPhone: string | null; ownerEmailVerified: boolean | null; lastRemindedAt: string | null; }
 export interface AdminDashboardEntity { kind: string; id: number; name: string; }
 export interface AdminDashboardDropStep { step: string; count: number; stuck: AdminDashboardEntity[]; }
+export interface AdminDashboardSignedUpRow { userId: number; name: string; email: string; shopId: number | null; shopName: string | null; signedUpAt: string; }
+export interface AdminDashboardSignedUpList { total: number; rows: AdminDashboardSignedUpRow[]; }
 export interface AdminDashboard {
   window: { range: string; fromDate: string; toDate: string; fromUtc: string; toUtc: string; previousFromUtc: string | null; previousToUtc: string | null; };
   happened: {
@@ -1525,6 +1527,7 @@ export interface AdminDashboard {
     signIns: AdminDashboardTrend;
     stores: AdminDashboardStoreRow[];
     latestOrders: AdminDashboardOrderRow[];
+    signedUpList: AdminDashboardSignedUpList;
   };
   needsAction: AdminDashboardActionItem[];
   dropOff: AdminDashboardDropStep[];

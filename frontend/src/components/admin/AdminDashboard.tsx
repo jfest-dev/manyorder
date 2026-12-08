@@ -119,7 +119,7 @@ export function AdminDashboard({ onOpenStore, onOpenActivity, onOpenMerchants, m
         : !data ? <p className="text-small" style={{ color: 'var(--text-secondary)' }}>{S.loading}</p>
         : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 24, opacity: loading ? 0.6 : 1 }}>
-            <WhatHappened data={data} onOpenStore={onOpenStore} onOpenMerchants={onOpenMerchants} onOpenOrders={() => toggle('orders')} />
+            <WhatHappened data={data} onOpenStore={onOpenStore} onOpenMerchants={onOpenMerchants} onOpenOrders={() => toggle('orders')} open={open} onToggle={toggle} />
             <NeedsAction items={data.needsAction} onOpenStore={onOpenStore} />
             <Panel title={S.dropOff.title} help={S.dropOff.help}><DropOff steps={data.dropOff} /></Panel>
             <Panel title={S.recentActions.title}><RecentActions actions={recentActions ?? []} onOpenActivity={onOpenActivity} /></Panel>
@@ -263,7 +263,7 @@ function DrillDown({ open, r, shops, range, from, to, onOpenStore }: {
   return null;
 }
 
-function WhatHappened({ data, onOpenStore, onOpenMerchants, onOpenOrders }: { data: DashboardData; onOpenStore: (id: number) => void; onOpenMerchants?: () => void; onOpenOrders?: () => void }) {
+function WhatHappened({ data, onOpenStore, onOpenMerchants, onOpenOrders, open, onToggle }: { data: DashboardData; onOpenStore: (id: number) => void; onOpenMerchants?: () => void; onOpenOrders?: () => void; open?: string | null; onToggle?: (k: string) => void }) {
   const h = data.happened;
   // Show only the five shops with the most sales here; the full list is the Merchants
   // section, reached from the "View all shops" link below the table.
@@ -278,9 +278,23 @@ function WhatHappened({ data, onOpenStore, onOpenMerchants, onOpenOrders }: { da
           {h.sales.length === 0 ? <span style={{ ...adminText.metric }}>0</span>
             : h.sales.map((s) => <div key={s.currency} style={{ fontSize: ADMIN_FONT.body, fontWeight: 700 }}>{formatMoney(s.value, s.currency)}</div>)}
         </Tile>
-        <Tile label={S.happened.signUps}><span style={{ ...adminText.metric }}>{h.signUps.current}</span><Arrow t={h.signUps} /></Tile>
+        {onToggle ? (
+          <button type="button" aria-expanded={open === 'signups'} aria-label={`${S.happened.signUps}: ${h.signUps.current}`}
+            onClick={() => onToggle('signups')}
+            style={{ ...tileBox(open === 'signups'), textAlign: 'left', cursor: 'pointer', font: 'inherit', width: '100%' }}>
+            <TileLabel label={S.happened.signUps} />
+            <div style={{ marginTop: 8 }}><span style={{ ...adminText.metric }}>{h.signUps.current}</span><Arrow t={h.signUps} /></div>
+          </button>
+        ) : (
+          <Tile label={S.happened.signUps}><span style={{ ...adminText.metric }}>{h.signUps.current}</span><Arrow t={h.signUps} /></Tile>
+        )}
         <Tile label={S.happened.signIns} help={S.happened.signInsHelp}><span style={{ ...adminText.metric }}>{h.signIns.current}</span><Arrow t={h.signIns} /></Tile>
       </div>
+      {open === 'signups' && (
+        <div style={{ border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-medium)', background: 'var(--bg-card)', padding: 16, marginTop: 12 }}>
+          <SignedUpPeople list={h.signedUpList} onOpenStore={onOpenStore} />
+        </div>
+      )}
       <h4 style={{ ...adminText.heading, margin: '24px 0 12px' }}>{S.happened.storesTitle}</h4>
       <Table
         embedded
@@ -325,6 +339,32 @@ function WhatHappened({ data, onOpenStore, onOpenMerchants, onOpenOrders }: { da
       />
       {onOpenOrders && <button type="button" onClick={onOpenOrders} style={{ ...linkBtn, fontSize: ADMIN_FONT.caption, marginTop: 12 }}>{S.happened.viewAllOrders}</button>}
     </Panel>
+  );
+}
+
+/** The drill-down under the clickable "New sign-ups" tile: the newest people who signed up
+ *  in the range (capped), each with their email, their first shop (a link that opens it, or
+ *  "No shop yet") and the signup date, plus a "+N more" line when the total exceeds the rows. */
+function SignedUpPeople({ list, onOpenStore }: { list: DashboardData['happened']['signedUpList']; onOpenStore: (id: number) => void }) {
+  if (list.total === 0) {
+    return <p className="text-small" style={{ color: 'var(--text-secondary)', margin: 0 }}>{S.happened.signedUpEmpty}</p>;
+  }
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      {list.rows.map((p) => (
+        <div key={p.userId} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 8 }}>
+          <span style={{ fontWeight: 600 }}>{p.name}</span>
+          <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>{p.email}</span>
+          {p.shopId != null
+            ? <button type="button" onClick={() => onOpenStore(p.shopId as number)} style={{ ...linkBtn, fontSize: ADMIN_FONT.caption }}>{p.shopName}</button>
+            : <span className="text-xs" style={{ color: 'var(--text-muted)' }}>{S.happened.signedUpNoShop}</span>}
+          <span className="text-xs" style={{ color: 'var(--text-muted)', marginLeft: 'auto' }}>{formatDateTime(p.signedUpAt)}</span>
+        </div>
+      ))}
+      {list.total > list.rows.length && (
+        <div className="text-xs" style={{ color: 'var(--text-muted)', marginTop: 4 }}>+{list.total - list.rows.length} more</div>
+      )}
+    </div>
   );
 }
 

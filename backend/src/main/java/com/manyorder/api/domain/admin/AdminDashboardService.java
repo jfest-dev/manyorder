@@ -123,7 +123,29 @@ public class AdminDashboardService {
         Long signInsPrev = w.hasPrevious() ? authEventRepository.countDistinctUsers(AuthEventType.LOGIN, w.prevFromUtc(), w.prevToUtc()) : null;
 
         return new Happened(orders, sales, new Trend(signUpsCur, signUpsPrev), new Trend(signInsCur, signInsPrev),
-                allStores(rows), latestOrders(rows));
+                allStores(rows), latestOrders(rows), signedUpList(w, signUpsCur));
+    }
+
+    /** The newest merchant sign-ups in the window (capped), each with their earliest shop if
+     *  any, plus the true total. Two queries: the capped user rows, then one batched lookup of
+     *  the earliest shop per owner. No per-user query. */
+    private AdminDashboardResponse.SignedUpList signedUpList(Window w, long total) {
+        var limit = PageRequest.of(0, LIST_LIMIT);
+        List<SignedUpUserRef> users = userRepository.findSignedUpInRange(UserRole.MERCHANT, w.fromUtc(), w.toUtc(), limit);
+        List<Long> ids = users.stream().map(SignedUpUserRef::getId).toList();
+        Map<Long, EarliestShopRef> shopByOwner = new java.util.HashMap<>();
+        if (!ids.isEmpty()) {
+            for (EarliestShopRef s : merchantRepository.findEarliestShopPerOwner(ids)) {
+                shopByOwner.putIfAbsent(s.getOwnerId(), s); // first wins on a rare timestamp tie
+            }
+        }
+        List<AdminDashboardResponse.SignedUpRow> rows = users.stream().map(u -> {
+            EarliestShopRef shop = shopByOwner.get(u.getId());
+            return new AdminDashboardResponse.SignedUpRow(u.getId(), u.getName(), u.getEmail(),
+                    shop == null ? null : shop.getId(), shop == null ? null : shop.getName(),
+                    iso(u.getCreatedAt()));
+        }).toList();
+        return new AdminDashboardResponse.SignedUpList(total, rows);
     }
 
     private List<CurrencySales> salesByCurrency(List<OrderFactRow> rows, List<OrderFactRow> prevRows, boolean compare) {

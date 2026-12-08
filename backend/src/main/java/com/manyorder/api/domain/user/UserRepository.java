@@ -109,4 +109,16 @@ public interface UserRepository extends JpaRepository<User, Long> {
     java.util.List<com.manyorder.api.domain.admin.NamedRef> findCohortWithoutStore(
             @Param("role") UserRole role, @Param("from") LocalDateTime from, @Param("to") LocalDateTime to,
             org.springframework.data.domain.Pageable pageable);
+
+    /** Accounts of a role that signed up within the range, newest first (the "Signed up"
+     *  list). Name and email only; the shop is joined separately. Paged so the list is
+     *  capped. */
+    @Query("""
+            SELECT u.id AS id, u.fullName AS name, u.email AS email, u.createdAt AS createdAt FROM User u
+            WHERE u.role = :role AND u.createdAt >= :from AND u.createdAt < :to
+            ORDER BY u.createdAt DESC
+            """)
+    java.util.List<com.manyorder.api.domain.admin.SignedUpUserRef> findSignedUpInRange(
+            @Param("role") UserRole role, @Param("from") LocalDateTime from, @Param("to") LocalDateTime to,
+            org.springframework.data.domain.Pageable pageable);
 }

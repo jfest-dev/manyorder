@@ -29,6 +29,9 @@ export const ADMIN_STRINGS = {
     latestTitle: 'Latest orders',
     noOrders: 'No orders yet.',
     viewAllOrders: 'View all orders',
+    // The drill-down under the clickable "New sign-ups" tile.
+    signedUpEmpty: 'No sign-ups in this period.',
+    signedUpNoShop: 'No shop yet',
   },
 
   needsAction: {

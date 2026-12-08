@@ -45,7 +45,17 @@ public record AdminDashboardResponse(
             Trend signUps,
             Trend signIns,
             List<StoreRow> stores,
-            List<OrderRow> latestOrders) {}
+            List<OrderRow> latestOrders,
+            SignedUpList signedUpList) {}
+
+    /** One person who signed up in the range: their name, email (already shown elsewhere in
+     *  the admin console), their earliest shop if they have one (id and name, both null when
+     *  none), and when they signed up. No phone. */
+    public record SignedUpRow(Long userId, String name, String email, Long shopId, String shopName,
+                              String signedUpAt) {}
+
+    /** The people who signed up in the range: the true total, and the newest rows (capped). */
+    public record SignedUpList(long total, List<SignedUpRow> rows) {}
 
     /** One row in "needs your action": the rule {@code kind} (whose plain-words problem and
      *  action live in the frontend strings file) and the store or person it names. */
