@@ -33,11 +33,14 @@ interface Props {
 const MAX_DAYS = 366;
 const NEEDS_ACTION_TOP = 5;
 
+// The guideline presets plus All time as the last option. The dashboard backend
+// resolves range=all (whole history, no previous period), so no arrows show.
+const DASHBOARD_PRESETS: RangePreset[] = [...STANDARD_PRESETS, 'all'];
+
 export function AdminDashboard({ onOpenStore, onOpenActivity, onOpenMerchants, metrics, recentActions }: Props) {
   const [searchParams, setSearchParams] = useSearchParams();
-  // The shared control offers the guideline seven presets (no All time: the dashboard
-  // backend has no 'all'). Default stays Today.
-  const preset: RangePreset = (STANDARD_PRESETS as string[]).includes(searchParams.get('range') ?? '')
+  // The control offers the guideline presets plus All time. Default stays Today.
+  const preset: RangePreset = (DASHBOARD_PRESETS as string[]).includes(searchParams.get('range') ?? '')
     ? (searchParams.get('range') as RangePreset) : 'today';
   const from = searchParams.get('from') || '';
   const to = searchParams.get('to') || '';
@@ -138,9 +141,12 @@ function Panel({ title, help, children }: { title: string; help?: string; childr
 function Dates({ value, onChange, customMsg }: {
   value: DateRangeValue; onChange: (v: DateRangeValue) => void; customMsg: string;
 }) {
+  // All time has no date span to show: force the grey date text empty so the trigger
+  // reads "All time" and never the resolved 1970 start date the server echoes back.
+  const datesText = value.preset === 'all' ? '' : undefined;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-start' }}>
-      <DateRangeControl value={value} onChange={onChange} options={STANDARD_PRESETS} ariaLabel="Date range" />
+      <DateRangeControl value={value} onChange={onChange} options={DASHBOARD_PRESETS} datesText={datesText} ariaLabel="Date range" />
       {customMsg && <p className="text-small" style={{ color: 'var(--error-color)', margin: 0 }}>{customMsg}</p>}
     </div>
   );

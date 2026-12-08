@@ -1508,7 +1508,7 @@ export interface AdminAnalyticsParams {
   compare?: boolean;
 }
 
-export type AdminDashboardRange = 'today' | 'yesterday' | '7d' | '30d' | 'month' | 'custom';
+export type AdminDashboardRange = 'today' | 'yesterday' | '7d' | '30d' | 'month' | 'custom' | 'all';
 export interface AdminDashboardTrend { current: number; previous: number | null; }
 export interface AdminDashboardCurrencySales { currency: string; value: number; previousValue: number | null; }
 export interface AdminDashboardStoreRow { id: number; name: string; slug: string; currency: string; orders: number; sales: number; lastOrderAt: string | null; }

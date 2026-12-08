@@ -129,6 +129,24 @@ class AdminDashboardServiceTest {
         assertTrue(r.happened().latestOrders().get(0).at().compareTo(r.happened().latestOrders().get(1).at()) >= 0);
     }
 
+    @Test
+    void allTimeHasNoPreviousPeriodAndCountsOrdersOlderThanThirtyDays() {
+        LocalDateTime now = LocalDateTime.now(java.time.ZoneOffset.UTC);
+        // A store and a delivered order from well outside the last 30 days.
+        Merchant old = store(owner(true, now.minusDays(60)), now.minusDays(60));
+        order(old, OrderStatus.DELIVERED, now.minusDays(60), "40.00");
+
+        var r = service.dashboard("all", null, null);
+        assertEquals("all", r.window().range());
+        // No comparable previous period for All time: no arrows anywhere.
+        assertTrue(r.window().previousFromUtc() == null);
+        assertTrue(r.happened().signUps().previous() == null);
+        assertTrue(r.happened().orders().previous() == null);
+        // The 60-day-old order is inside All time, so its store shows it.
+        assertTrue(r.happened().stores().stream().anyMatch(s -> s.id().equals(old.getId())
+                && s.orders() == 1 && new BigDecimal("40.00").compareTo(s.sales()) == 0));
+    }
+
     // --- seeding helpers ---
 
     private User owner(boolean verified, LocalDateTime createdAt) {
