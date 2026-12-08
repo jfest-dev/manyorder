@@ -9,6 +9,7 @@ import { offerValueLabel, offerConditions, offerExpiry, offerScopeLabel } from '
 import type { ProductResponse, PublicOffer } from '../../lib/api';
 import { StorefrontStore, isOrderable, maxOrderQuantity, lowStockRemaining } from './storefrontTypes';
 import { ShopPicture } from '../ShopPicture';
+import { Chip } from '../Chip';
 import { EmptyState } from '../EmptyState';
 import { Toast } from '../Toast';
 import { QuantityStepper } from './QuantityStepper';
@@ -349,23 +350,13 @@ export function StorefrontView({
           ) : (
             <>
               <div style={{ flex: 1, minWidth: 0, display: 'flex', gap: '8px', overflowX: 'auto' }}>
-                {categories.length > 0 && [{ key: ALL, label: 'All' }, ...categories.map((c) => ({ key: c, label: c }))].map((chip) => {
-                  const on = activeCategory === chip.key;
-                  return (
-                    <button
-                      key={chip.key}
-                      onClick={() => setActiveCategory(chip.key)}
-                      style={{
-                        flexShrink: 0, padding: '6px 14px', borderRadius: '999px', cursor: 'pointer',
-                        fontSize: '12.5px', fontWeight: on ? 600 : 500,
-                        border: on ? `1px solid ${ACCENT}` : '1px solid var(--border-subtle)',
-                        background: on ? ACCENT : 'white', color: on ? 'white' : 'var(--text-secondary)',
-                      }}
-                    >
-                      {chip.label}
-                    </button>
-                  );
-                })}
+                {categories.length > 0 && [{ key: ALL, label: 'All' }, ...categories.map((c) => ({ key: c, label: c }))].map((chip) => (
+                  // Wrapper keeps the chip from shrinking so the row scrolls horizontally on phones.
+                  <span key={chip.key} style={{ flexShrink: 0, display: 'inline-flex' }}>
+                    <Chip label={chip.label} selected={activeCategory === chip.key}
+                      onClick={() => setActiveCategory(chip.key)} selectedColor={ACCENT} />
+                  </span>
+                ))}
               </div>
               <button
                 aria-label="Search products"

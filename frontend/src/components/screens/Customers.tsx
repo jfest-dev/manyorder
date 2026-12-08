@@ -3,6 +3,7 @@ import { Download, Plus, X, Filter, Trash2, Pencil } from 'lucide-react';
 import { SearchField } from '../SearchField';
 import { Table, type TableColumn } from '../Table';
 import { Button } from '../Button';
+import { Chip } from '../Chip';
 import { FieldInput } from '../Field';
 import { Select } from '../Select';
 import { Toast } from '../Toast';
@@ -448,12 +449,7 @@ export function Customers({ storeId, currency, adminMerchantId, readOnly = false
           <div>
             <label className="text-xs" style={{ color: 'var(--text-secondary)', display: 'block', marginBottom: '6px' }}>Tag color</label>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', height: 40 }}>
-              <button type="button" onClick={() => setFilterColor('all')} aria-label="Any tag color" aria-pressed={filterColor === 'all'}
-                style={{ height: 28, padding: '0 10px', borderRadius: '999px', fontSize: 12, fontWeight: 600, cursor: 'pointer',
-                  background: 'var(--bg-card)', color: 'var(--text-secondary)',
-                  border: filterColor === 'all' ? '2px solid var(--text-primary)' : '1px solid var(--border-strong)' }}>
-                All
-              </button>
+              <Chip label="All" selected={filterColor === 'all'} onClick={() => setFilterColor('all')} ariaLabel="Any tag color" />
               {TAG_COLOR_KEYS.map((key) => (
                 <button key={key} type="button" onClick={() => setFilterColor((cur) => (cur === key ? 'all' : key))}
                   aria-label={`Filter by ${key} tags`} aria-pressed={filterColor === key}

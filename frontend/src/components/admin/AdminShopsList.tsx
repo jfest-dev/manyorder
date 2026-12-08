@@ -3,6 +3,7 @@ import { AdminMerchantSummary } from '../../lib/api';
 import { formatDateTime, formatDateTimeCompact } from '../../lib/adminDatetime';
 import { Table, type TableColumn } from '../Table';
 import { Button } from '../Button';
+import { Chip } from '../Chip';
 import { SearchField } from '../SearchField';
 import { MerchantStatusBadge } from '../StatusBadge';
 import { ADMIN_STRINGS as S } from './adminStrings';
@@ -69,19 +70,11 @@ export function AdminShopsList({ shops, initialChip, onOpenStore }: {
       <SearchField value={q} onChange={onSearch} placeholder={S.shops.searchPlaceholder} ariaLabel={S.shops.searchPlaceholder}
         style={{ width: '100%', maxWidth: 320 }} />
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-        <div role="group" aria-label="Shop status" style={{ display: 'inline-flex', flexWrap: 'wrap', border: '1px solid var(--border-strong)', borderRadius: 'var(--radius-field)', overflow: 'hidden' }}>
-          {CHIPS.map((c, i) => {
-            const on = chip === c;
-            return (
-              <button key={c} type="button" aria-pressed={on} onClick={() => onChip(c)}
-                aria-label={`${S.shops.chips[c]} (${counts[c]})`}
-                style={{ padding: '6px 12px', fontSize: 13, fontWeight: 600, cursor: 'pointer', border: 'none',
-                  borderLeft: i === 0 ? 'none' : '1px solid var(--border-subtle)',
-                  background: on ? 'var(--primary-solid)' : 'transparent', color: on ? 'white' : 'var(--text-secondary)' }}>
-                {S.shops.chips[c]} <span style={{ opacity: 0.75, fontWeight: 500 }}>{counts[c]}</span>
-              </button>
-            );
-          })}
+        <div role="group" aria-label="Shop status" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          {CHIPS.map((c) => (
+            <Chip key={c} label={S.shops.chips[c]} count={counts[c]} selected={chip === c}
+              onClick={() => onChip(c)} ariaLabel={`${S.shops.chips[c]} (${counts[c]})`} />
+          ))}
         </div>
         <span className="text-xs" style={{ color: 'var(--text-muted)', fontWeight: 600 }}>{S.shops.count(matched.length)}</span>
       </div>

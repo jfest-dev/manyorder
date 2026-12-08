@@ -2,6 +2,7 @@ import { Plus, Download, Edit, Package, AlertTriangle, TrendingUp } from 'lucide
 import { SearchField } from '../SearchField';
 import { Card } from '../Card';
 import { Button } from '../Button';
+import { Chip } from '../Chip';
 import { ToggleSwitch } from '../ToggleSwitch';
 import { Table, type TableColumn } from '../Table';
 import { EmptyState } from '../EmptyState';
@@ -418,25 +419,14 @@ export function ProductsList({ storeId, currency, onNavigate, onEditProduct, adm
       {/* Category filter chips (under the search bar), like the storefront shop page. */}
       {categories.length > 1 && (
         <div style={{ display: 'flex', gap: '8px', marginBottom: '20px', flexWrap: 'wrap' }}>
-          {[ALL_CATEGORIES, ...categories].map((cat) => {
-            const on = activeCategory === cat;
-            return (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setActiveCategory(cat)}
-                className="text-small"
-                style={{
-                  padding: '7px 14px', borderRadius: 'var(--radius-pill)', cursor: 'pointer', fontWeight: 500,
-                  border: on ? '1px solid var(--primary-solid)' : '1px solid var(--border-strong)',
-                  background: on ? 'var(--primary-solid)' : 'var(--bg-card)',
-                  color: on ? 'var(--text-on-dark)' : 'var(--text-primary)',
-                }}
-              >
-                {cat === ALL_CATEGORIES ? 'All' : cat}
-              </button>
-            );
-          })}
+          {[ALL_CATEGORIES, ...categories].map((cat) => (
+            <Chip
+              key={cat}
+              label={cat === ALL_CATEGORIES ? 'All' : cat}
+              selected={activeCategory === cat}
+              onClick={() => setActiveCategory(cat)}
+            />
+          ))}
         </div>
       )}
 

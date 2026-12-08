@@ -9,6 +9,7 @@ import {
 import { formatMoney } from '../../lib/currency';
 import { formatDateTime, formatDateTimeCompact } from '../../lib/adminDatetime';
 import { Button } from '../Button';
+import { Chip } from '../Chip';
 import { HelpPopover } from '../HelpPopover';
 import { Table } from '../Table';
 import { ADMIN_FONT, adminText } from './adminTokens';
@@ -496,17 +497,10 @@ export function NeedsAction({ items, onOpenStore }: { items: AdminDashboardActio
   return (
     <Panel title={S.needsAction.title}>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
-        {CATEGORY_ORDER.map((c) => {
-          const on = cat === c;
-          return (
-            <button key={c} type="button" aria-pressed={on} onClick={() => { setCat(c); setShowAll(false); }}
-              style={{ padding: '5px 10px', borderRadius: 999, fontSize: 12, fontWeight: 600, cursor: 'pointer',
-                border: on ? '1px solid var(--primary-solid)' : '1px solid var(--border-subtle)',
-                background: on ? 'var(--primary-solid)' : 'var(--bg-card)', color: on ? 'white' : 'var(--text-secondary)' }}>
-              {S.needsAction.categories[c]} ({counts[c] ?? 0})
-            </button>
-          );
-        })}
+        {CATEGORY_ORDER.map((c) => (
+          <Chip key={c} label={S.needsAction.categories[c]} count={counts[c] ?? 0} selected={cat === c}
+            onClick={() => { setCat(c); setShowAll(false); }} />
+        ))}
       </div>
       {inCat.length === 0 ? <div className="text-small" style={{ color: 'var(--text-secondary)' }}>{S.needsAction.none}</div> : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
