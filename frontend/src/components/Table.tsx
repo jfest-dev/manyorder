@@ -114,8 +114,10 @@ export function Table<T>({
     </div>
   );
 
+  // Inside a panel (an embedded table), the empty state is the compact single line so it
+  // does not open a tall gap; a full-card table keeps the generous centred empty state.
   const emptyNode = typeof empty === 'string' || empty == null
-    ? <EmptyState text={(empty as string) ?? 'Nothing here yet.'} icon={<></>} />
+    ? <EmptyState text={(empty as string) ?? 'Nothing here yet.'} icon={<></>} compact={embedded} />
     : empty;
 
   const chevron = (expanded: boolean) => (

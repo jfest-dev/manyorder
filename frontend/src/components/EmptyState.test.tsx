@@ -44,4 +44,15 @@ describe('EmptyState', () => {
       expect(screen.getByText(t)).toBeTruthy();
     }
   });
+
+  it('compact: one line with 16px padding and no icon, for empty panels', () => {
+    const { container } = render(<EmptyState text="No orders yet." compact />);
+    const box = screen.getByText('No orders yet.') as HTMLElement;
+    // A single line (the text is the box itself), not the icon-over-text stack.
+    expect(box.style.padding).toBe('16px');
+    expect(box.style.fontSize).toBe('13px');
+    expect(box.style.color).toBe('var(--text-muted)');
+    // No icon in the compact variant, so no tall gap above or below the line.
+    expect(container.querySelector('svg')).toBeNull();
+  });
 });
