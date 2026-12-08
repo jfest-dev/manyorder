@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { Navigate, Route, Routes, useSearchParams } from 'react-router-dom';
 
 import { AppShell } from './components/AppShell';
+import { AppErrorBoundary } from './components/AppErrorBoundary';
 import { BottomNavVisibilityProvider } from './components/bottomNavVisibility';
 import { useAlert } from './components/ConfirmDialog';
 import { Toast } from './components/Toast';
@@ -838,8 +839,8 @@ function MerchantApp() {
 function AuthedApp() {
   const { user, logout } = useAuth();
   useNoindex(); // the signed-in app must not be indexed
-  if (user?.role === 'PLATFORM_ADMIN') return <Suspense fallback={<AppLoading full />}><AdminApp /></Suspense>;
-  if (user?.role === 'MERCHANT' || user?.role === 'STAFF') return <MerchantApp />;
+  if (user?.role === 'PLATFORM_ADMIN') return <AppErrorBoundary><Suspense fallback={<AppLoading full />}><AdminApp /></Suspense></AppErrorBoundary>;
+  if (user?.role === 'MERCHANT' || user?.role === 'STAFF') return <AppErrorBoundary><MerchantApp /></AppErrorBoundary>;
   // Authenticated but the role is missing/unrecognised: never strand the user in
   // an empty merchant shell, show a clear message with a way out.
   return (
