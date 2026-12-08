@@ -225,11 +225,11 @@ public class AdminDashboardService {
 
     // --- Section 3: where people drop off ---
 
-    /** "Where sign-ups stop" always looks at the last 30 days, independent of the page's
-     *  date range, so it reads the same wherever the admin is. */
+    /** "Where sign-ups stop" follows the selected date range (All time included), like the
+     *  other sections, so the funnel matches the dates the admin picked. */
     private List<DropStep> buildDropOff(Window w) {
-        LocalDateTime to = LocalDateTime.now(ZoneOffset.UTC);
-        LocalDateTime from = to.minusDays(30);
+        LocalDateTime from = w.fromUtc();
+        LocalDateTime to = w.toUtc();
         var limit = PageRequest.of(0, LIST_LIMIT);
         long signedUp = userRepository.countByRoleAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(UserRole.MERCHANT, from, to);
         long verified = userRepository.countByRoleAndVerifiedTrueAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(UserRole.MERCHANT, from, to);

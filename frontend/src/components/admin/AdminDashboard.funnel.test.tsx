@@ -13,20 +13,15 @@ const step = (s: string, count: number, stuck: { kind: string; id: number; name:
 describe('DropOff (Where sign-ups stop)', () => {
   it('shows a plain empty state and no bars when there are no sign-ups', () => {
     const { container } = render(<DropOff steps={[step('signed_up', 0), step('verified', 0)]} />);
-    // The panel always measures the last 30 days and says so, with the matching empty text.
-    expect(screen.getByText('Last 30 days')).toBeTruthy();
-    expect(screen.getByText('No sign-ups in the last 30 days.')).toBeTruthy();
+    // The empty text follows the selected period, with no fixed-window note.
+    expect(screen.getByText('No sign-ups in this period.')).toBeTruthy();
+    expect(screen.queryByText('Last 30 days')).toBeNull();
     // No step rows and no bars at all.
     expect(screen.queryByText('Signed up')).toBeNull();
     expect(container.querySelectorAll('button').length).toBe(0);
     // A bar fill is a span sized by a percent width; there must be none.
     const fills = [...container.querySelectorAll('span')].filter((el) => /%$/.test((el as HTMLElement).style.width));
     expect(fills.length).toBe(0);
-  });
-
-  it('labels the panel as the last 30 days even when there are sign-ups', () => {
-    render(<DropOff steps={[step('signed_up', 10), step('verified', 6)]} />);
-    expect(screen.getByText('Last 30 days')).toBeTruthy();
   });
 
   it('sizes each bar to the share of sign-ups that reached the step', () => {

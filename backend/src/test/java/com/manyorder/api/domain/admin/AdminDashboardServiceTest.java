@@ -147,6 +147,19 @@ class AdminDashboardServiceTest {
                 && s.orders() == 1 && new BigDecimal("40.00").compareTo(s.sales()) == 0));
     }
 
+    @Test
+    void dropOffFollowsTheSelectedWindowNotAFixedThirtyDays() {
+        // One signup inside a historical window, one well outside it. The same window the
+        // "what happened" test uses, which the shared test DB has no committed rows in.
+        owner(false, LocalDateTime.of(2026, 7, 2, 5, 0));  // in window (SGT 2026-07-02)
+        owner(false, LocalDateTime.of(2026, 1, 1, 0, 0));  // outside the window
+
+        var steps = service.dashboard(null, LocalDate.of(2026, 7, 1), LocalDate.of(2026, 7, 3)).dropOff();
+        long signedUp = steps.stream().filter(s -> s.step().equals("signed_up"))
+                .findFirst().orElseThrow().count();
+        assertEquals(1, signedUp);
+    }
+
     // --- seeding helpers ---
 
     private User owner(boolean verified, LocalDateTime createdAt) {

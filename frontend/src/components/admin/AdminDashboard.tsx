@@ -540,8 +540,6 @@ export function DropOff({ steps }: { steps: AdminDashboardDropStep[] }) {
   const total = steps.length > 0 ? steps[0].count : 0;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      {/* This panel always measures the last 30 days, whatever date filter is set. */}
-      <p className="text-small" style={{ color: 'var(--text-muted)', margin: '0 0 4px' }}>{S.dropOff.note}</p>
       {total === 0 ? (
         <p className="text-small" style={{ color: 'var(--text-secondary)', margin: 0 }}>{S.dropOff.empty}</p>
       ) : steps.map((s, idx) => {
