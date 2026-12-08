@@ -4,7 +4,7 @@ import { Menu, X } from 'lucide-react';
 import { adminApi, AdminMetrics, AdminMerchantSummary, ApiError } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
-import { PAGE_PAD_PHONE } from '../../lib/layout';
+import { PAGE_PAD_DESKTOP, PAGE_PAD_PHONE } from '../../lib/layout';
 import { useConfirmReason } from '../ConfirmDialog';
 import { Button } from '../Button';
 import { Toast } from '../Toast';
@@ -95,6 +95,9 @@ export function AdminApp() {
   const [merchantsReload, setMerchantsReload] = useState(0);
   const isMobile = useMediaQuery('(max-width: 767px)');
   const [drawerOpen, setDrawerOpen] = useState(false);
+  // One shared side gap for the top bar and the page body (24 desktop, 16 phone), so the
+  // logo lines up with the sidebar and the Log out button with the right edge of content.
+  const pad = isMobile ? PAGE_PAD_PHONE : PAGE_PAD_DESKTOP;
 
   // Scroll restoration for Back/forward. The admin screens (a dashboard section, a list,
   // a store) are history entries that swap in and out; opening a store unmounts the
@@ -231,8 +234,9 @@ export function AdminApp() {
 
   return (
     <div className="admin-console" style={{ minHeight: '100vh', background: 'var(--bg-app)' }}>
-      <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
-        padding: '14px 16px', borderBottom: '1px solid var(--border-subtle)', background: 'var(--bg-card)' }}>
+      <header style={{ borderBottom: '1px solid var(--border-subtle)', background: 'var(--bg-card)' }}>
+       <div style={{ width: '100%', maxWidth: 1200, margin: '0 auto', padding: `14px ${pad}px`,
+         display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
           {isMobile && (
             <button type="button" aria-label="Open navigation" onClick={() => setDrawerOpen(true)}
@@ -252,11 +256,13 @@ export function AdminApp() {
           {/* The admin email is not shown here; the sidebar already says Platform Admin. */}
           <Button variant="secondary" onClick={logout}>Log out</Button>
         </div>
+       </div>
       </header>
 
-      <div style={{ display: 'flex', alignItems: 'flex-start', maxWidth: 1200, margin: '0 auto' }}>
+      <div style={{ display: 'flex', alignItems: 'flex-start', width: '100%', maxWidth: 1200, margin: '0 auto',
+        padding: `0 ${pad}px`, gap: isMobile ? 0 : 24 }}>
         {!isMobile && (
-          <nav aria-label="Admin sections" style={{ width: 180, flexShrink: 0, padding: '20px 12px', display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <nav aria-label="Admin sections" style={{ width: 180, flexShrink: 0, padding: `${pad}px 0`, display: 'flex', flexDirection: 'column', gap: 4 }}>
             <SidebarBrand />
             {NAV.map((n) => navButton(n, !selected && section === n.key, () => goSection(n.key)))}
           </nav>
@@ -265,7 +271,7 @@ export function AdminApp() {
         {/* overflow-anchor: none stops the browser's scroll anchoring from nudging the
             viewport when the dashboard's data (and a reopened drill-down) load in above
             the fold after Back, which would otherwise fight the scroll restoration. */}
-        <main data-app-content style={{ flex: 1, minWidth: 0, overflowAnchor: 'none', padding: isMobile ? `${PAGE_PAD_PHONE}px` : '20px' }}>
+        <main data-app-content style={{ flex: 1, minWidth: 0, overflowAnchor: 'none', padding: `${pad}px 0` }}>
           {loading && <p style={{ ...adminText.body, color: 'var(--text-secondary)' }}>Loading…</p>}
           {error && <p style={{ ...adminText.body, color: 'var(--error-color)' }}>{error}</p>}
 

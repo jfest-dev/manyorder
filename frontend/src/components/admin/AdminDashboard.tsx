@@ -102,7 +102,7 @@ export function AdminDashboard({ onOpenStore, onOpenActivity, metrics, recentAct
   }, { replace: true });
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20, marginTop: 20 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
       {data && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <TilesRow r={data.rightNow} metrics={metrics} open={open} onToggle={toggle} />
@@ -114,7 +114,7 @@ export function AdminDashboard({ onOpenStore, onOpenActivity, metrics, recentAct
       {error ? <p className="text-small" style={{ color: 'var(--error-color)' }}>{error}</p>
         : !data ? <p className="text-small" style={{ color: 'var(--text-secondary)' }}>{S.loading}</p>
         : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 20, opacity: loading ? 0.6 : 1 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 24, opacity: loading ? 0.6 : 1 }}>
             <WhatHappened data={data} onOpenStore={onOpenStore} />
             <NeedsAction items={data.needsAction} onOpenStore={onOpenStore} />
             <Panel title={S.dropOff.title} help={S.dropOff.help}><DropOff steps={data.dropOff} /></Panel>

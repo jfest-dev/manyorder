@@ -25,7 +25,7 @@ export function AdminOverview({ onOpenStore, onOpenActivity, metrics }: Props) {
   }, []);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20, marginTop: 20 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
       <AdminDashboard onOpenStore={onOpenStore} onOpenActivity={onOpenActivity} metrics={metrics} recentActions={data?.recentActions} />
     </div>
   );
