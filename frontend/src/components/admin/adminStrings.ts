@@ -28,7 +28,6 @@ export const ADMIN_STRINGS = {
     viewAllShops: 'View all shops',
     latestTitle: 'Latest orders',
     noOrders: 'No orders yet.',
-    viewAllOrders: 'View all orders',
     // The drill-down under the clickable "New sign-ups" tile.
     signedUpEmpty: 'No sign-ups in this period.',
     signedUpNoShop: 'No shop yet',
@@ -148,6 +147,8 @@ export const ADMIN_STRINGS = {
     colWhen: 'Placed',
     none: 'No orders match.',
     count: (n: number) => `${n.toLocaleString()} ${n === 1 ? 'order' : 'orders'}`,
+    titleAll: 'All orders',
+    titlePeriod: (label: string) => `Orders · ${label}`,
   },
 
   customersList: {

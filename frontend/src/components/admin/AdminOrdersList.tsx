@@ -96,8 +96,10 @@ function StatusFilter({ selected, counts, onChange, isMobile }: {
 /** The admin orders list opened by the Orders tile: every store's orders, newest first,
  *  loaded one page at a time from the server (never all at once). Search by order number
  *  or shop, filter by status, and page through; the shared dashboard date range applies. */
-export function AdminOrdersList({ range, from, to, onOpenStore }: {
+export function AdminOrdersList({ range, from, to, onOpenStore, title }: {
   range: AdminDashboardRange; from: string; to: string; onOpenStore: (id: number) => void;
+  /** Heading above the list, naming what the list covers (for example the period or "All orders"). */
+  title?: string;
 }) {
   const isMobile = useMediaQuery('(max-width: 640px)');
   const [q, setQ] = useState('');
@@ -139,6 +141,7 @@ export function AdminOrdersList({ range, from, to, onOpenStore }: {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      {title && <h4 style={{ ...adminText.heading, margin: 0 }}>{title}</h4>}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
         <SearchField value={q} onChange={setQ} placeholder={S.ordersList.searchPlaceholder} ariaLabel={S.ordersList.searchPlaceholder}
           style={{ flex: '1 1 200px', maxWidth: 320 }} />

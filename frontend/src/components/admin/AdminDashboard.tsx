@@ -15,7 +15,7 @@ import { ADMIN_FONT, adminText } from './adminTokens';
 import { ADMIN_STRINGS as S } from './adminStrings';
 import { readableAction } from './adminActions';
 import { DateRangeControl } from '../DateRangeControl';
-import { resolveRange, STANDARD_PRESETS, type DateRangeValue, type RangePreset } from '../../lib/dateRange';
+import { resolveRange, rangeDatesText, RANGE_PRESET_LABEL, STANDARD_PRESETS, type DateRangeValue, type RangePreset } from '../../lib/dateRange';
 import { waLink } from '../../lib/whatsapp';
 import { AdminShopsList } from './AdminShopsList';
 import { AdminDeletedList } from './AdminDeletedList';
@@ -76,6 +76,11 @@ export function AdminDashboard({ onOpenStore, onOpenActivity, onOpenMerchants, m
   const apiRange: AdminDashboardRange = preset === 'last_month' ? 'custom' : (preset as AdminDashboardRange);
   const apiFrom = preset === 'custom' ? from : preset === 'last_month' ? resolved.from : '';
   const apiTo = preset === 'custom' ? to : preset === 'last_month' ? resolved.to : '';
+  // A human label for the selected period, for the period Orders list title. A custom range
+  // reads as its date span; every other preset uses its name ("Today", "Last 7 days").
+  const periodLabel = preset === 'custom'
+    ? (rangeDatesText(rangeValue) || RANGE_PRESET_LABEL.custom)
+    : RANGE_PRESET_LABEL[preset];
 
   useEffect(() => {
     if (!valid) return;
@@ -111,7 +116,7 @@ export function AdminDashboard({ onOpenStore, onOpenActivity, onOpenMerchants, m
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <TilesRow r={data.rightNow} metrics={metrics} open={open} onToggle={toggle} />
           <DrillDown open={open} r={data.rightNow} shops={shops}
-            range={apiRange} from={apiFrom} to={apiTo} onOpenStore={onOpenStore} />
+            range={apiRange} from={apiFrom} to={apiTo} periodLabel={periodLabel} onOpenStore={onOpenStore} />
         </div>
       )}
       <Dates value={rangeValue} onChange={setRangeValue} customMsg={customMsg} />
@@ -119,7 +124,7 @@ export function AdminDashboard({ onOpenStore, onOpenActivity, onOpenMerchants, m
         : !data ? <p className="text-small" style={{ color: 'var(--text-secondary)' }}>{S.loading}</p>
         : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 24, opacity: loading ? 0.6 : 1 }}>
-            <WhatHappened data={data} onOpenStore={onOpenStore} onOpenMerchants={onOpenMerchants} onOpenOrders={() => toggle('orders')} open={open} onToggle={toggle} />
+            <WhatHappened data={data} onOpenStore={onOpenStore} onOpenMerchants={onOpenMerchants} open={open} onToggle={toggle} />
             <NeedsAction items={data.needsAction} onOpenStore={onOpenStore} />
             <Panel title={S.dropOff.title} help={S.dropOff.help}><DropOff steps={data.dropOff} /></Panel>
             <Panel title={S.recentActions.title}><RecentActions actions={recentActions ?? []} onOpenActivity={onOpenActivity} /></Panel>
@@ -210,7 +215,7 @@ function TilesRow({ r, metrics, open, onToggle }: { r: DashboardData['rightNow']
         <div style={TILE_GRID}>
           <OpenTile k="shops" label={S.totals.merchants} n={metrics.totalMerchants} open={open} onToggle={onToggle} />
           <OpenTile k="deleted" label={S.totals.archived} n={metrics.archivedMerchants} open={open} onToggle={onToggle} />
-          <OpenTile k="orders" label={S.totals.orders} n={metrics.totalOrders} open={open} onToggle={onToggle} />
+          <OpenTile k="ordersAll" label={S.totals.orders} n={metrics.totalOrders} open={open} onToggle={onToggle} />
           <OpenTile k="customers" label={S.totals.customers} n={metrics.totalCustomers} open={open} onToggle={onToggle} />
           <Tile label={S.totals.owners}><span style={{ ...adminText.metric }}>{metrics.owners}</span></Tile>
         </div>
@@ -234,10 +239,10 @@ function NamesList({ list, total, onOpenStore }: { list: AdminDashboardEntity[];
 }
 
 /** The expanded drill-down for whichever tile is open. */
-function DrillDown({ open, r, shops, range, from, to, onOpenStore }: {
+function DrillDown({ open, r, shops, range, from, to, periodLabel, onOpenStore }: {
   open: string | null; r: DashboardData['rightNow'];
   shops: AdminMerchantSummary[] | null;
-  range: AdminDashboardRange; from: string; to: string; onOpenStore: (id: number) => void;
+  range: AdminDashboardRange; from: string; to: string; periodLabel: string; onOpenStore: (id: number) => void;
 }) {
   if (!open) return null;
   const box: React.CSSProperties = { border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-medium)', background: 'var(--bg-card)', padding: 14 };
@@ -258,13 +263,19 @@ function DrillDown({ open, r, shops, range, from, to, onOpenStore }: {
     return <div style={box}><AdminCustomersList onOpenStore={onOpenStore} /></div>;
   }
   if (open === 'orders') {
-    // Every store's orders, server-side paged, filtered by the shared date range.
-    return <div style={box}><AdminOrdersList range={range} from={from} to={to} onOpenStore={onOpenStore} /></div>;
+    // The What happened Orders tile: orders for the selected period, titled with that period,
+    // so the count matches the tile's period number.
+    return <div style={box}><AdminOrdersList range={range} from={from} to={to} title={S.ordersList.titlePeriod(periodLabel)} onOpenStore={onOpenStore} /></div>;
+  }
+  if (open === 'ordersAll') {
+    // The Totals Orders tile: every order ever, so the count matches the all-time total on the
+    // tile. It ignores the dashboard date range on purpose.
+    return <div style={box}><AdminOrdersList range="all" from="" to="" title={S.ordersList.titleAll} onOpenStore={onOpenStore} /></div>;
   }
   return null;
 }
 
-function WhatHappened({ data, onOpenStore, onOpenMerchants, onOpenOrders, open, onToggle }: { data: DashboardData; onOpenStore: (id: number) => void; onOpenMerchants?: () => void; onOpenOrders?: () => void; open?: string | null; onToggle?: (k: string) => void }) {
+function WhatHappened({ data, onOpenStore, onOpenMerchants, open, onToggle }: { data: DashboardData; onOpenStore: (id: number) => void; onOpenMerchants?: () => void; open?: string | null; onToggle?: (k: string) => void }) {
   const h = data.happened;
   // Show only the five shops with the most sales here; the full list is the Merchants
   // section, reached from the "View all shops" link below the table.
@@ -272,7 +283,16 @@ function WhatHappened({ data, onOpenStore, onOpenMerchants, onOpenOrders, open, 
   return (
     <Panel title={S.happened.title}>
       <div style={TILE_GRID}>
-        <Tile label={S.happened.orders}><span style={{ ...adminText.metric }}>{h.orders.current}</span><Arrow t={h.orders} /></Tile>
+        {onToggle ? (
+          <button type="button" aria-expanded={open === 'orders'} aria-label={`${S.happened.orders}: ${h.orders.current}`}
+            onClick={() => onToggle('orders')}
+            style={{ ...tileBox(open === 'orders'), textAlign: 'left', cursor: 'pointer', font: 'inherit', width: '100%' }}>
+            <TileLabel label={S.happened.orders} />
+            <div style={{ marginTop: 8 }}><span style={{ ...adminText.metric }}>{h.orders.current}</span><Arrow t={h.orders} /></div>
+          </button>
+        ) : (
+          <Tile label={S.happened.orders}><span style={{ ...adminText.metric }}>{h.orders.current}</span><Arrow t={h.orders} /></Tile>
+        )}
         <Tile label={S.happened.sales} help={S.happened.salesHelp}>
           {/* No sales in the range: a plain 0 in the metric style, like the other tiles,
               rather than a dash. With sales, the amount per currency is shown. */}
@@ -338,7 +358,6 @@ function WhatHappened({ data, onOpenStore, onOpenMerchants, onOpenOrders, open, 
           </>
         )}
       />
-      {onOpenOrders && <button type="button" onClick={onOpenOrders} style={{ ...linkBtn, fontSize: ADMIN_FONT.caption, marginTop: 12 }}>{S.happened.viewAllOrders}</button>}
     </Panel>
   );
 }

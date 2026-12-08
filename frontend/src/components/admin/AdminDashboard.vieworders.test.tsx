@@ -19,10 +19,12 @@ import { AdminDashboard } from './AdminDashboard';
 import { ADMIN_STRINGS as S } from './adminStrings';
 import type { AdminMetrics } from '../../lib/api';
 
+// Distinct counts so the two Orders tiles (period under What happened, all-time in Totals)
+// have different accessible names.
 const DASHBOARD = {
   window: { range: 'today', fromDate: '', toDate: '', fromUtc: '', toUtc: '', previousFromUtc: null, previousToUtc: null },
   happened: {
-    orders: { current: 0, previous: null }, sales: [], signUps: { current: 0, previous: null },
+    orders: { current: 3, previous: null }, sales: [], signUps: { current: 0, previous: null },
     signIns: { current: 0, previous: null }, stores: [], latestOrders: [],
   },
   needsAction: [], dropOff: [],
@@ -30,7 +32,7 @@ const DASHBOARD = {
     activeStoreList: [], suspendedStoreList: [], protectedStoreList: [], ownersActive7List: [], ownersActive30List: [] },
   timingsMs: {},
 };
-const METRICS: AdminMetrics = { totalMerchants: 0, activeMerchants: 0, suspendedMerchants: 0, archivedMerchants: 0, totalOrders: 0, totalCustomers: 0, newMerchantsLast30Days: 0 } as AdminMetrics;
+const METRICS: AdminMetrics = { totalMerchants: 0, activeMerchants: 0, suspendedMerchants: 0, archivedMerchants: 0, totalOrders: 38, totalCustomers: 0, newMerchantsLast30Days: 0, owners: 0 } as AdminMetrics;
 
 beforeEach(() => {
   cleanup(); mockMatchMedia(false);
@@ -38,16 +40,22 @@ beforeEach(() => {
   ordersList.mockReset().mockResolvedValue({ content: [], totalElements: 0, totalPages: 1, statusCounts: {} });
 });
 
-describe('What happened: View all orders', () => {
-  it('opens the admin orders list from the View all orders link', async () => {
+describe('What happened and Totals: the two Orders tiles open different lists', () => {
+  it('the period Orders tile opens the orders list for the selected period, titled with it', async () => {
     const user = userEvent.setup();
     render(<MemoryRouter><AdminDashboard onOpenStore={vi.fn()} metrics={METRICS} /></MemoryRouter>);
-    const link = await screen.findByRole('button', { name: S.happened.viewAllOrders });
-    await user.click(link);
-    // The drill-down mounts the existing admin orders list (its own search box appears),
-    // and that list loads from the orders endpoint, not a new one.
+    await user.click(await screen.findByRole('button', { name: `${S.happened.orders}: 3` }));
     expect(await screen.findByPlaceholderText(S.ordersList.searchPlaceholder)).toBeTruthy();
-    // The list fetches on a short debounce, so wait for the existing endpoint to be hit.
-    await waitFor(() => expect(ordersList).toHaveBeenCalled());
+    // Titled with the period (default Today), and loaded for that range (not all time).
+    expect(screen.getByText(S.ordersList.titlePeriod('Today'))).toBeTruthy();
+    await waitFor(() => expect(ordersList).toHaveBeenCalledWith(expect.objectContaining({ range: 'today' })));
+  });
+
+  it('the Totals Orders tile opens all orders, ignoring the dashboard range', async () => {
+    const user = userEvent.setup();
+    render(<MemoryRouter><AdminDashboard onOpenStore={vi.fn()} metrics={METRICS} /></MemoryRouter>);
+    await user.click(await screen.findByRole('button', { name: `${S.totals.orders}: 38` }));
+    expect(await screen.findByText(S.ordersList.titleAll)).toBeTruthy();
+    await waitFor(() => expect(ordersList).toHaveBeenCalledWith(expect.objectContaining({ range: 'all' })));
   });
 });
