@@ -77,4 +77,48 @@ describe('AdminShopsList', () => {
     expect(screen.getByText('Gamma')).toBeTruthy();
     expect(screen.queryByText('Deleted Co')).toBeNull();
   });
+
+  it('shows no pagination controls when a single page holds every shop', () => {
+    render(<AdminShopsList shops={SHOPS} onOpenStore={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: 'Next' })).toBeNull();
+    expect(screen.queryByText(/^Page /)).toBeNull();
+  });
+
+  it('pages a long list 25 at a time with Previous, Next and Page x of y', () => {
+    // 30 shops, zero-padded so the name sort matches the number order.
+    const many = Array.from({ length: 30 }, (_, i) =>
+      shop({ id: 100 + i, name: `Shop ${String(i + 1).padStart(2, '0')}`, status: 'ACTIVE' }));
+    render(<AdminShopsList shops={many} onOpenStore={vi.fn()} />);
+
+    // Page 1: the first 25, Previous disabled, "Page 1 of 2".
+    expect(screen.getByText('Shop 01')).toBeTruthy();
+    expect(screen.queryByText('Shop 26')).toBeNull();
+    expect(screen.getByText('Page 1 of 2')).toBeTruthy();
+    const prev = screen.getByRole('button', { name: 'Previous' });
+    const next = screen.getByRole('button', { name: 'Next' });
+    expect((prev as HTMLButtonElement).disabled).toBe(true);
+    expect((next as HTMLButtonElement).disabled).toBe(false);
+    // The total still counts every match, not just this page.
+    expect(screen.getByText('30 shops')).toBeTruthy();
+
+    // Page 2: the last 5, Next disabled, "Page 2 of 2".
+    fireEvent.click(next);
+    expect(screen.getByText('Shop 26')).toBeTruthy();
+    expect(screen.getByText('Shop 30')).toBeTruthy();
+    expect(screen.queryByText('Shop 01')).toBeNull();
+    expect(screen.getByText('Page 2 of 2')).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'Next' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('resets to the first page when the search or a chip changes', () => {
+    const many = Array.from({ length: 30 }, (_, i) =>
+      shop({ id: 100 + i, name: `Shop ${String(i + 1).padStart(2, '0')}`, status: 'ACTIVE' }));
+    render(<AdminShopsList shops={many} onOpenStore={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByText('Page 2 of 2')).toBeTruthy();
+    // Searching jumps back to page 1 of the new result.
+    fireEvent.change(screen.getByLabelText('Search shops'), { target: { value: 'shop' } });
+    expect(screen.getByText('Page 1 of 2')).toBeTruthy();
+    expect(screen.getByText('Shop 01')).toBeTruthy();
+  });
 });

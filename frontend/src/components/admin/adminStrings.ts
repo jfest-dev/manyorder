@@ -25,6 +25,7 @@ export const ADMIN_STRINGS = {
     colOrders: 'Orders',
     colSales: 'Sales',
     colLastOrder: 'Last order',
+    viewAllShops: 'View all shops',
     latestTitle: 'Latest orders',
     noOrders: 'No orders yet.',
   },

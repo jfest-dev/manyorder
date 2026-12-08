@@ -335,7 +335,7 @@ export function AdminApp() {
           )}
 
           {!loading && !error && !selected && section === 'overview' && (
-            <AdminOverview onOpenStore={openStore} onOpenActivity={() => goSection('activity')} metrics={metrics} />
+            <AdminOverview onOpenStore={openStore} onOpenActivity={() => goSection('activity')} onOpenMerchants={() => goSection('merchants')} metrics={metrics} />
           )}
 
           {!loading && !error && !selected && section === 'merchants' && (

@@ -25,6 +25,7 @@ import { AdminCustomersList } from './AdminCustomersList';
 interface Props {
   onOpenStore: (id: number) => void;
   onOpenActivity?: () => void;
+  onOpenMerchants?: () => void;
   metrics?: AdminMetrics | null;
   recentActions?: AdminAuditLogEntry[];
 }
@@ -32,7 +33,7 @@ interface Props {
 const MAX_DAYS = 366;
 const NEEDS_ACTION_TOP = 5;
 
-export function AdminDashboard({ onOpenStore, onOpenActivity, metrics, recentActions }: Props) {
+export function AdminDashboard({ onOpenStore, onOpenActivity, onOpenMerchants, metrics, recentActions }: Props) {
   const [searchParams, setSearchParams] = useSearchParams();
   // The shared control offers the guideline seven presets (no All time: the dashboard
   // backend has no 'all'). Default stays Today.
@@ -115,7 +116,7 @@ export function AdminDashboard({ onOpenStore, onOpenActivity, metrics, recentAct
         : !data ? <p className="text-small" style={{ color: 'var(--text-secondary)' }}>{S.loading}</p>
         : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 24, opacity: loading ? 0.6 : 1 }}>
-            <WhatHappened data={data} onOpenStore={onOpenStore} />
+            <WhatHappened data={data} onOpenStore={onOpenStore} onOpenMerchants={onOpenMerchants} />
             <NeedsAction items={data.needsAction} onOpenStore={onOpenStore} />
             <Panel title={S.dropOff.title} help={S.dropOff.help}><DropOff steps={data.dropOff} /></Panel>
             <Panel title={S.recentActions.title}><RecentActions actions={recentActions ?? []} onOpenActivity={onOpenActivity} /></Panel>
@@ -256,8 +257,11 @@ function DrillDown({ open, r, shops, range, from, to, onOpenStore }: {
   return null;
 }
 
-function WhatHappened({ data, onOpenStore }: { data: DashboardData; onOpenStore: (id: number) => void }) {
+function WhatHappened({ data, onOpenStore, onOpenMerchants }: { data: DashboardData; onOpenStore: (id: number) => void; onOpenMerchants?: () => void }) {
   const h = data.happened;
+  // Show only the five shops with the most sales here; the full list is the Merchants
+  // section, reached from the "View all shops" link below the table.
+  const topStores = [...h.stores].sort((a, b) => b.sales - a.sales).slice(0, 5);
   return (
     <Panel title={S.happened.title}>
       <div style={TILE_GRID}>
@@ -281,7 +285,7 @@ function WhatHappened({ data, onOpenStore }: { data: DashboardData; onOpenStore:
           { key: 'sales', header: S.happened.colSales, align: 'right', cell: (s) => <>{formatMoney(s.sales, s.currency)}</> },
           { key: 'last', header: S.happened.colLastOrder, nowrap: true, cell: (s) => <span style={{ color: 'var(--text-secondary)' }}>{s.lastOrderAt ? formatDateTimeCompact(s.lastOrderAt) : '-'}</span> },
         ]}
-        rows={h.stores}
+        rows={topStores}
         getKey={(s) => s.id}
         empty={S.happened.noOrders}
         aria-label={S.happened.storesTitle}
@@ -292,6 +296,7 @@ function WhatHappened({ data, onOpenStore }: { data: DashboardData; onOpenStore:
           </>
         )}
       />
+      {onOpenMerchants && <button type="button" onClick={onOpenMerchants} style={{ ...linkBtn, fontSize: ADMIN_FONT.caption, marginTop: 12 }}>{S.happened.viewAllShops}</button>}
       <h4 style={{ ...adminText.heading, margin: '24px 0 12px' }}>{S.happened.latestTitle}</h4>
       <Table
         embedded

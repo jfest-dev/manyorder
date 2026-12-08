@@ -2,11 +2,13 @@ import { useState } from 'react';
 import { AdminMerchantSummary } from '../../lib/api';
 import { formatDateTime, formatDateTimeCompact } from '../../lib/adminDatetime';
 import { Table, type TableColumn } from '../Table';
+import { Button } from '../Button';
 import { SearchField } from '../SearchField';
 import { MerchantStatusBadge } from '../StatusBadge';
 import { ADMIN_STRINGS as S } from './adminStrings';
 
 const CHIPS = ['all', 'active', 'suspended', 'protected', 'deleted'] as const;
+const PAGE_SIZE = 25;
 
 /** Which chip a shop belongs to. Active, Suspended and Deleted are the three
  *  mutually exclusive statuses that partition every shop, so their counts always
@@ -32,14 +34,22 @@ export function AdminShopsList({ shops, initialChip, onOpenStore }: {
 }) {
   const [q, setQ] = useState('');
   const [chip, setChip] = useState<string>(initialChip && CHIPS.includes(initialChip as typeof CHIPS[number]) ? initialChip : 'all');
+  const [page, setPage] = useState(1);
 
   const counts = Object.fromEntries(CHIPS.map((c) => [c, shops.filter((s) => inChip(s, c)).length])) as Record<string, number>;
   const t = q.trim().toLowerCase();
-  const rows = shops.filter((s) => {
+  const matched = shops.filter((s) => {
     if (!inChip(s, chip)) return false;
     if (t && !`${s.name} ${s.ownerName} ${s.ownerEmail}`.toLowerCase().includes(t)) return false;
     return true;
   }).sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+
+  const totalPages = Math.max(1, Math.ceil(matched.length / PAGE_SIZE));
+  const current = Math.min(page, totalPages);
+  const rows = matched.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
+
+  const onSearch = (v: string) => { setQ(v); setPage(1); };
+  const onChip = (c: string) => { setChip(c); setPage(1); };
 
   const columns: TableColumn<AdminMerchantSummary>[] = [
     { key: 'shop', header: S.shops.colShop, cell: (s) => <span style={{ fontWeight: 600, color: 'var(--primary-solid)' }}>{s.name}</span> },
@@ -56,14 +66,14 @@ export function AdminShopsList({ shops, initialChip, onOpenStore }: {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <SearchField value={q} onChange={setQ} placeholder={S.shops.searchPlaceholder} ariaLabel={S.shops.searchPlaceholder}
+      <SearchField value={q} onChange={onSearch} placeholder={S.shops.searchPlaceholder} ariaLabel={S.shops.searchPlaceholder}
         style={{ width: '100%', maxWidth: 320 }} />
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <div role="group" aria-label="Shop status" style={{ display: 'inline-flex', flexWrap: 'wrap', border: '1px solid var(--border-strong)', borderRadius: 'var(--radius-field)', overflow: 'hidden' }}>
           {CHIPS.map((c, i) => {
             const on = chip === c;
             return (
-              <button key={c} type="button" aria-pressed={on} onClick={() => setChip(c)}
+              <button key={c} type="button" aria-pressed={on} onClick={() => onChip(c)}
                 aria-label={`${S.shops.chips[c]} (${counts[c]})`}
                 style={{ padding: '6px 12px', fontSize: 13, fontWeight: 600, cursor: 'pointer', border: 'none',
                   borderLeft: i === 0 ? 'none' : '1px solid var(--border-subtle)',
@@ -73,7 +83,7 @@ export function AdminShopsList({ shops, initialChip, onOpenStore }: {
             );
           })}
         </div>
-        <span className="text-xs" style={{ color: 'var(--text-muted)', fontWeight: 600 }}>{S.shops.count(rows.length)}</span>
+        <span className="text-xs" style={{ color: 'var(--text-muted)', fontWeight: 600 }}>{S.shops.count(matched.length)}</span>
       </div>
 
       {/* The list sits in a gap:12 panel; the card's own top spacing collapses here. */}
@@ -97,6 +107,14 @@ export function AdminShopsList({ shops, initialChip, onOpenStore }: {
           )}
         />
       </div>
+
+      {matched.length > PAGE_SIZE && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <Button variant="secondary" size="small" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={current <= 1}>{S.deleted.prev}</Button>
+          <span className="text-xs" style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>{S.deleted.page(current, totalPages)}</span>
+          <Button variant="secondary" size="small" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={current >= totalPages}>{S.deleted.next}</Button>
+        </div>
+      )}
     </div>
   );
 }
