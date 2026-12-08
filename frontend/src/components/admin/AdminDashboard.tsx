@@ -153,32 +153,48 @@ function Arrow({ t }: { t: AdminDashboardTrend }) {
   return <span className="text-xs" style={{ color: up ? 'var(--success-color, #12805c)' : 'var(--error-color)' }}> · {up ? '▲' : '▼'} {Math.abs(diff)} {S.happened.vsBefore}</span>;
 }
 
+// One tile look for every tile, static or clickable: 1px line, radius 16, padding 16.
+const tileBox = (selected: boolean): React.CSSProperties => ({
+  border: selected ? '1px solid var(--primary-solid)' : '1px solid var(--border-subtle)',
+  borderRadius: 'var(--radius-medium)', background: 'var(--bg-card)', padding: 16,
+});
+// Every tile row is an equal-width grid with a 16 gap, so tiles line up across rows.
+const TILE_GRID: React.CSSProperties = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 16 };
+
+function TileLabel({ label, help }: { label: string; help?: string }) {
+  return (
+    <div className="text-xs" style={{ color: 'var(--text-secondary)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6 }}>{label}{help && <HelpPopover text={help} />}</div>
+  );
+}
+
+/** A static tile: label on top, then its value. */
 function Tile({ label, help, children }: { label: string; help?: string; children: React.ReactNode }) {
   return (
-    <div style={{ flex: '1 1 180px', minWidth: 160, border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-medium)', background: 'var(--bg-card)', padding: 14 }}>
-      <div className="text-xs" style={{ color: 'var(--text-secondary)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6 }}>{label}{help && <HelpPopover text={help} />}</div>
+    <div style={tileBox(false)}>
+      <TileLabel label={label} help={help} />
       <div style={{ marginTop: 6 }}>{children}</div>
     </div>
   );
 }
 
+/** The same tile as a clickable button: label on top, then the value, opening a drill-down.
+ *  Selected (open) shows the selected border; the look is otherwise identical to a static tile. */
 function OpenTile({ k, label, n, open, onToggle }: { k: string; label: string; n: number; open: string | null; onToggle: (k: string) => void }) {
   const on = open === k;
   return (
     <button type="button" aria-expanded={on} aria-label={`${label}: ${n}`} onClick={() => onToggle(k)}
-      style={{ flex: '1 1 150px', minWidth: 140, textAlign: 'left', cursor: 'pointer', background: 'var(--bg-card)',
-        border: on ? '1px solid var(--primary-solid)' : '1px solid var(--border-subtle)', borderRadius: 'var(--radius-medium)', padding: 14 }}>
-      <div style={{ ...adminText.metric }}>{n}</div>
-      <div className="text-xs" style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>{label}</div>
+      style={{ ...tileBox(on), textAlign: 'left', cursor: 'pointer', font: 'inherit', width: '100%' }}>
+      <TileLabel label={label} />
+      <div style={{ ...adminText.metric, marginTop: 6 }}>{n}</div>
     </button>
   );
 }
 
-/** Both tile rows: the five live counts, then the four totals. Each opens a drill-down. */
+/** Both tile rows: the live counts, then the four totals. Each opens a drill-down. */
 function TilesRow({ r, metrics, open, onToggle }: { r: DashboardData['rightNow']; metrics?: AdminMetrics | null; open: string | null; onToggle: (k: string) => void }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div style={TILE_GRID}>
         <OpenTile k="active" label={S.rightNow.activeStores} n={r.activeStores} open={open} onToggle={onToggle} />
         <OpenTile k="suspended" label={S.rightNow.suspendedStores} n={r.suspendedStores} open={open} onToggle={onToggle} />
         <OpenTile k="protected" label={S.rightNow.protectedStores} n={r.protectedStores} open={open} onToggle={onToggle} />
@@ -186,7 +202,7 @@ function TilesRow({ r, metrics, open, onToggle }: { r: DashboardData['rightNow']
         <OpenTile k="o30" label={S.rightNow.ownersActive30} n={r.ownersActive30Days} open={open} onToggle={onToggle} />
       </div>
       {metrics && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+        <div style={TILE_GRID}>
           <OpenTile k="shops" label={S.totals.merchants} n={metrics.totalMerchants} open={open} onToggle={onToggle} />
           <OpenTile k="deleted" label={S.totals.archived} n={metrics.archivedMerchants} open={open} onToggle={onToggle} />
           <OpenTile k="orders" label={S.totals.orders} n={metrics.totalOrders} open={open} onToggle={onToggle} />
@@ -248,7 +264,7 @@ function WhatHappened({ data, onOpenStore }: { data: DashboardData; onOpenStore:
   const h = data.happened;
   return (
     <Panel title={S.happened.title}>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+      <div style={TILE_GRID}>
         <Tile label={S.happened.orders}><span style={{ ...adminText.metric }}>{h.orders.current}</span><Arrow t={h.orders} /></Tile>
         <Tile label={S.happened.sales} help={S.happened.salesHelp}>
           {/* No sales in the range: a plain 0 in the metric style, like the other tiles,
