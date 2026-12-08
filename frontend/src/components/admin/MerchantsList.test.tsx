@@ -15,12 +15,14 @@ vi.mock('../../lib/api', async (importOriginal) => {
 });
 
 import { MerchantsList } from './MerchantsList';
+import { formatMoney } from '../../lib/currency';
 
 function row(id: number) {
   return {
     id, name: `Store ${id}`, slug: `store-${id}`, ownerName: 'Owner', ownerEmail: `owner${id}@x.com`,
     status: 'ACTIVE' as const, currency: 'SGD', createdAt: '2026-07-07T09:00:00',
-    productCount: 0, orderCount: 0, customerCount: 0,
+    productCount: 0, orderCount: 0, customerCount: 0, ordersLast30Days: 0,
+    lastOrderAt: null, archivedAt: null, protectedFromDeletion: false, sales: 0,
   };
 }
 
@@ -106,6 +108,55 @@ describe('MerchantsList', () => {
     }
     // A text column (the store name) stays left-aligned.
     expect(screen.getByRole('columnheader', { name: 'Store' }).style.textAlign).toBe('left');
+  });
+
+  it('shows a Sales column in the store currency', async () => {
+    searchMerchants.mockResolvedValue({
+      content: [{ ...row(1), sales: 1234.5, currency: 'SGD' }], totalElements: 1, totalPages: 1, page: 1,
+    });
+    renderList();
+    await screen.findByText('Store 1');
+    const header = screen.getByRole('columnheader', { name: 'Sales' });
+    expect(header.style.textAlign).toBe('right');
+    expect(screen.getByRole('cell', { name: formatMoney(1234.5, 'SGD') })).toBeTruthy();
+  });
+
+  it('offers Top sales only once a currency is picked, then sorts by sales', async () => {
+    const user = userEvent.setup();
+    renderList();
+    await screen.findByText('Showing 1 to 20 of 25');
+
+    // With no currency, the Top sales option is present but disabled with a hint.
+    await user.click(screen.getByLabelText('Sort by'));
+    const hint = await screen.findByRole('option', { name: 'Top sales (pick a currency first)' });
+    expect(hint.getAttribute('aria-disabled')).toBe('true');
+    await user.keyboard('{Escape}');
+
+    // Pick a currency, then Top sales is selectable and sorts by sales.
+    await user.click(screen.getByLabelText('Filter by currency'));
+    await user.click(await screen.findByRole('option', { name: 'SGD' }));
+    await user.click(screen.getByLabelText('Sort by'));
+    await user.click(await screen.findByRole('option', { name: 'Top sales' }));
+    await waitFor(() => expect(searchMerchants).toHaveBeenCalledWith(
+      expect.objectContaining({ sort: 'sales', currency: 'SGD' })));
+  });
+
+  it('falls back to Newest when the currency is cleared while Top sales is selected', async () => {
+    const user = userEvent.setup();
+    renderList();
+    await screen.findByText('Showing 1 to 20 of 25');
+
+    await user.click(screen.getByLabelText('Filter by currency'));
+    await user.click(await screen.findByRole('option', { name: 'SGD' }));
+    await user.click(screen.getByLabelText('Sort by'));
+    await user.click(await screen.findByRole('option', { name: 'Top sales' }));
+    await waitFor(() => expect(searchMerchants).toHaveBeenCalledWith(expect.objectContaining({ sort: 'sales' })));
+
+    // Clearing the currency drops Top sales back to Newest.
+    await user.click(screen.getByLabelText('Filter by currency'));
+    await user.click(await screen.findByRole('option', { name: 'All currencies' }));
+    await waitFor(() => expect(searchMerchants).toHaveBeenCalledWith(
+      expect.objectContaining({ sort: 'newest', currency: '' })));
   });
 
   it('on mobile, hides filters behind a Filters button and lists stores as cards', async () => {

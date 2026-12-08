@@ -41,7 +41,8 @@ import { ConfirmProvider } from '../ConfirmDialog';
 const MERCHANT = {
   id: 7, name: 'Kiri Brew', slug: 'kiri', ownerName: 'Demo', ownerEmail: 'demo@x.com',
   status: 'ACTIVE' as const, currency: 'SGD', createdAt: '2026-01-01T00:00:00Z',
-  productCount: 3, orderCount: 5, customerCount: 2,
+  productCount: 3, orderCount: 5, customerCount: 2, ordersLast30Days: 5,
+  lastOrderAt: null, archivedAt: null, protectedFromDeletion: false, sales: 250,
 };
 const METRICS = {
   totalMerchants: 1, activeMerchants: 1, suspendedMerchants: 0, archivedMerchants: 0,

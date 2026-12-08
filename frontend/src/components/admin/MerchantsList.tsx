@@ -8,6 +8,7 @@ import { MerchantStatusBadge } from '../StatusBadge';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { ADMIN_FONT, ADMIN_SIZE, adminText } from './adminTokens';
 import { BUSINESS_TYPES } from '../../lib/storeFields';
+import { formatMoney } from '../../lib/currency';
 
 const PAGE_SIZE = 20;
 
@@ -28,6 +29,10 @@ const SORT_OPTIONS = [
   { value: 'latest', label: 'Latest order' },
   { value: 'name', label: 'Name' },
 ];
+// Sales are per currency (SGD and IDR cannot be compared), so Top sales ranks within one
+// currency: it is offered only once a currency is picked, and disabled with a hint until then.
+const SORT_SALES_LABEL = 'Top sales';
+const SORT_SALES_HINT = 'Top sales (pick a currency first)';
 
 interface Props {
   onView: (m: AdminMerchantSummary) => void;
@@ -102,6 +107,18 @@ export function MerchantsList({ onView, onToggleSuspend, busyId, reloadToken }: 
   // Filter/sort changes always return to the first page.
   const onFilter = (set: (v: string) => void) => (v: string) => { set(v); setPage(1); };
 
+  // Top sales ranks within one currency, so it is enabled only when a currency is picked.
+  // Clearing the currency while Top sales is selected falls back to Newest.
+  const onCurrency = (v: string) => {
+    setCurrency(v);
+    setPage(1);
+    if (!v && sort === 'sales') setSort('newest');
+  };
+  const sortOptions: SelectOption[] = useMemo(() => [
+    ...SORT_OPTIONS,
+    { value: 'sales', label: currency ? SORT_SALES_LABEL : SORT_SALES_HINT, disabled: !currency },
+  ], [currency]);
+
   const total = data?.totalElements ?? 0;
   const totalPages = data?.totalPages ?? 1;
   const currentPage = data?.page ?? page;
@@ -141,6 +158,7 @@ export function MerchantsList({ onView, onToggleSuspend, busyId, reloadToken }: 
     { key: 'status', header: 'Status', cell: statusTag },
     { key: 'products', header: 'Products', align: 'right', cell: (m) => m.productCount },
     { key: 'orders', header: 'Orders', align: 'right', cell: (m) => m.orderCount },
+    { key: 'sales', header: 'Sales', align: 'right', cell: (m) => formatMoney(m.sales, m.currency) },
     { key: 'customers', header: 'Customers', align: 'right', cell: (m) => m.customerCount },
     { key: 'actions', header: '', align: 'right', cell: (m) => merchantActions(m, false) },
   ];
@@ -174,13 +192,13 @@ export function MerchantsList({ onView, onToggleSuspend, busyId, reloadToken }: 
               <Select value={status} onChange={onFilter(setStatus)} options={STATUS_OPTIONS} ariaLabel="Filter by status" height={isMobile ? ADMIN_SIZE.tapTarget : ADMIN_SIZE.controlHeight} />
             </div>
             <div style={{ width: isMobile ? 'auto' : 140 }}>
-              <Select value={currency} onChange={onFilter(setCurrency)} options={CURRENCY_OPTIONS} ariaLabel="Filter by currency" height={isMobile ? ADMIN_SIZE.tapTarget : ADMIN_SIZE.controlHeight} />
+              <Select value={currency} onChange={onCurrency} options={CURRENCY_OPTIONS} ariaLabel="Filter by currency" height={isMobile ? ADMIN_SIZE.tapTarget : ADMIN_SIZE.controlHeight} />
             </div>
             <div style={{ width: isMobile ? 'auto' : 170 }}>
               <Select value={businessType} onChange={onFilter(setBusinessType)} options={businessTypeFilterOptions} ariaLabel="Filter by business type" height={isMobile ? ADMIN_SIZE.tapTarget : ADMIN_SIZE.controlHeight} />
             </div>
             <div style={{ width: isMobile ? 'auto' : 150 }}>
-              <Select value={sort} onChange={onFilter(setSort)} options={SORT_OPTIONS} ariaLabel="Sort by" height={isMobile ? ADMIN_SIZE.tapTarget : ADMIN_SIZE.controlHeight} />
+              <Select value={sort} onChange={onFilter(setSort)} options={sortOptions} ariaLabel="Sort by" height={isMobile ? ADMIN_SIZE.tapTarget : ADMIN_SIZE.controlHeight} />
             </div>
           </div>
         )}
@@ -211,6 +229,9 @@ export function MerchantsList({ onView, onToggleSuspend, busyId, reloadToken }: 
                 <div className="text-xs" style={{ color: 'var(--text-secondary)', wordBreak: 'break-all', marginTop: 6 }}>{m.ownerEmail}</div>
                 <div className="text-xs" style={{ color: 'var(--text-secondary)', marginTop: 6 }}>
                   {m.productCount} products · {m.orderCount} orders · {m.customerCount} customers
+                </div>
+                <div className="text-xs" style={{ color: 'var(--text-secondary)', marginTop: 2 }}>
+                  {formatMoney(m.sales, m.currency)} sales
                 </div>
                 <div style={{ marginTop: 12 }}>{merchantActions(m, true)}</div>
               </>

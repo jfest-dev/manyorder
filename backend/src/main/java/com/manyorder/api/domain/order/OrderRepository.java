@@ -29,6 +29,16 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     @Query("SELECT COALESCE(SUM(o.totalAmount), 0) FROM Order o WHERE o.merchant = :merchant AND o.status IN :statuses")
     BigDecimal sumRevenue(@Param("merchant") Merchant merchant, @Param("statuses") Collection<OrderStatus> statuses);
 
+    /** Recorded revenue per merchant for the given statuses, grouped in the database, so the
+     *  admin list can rank by sales and show a sales figure with one query, never one per shop. */
+    @Query("""
+            SELECT o.merchant.id AS id, COALESCE(SUM(o.totalAmount), 0) AS total
+            FROM Order o
+            WHERE o.status IN :statuses
+            GROUP BY o.merchant.id
+            """)
+    List<MerchantRevenueRow> revenueByMerchant(@Param("statuses") Collection<OrderStatus> statuses);
+
     /** When the store's most recent order was placed, or null if it has none. */
     @Query("SELECT MAX(o.createdAt) FROM Order o WHERE o.merchant = :merchant")
     LocalDateTime findLastOrderAt(@Param("merchant") Merchant merchant);

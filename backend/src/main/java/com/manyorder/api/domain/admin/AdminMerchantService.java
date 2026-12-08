@@ -1,5 +1,6 @@
 package com.manyorder.api.domain.admin;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -60,7 +61,19 @@ public class AdminMerchantService {
 
     @Transactional(readOnly = true)
     public List<AdminMerchantSummary> listMerchants() {
-        return merchantRepository.findAllByOrderByCreatedAtDesc().stream().map(this::toSummary).toList();
+        Map<Long, BigDecimal> revenue = revenueByMerchant();
+        return merchantRepository.findAllByOrderByCreatedAtDesc().stream()
+                .map(m -> toSummary(m, revenue.getOrDefault(m.getId(), BigDecimal.ZERO))).toList();
+    }
+
+    /** Recorded revenue (completed and delivered) per merchant id, from one grouped query, so
+     *  a listing shows and ranks by sales without a query per shop. */
+    private Map<Long, BigDecimal> revenueByMerchant() {
+        Map<Long, BigDecimal> m = new java.util.HashMap<>();
+        for (var r : orderRepository.revenueByMerchant(REVENUE_STATUSES)) {
+            m.put(r.getId(), r.getTotal() == null ? BigDecimal.ZERO : r.getTotal());
+        }
+        return m;
     }
 
     /**
@@ -110,11 +123,17 @@ public class AdminMerchantService {
                 .filter(m -> matches(m, needle, status, currency, businessType))
                 .toList();
 
+        // One grouped revenue query, used both for the sales sort and the Sales column, so the
+        // comparator never queries per shop. "sales" ranks within one currency: the currency
+        // filter (required by the UI for this sort) has already narrowed matched to one currency.
+        Map<Long, BigDecimal> revenue = revenueByMerchant();
+
         Comparator<Merchant> order = switch (sort == null ? "" : sort) {
             case "name" -> Comparator.comparing(m -> m.getName() == null ? "" : m.getName().toLowerCase());
             case "orders" -> Comparator.comparingLong((Merchant m) -> orderRepository.countByMerchant(m)).reversed();
             case "latest" -> Comparator.comparing((Merchant m) -> orderRepository.findLastOrderAt(m),
                     Comparator.nullsLast(Comparator.reverseOrder()));
+            case "sales" -> Comparator.comparing((Merchant m) -> revenue.getOrDefault(m.getId(), BigDecimal.ZERO)).reversed();
             default -> Comparator.comparing(Merchant::getCreatedAt,
                     Comparator.nullsLast(Comparator.reverseOrder())); // newest
         };
@@ -126,7 +145,7 @@ public class AdminMerchantService {
         int from = (current - 1) * pageSize;
         int to = (int) Math.min(from + (long) pageSize, total);
         List<AdminMerchantSummary> content = (from >= total ? List.<Merchant>of() : sorted.subList(from, to))
-                .stream().map(this::toSummary).toList();
+                .stream().map(m -> toSummary(m, revenue.getOrDefault(m.getId(), BigDecimal.ZERO))).toList();
 
         return new AdminMerchantPage(content, total, totalPages, current);
     }
@@ -157,7 +176,8 @@ public class AdminMerchantService {
 
     @Transactional(readOnly = true)
     public AdminMerchantSummary getMerchant(User admin, Long merchantId) {
-        return toSummary(storeAccessService.requireStoreForAdmin(admin, merchantId));
+        Merchant m = storeAccessService.requireStoreForAdmin(admin, merchantId);
+        return toSummary(m, orderRepository.sumRevenue(m, REVENUE_STATUSES));
     }
 
     @Transactional(readOnly = true)
@@ -268,7 +288,7 @@ public class AdminMerchantService {
                 ownerDto, profile, activity, recent);
     }
 
-    private AdminMerchantSummary toSummary(Merchant m) {
+    private AdminMerchantSummary toSummary(Merchant m, BigDecimal sales) {
         return new AdminMerchantSummary(
                 m.getId(), m.getName(), m.getSlug(),
                 m.getOwner().getFullName(), m.getOwner().getEmail(),
@@ -279,7 +299,8 @@ public class AdminMerchantService {
                 orderRepository.countByMerchantAndCreatedAtGreaterThanEqual(m, LocalDateTime.now().minusDays(30)),
                 orderRepository.findLastOrderAt(m),
                 m.getArchivedAt(),
-                m.isProtectedFromDeletion());
+                m.isProtectedFromDeletion(),
+                sales == null ? BigDecimal.ZERO : sales);
     }
 
     private String statusOf(Merchant m) {

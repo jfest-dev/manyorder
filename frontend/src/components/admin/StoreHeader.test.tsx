@@ -14,7 +14,7 @@ import type { AdminMerchantSummary } from '../../lib/api';
 const active: AdminMerchantSummary = {
   id: 7, name: 'Kiri Brew', slug: 'kiri', ownerName: 'Demo Merchant', ownerEmail: 'owner@kiri.test',
   status: 'ACTIVE', currency: 'SGD', createdAt: '2026-01-01T00:00:00', productCount: 0, orderCount: 0, customerCount: 0,
-  ordersLast30Days: 0, lastOrderAt: null, archivedAt: null, protectedFromDeletion: false,
+  ordersLast30Days: 0, lastOrderAt: null, archivedAt: null, protectedFromDeletion: false, sales: 0,
 };
 
 beforeEach(() => {

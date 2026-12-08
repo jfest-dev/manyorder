@@ -28,7 +28,7 @@ const DASHBOARD = {
 const METRICS: AdminMetrics = { totalMerchants: 2, activeMerchants: 2, suspendedMerchants: 0, archivedMerchants: 0, totalOrders: 0, totalCustomers: 7, newMerchantsLast30Days: 0 } as AdminMetrics;
 const shop = (o: Partial<AdminMerchantSummary>): AdminMerchantSummary => ({
   id: 1, name: 'Shop', slug: 's', ownerName: 'Owner', ownerEmail: 'o@x.com', status: 'ACTIVE', currency: 'SGD',
-  createdAt: '', productCount: 0, orderCount: 0, customerCount: 0, ordersLast30Days: 0, lastOrderAt: null, archivedAt: null, protectedFromDeletion: false, ...o });
+  createdAt: '', productCount: 0, orderCount: 0, customerCount: 0, ordersLast30Days: 0, lastOrderAt: null, archivedAt: null, protectedFromDeletion: false, sales: 0, ...o });
 const MERCHANTS = [shop({ id: 1, name: 'Alpha', customerCount: 3 }), shop({ id: 2, name: 'Beta', customerCount: 4 })];
 
 const CUSTOMERS_PAGE = {

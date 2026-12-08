@@ -9,7 +9,7 @@ const shop = (over: Partial<AdminMerchantSummary>): AdminMerchantSummary => ({
   id: 1, name: 'Shop', slug: 'shop', ownerName: 'Owner', ownerEmail: 'o@x.com',
   status: 'ACTIVE', currency: 'SGD', createdAt: '2026-01-01T00:00:00',
   productCount: 0, orderCount: 0, customerCount: 0, ordersLast30Days: 0,
-  lastOrderAt: null, archivedAt: null, protectedFromDeletion: false, ...over,
+  lastOrderAt: null, archivedAt: null, protectedFromDeletion: false, sales: 0, ...over,
 });
 
 const SHOPS: AdminMerchantSummary[] = [

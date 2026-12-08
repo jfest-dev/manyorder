@@ -1303,6 +1303,8 @@ export interface AdminMerchantSummary {
   lastOrderAt: string | null;
   archivedAt: string | null;
   protectedFromDeletion: boolean;
+  /** Recorded revenue (completed and delivered) in the store's own currency. */
+  sales: number;
 }
 
 export interface AdminMerchantPage {
