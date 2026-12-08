@@ -77,8 +77,11 @@ export const ADMIN_STRINGS = {
 
   dropOff: {
     title: 'Where sign-ups stop',
+    // The backend always measures the last 30 days here, whatever date filter is set, so
+    // the panel says so plainly under its title.
+    note: 'Last 30 days',
     help: 'Each bar shows the share of sign-ups that reached that step.',
-    empty: 'No sign-ups in this period.',
+    empty: 'No sign-ups in the last 30 days.',
     steps: {
       signed_up: 'Signed up',
       verified: 'Confirmed email',

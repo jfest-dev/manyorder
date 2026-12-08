@@ -526,12 +526,13 @@ export function DropOff({ steps }: { steps: AdminDashboardDropStep[] }) {
   // Each bar is the share of all sign-ups (the first step's count) that reached that step,
   // so the bars read as a share of sign-ups, not relative to the tallest step.
   const total = steps.length > 0 ? steps[0].count : 0;
-  if (total === 0) {
-    return <p className="text-small" style={{ color: 'var(--text-secondary)', margin: 0 }}>{S.dropOff.empty}</p>;
-  }
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      {steps.map((s, idx) => {
+      {/* This panel always measures the last 30 days, whatever date filter is set. */}
+      <p className="text-small" style={{ color: 'var(--text-muted)', margin: '0 0 4px' }}>{S.dropOff.note}</p>
+      {total === 0 ? (
+        <p className="text-small" style={{ color: 'var(--text-secondary)', margin: 0 }}>{S.dropOff.empty}</p>
+      ) : steps.map((s, idx) => {
         const prev = idx > 0 ? steps[idx - 1].count : null;
         const dropped = prev != null ? prev - s.count : 0;
         // A row expands only when people stopped at this step. A row with nobody stopping
