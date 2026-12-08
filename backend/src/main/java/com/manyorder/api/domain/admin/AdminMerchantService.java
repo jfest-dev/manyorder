@@ -390,6 +390,24 @@ public class AdminMerchantService {
         return new AdminCustomersPage(rows, result.getTotalElements(), result.getTotalPages(), result.getNumber() + 1);
     }
 
+    /**
+     * One page of merchant accounts (the admin owners list), newest signup first, each with
+     * how many live shops it runs. Name, email, shop count and signup date only, never a
+     * phone number. {@code q} matches the name or email. With no search its total equals the
+     * Owners tile count ({@code userRepository.countByRole(MERCHANT)}).
+     */
+    @Transactional(readOnly = true)
+    public AdminOwnersPage searchOwners(String q, int page, int size) {
+        int pageSize = size < 1 ? LIST_PAGE_SIZE : Math.min(size, LIST_MAX_SIZE);
+        String needle = q == null ? "" : q.trim().toLowerCase();
+        var result = userRepository.searchOwnersWithShopCounts(UserRole.MERCHANT, likePattern(needle),
+                PageRequest.of(Math.max(0, page - 1), pageSize));
+        List<AdminOwnersPage.Row> rows = result.getContent().stream()
+                .map(r -> new AdminOwnersPage.Row(r.getUserId(), r.getName(), r.getEmail(), r.getShopCount(), r.getSignedUpAt()))
+                .toList();
+        return new AdminOwnersPage(rows, result.getTotalElements(), result.getTotalPages(), result.getNumber() + 1);
+    }
+
     /** Resolve the shared admin range to a UTC window (same rules as the dashboard). */
     private AdminMetricsRange.Window resolveWindow(String range, LocalDate from, LocalDate to) {
         boolean custom = (range != null && range.equalsIgnoreCase("custom"))

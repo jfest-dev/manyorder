@@ -1360,6 +1360,21 @@ export interface AdminCustomersPage {
   page: number;
 }
 
+export interface AdminOwnerRow {
+  userId: number;
+  name: string;
+  email: string;
+  shopCount: number;
+  signedUpAt: string;
+}
+
+export interface AdminOwnersPage {
+  content: AdminOwnerRow[];
+  totalElements: number;
+  totalPages: number;
+  page: number;
+}
+
 export interface AdminOrdersSearchParams {
   range?: AdminDashboardRange;
   from?: string;
@@ -1615,6 +1630,15 @@ export const adminApi = {
     if (params.size != null) qs.set('size', String(params.size));
     const q = qs.toString();
     return request<AdminCustomersPage>(`/admin/customers/search${q ? `?${q}` : ''}`);
+  },
+  /** Server-side paged merchant accounts with their live-shop counts (admin Owners list). */
+  ownersList: (params: { q?: string; page?: number; size?: number } = {}) => {
+    const qs = new URLSearchParams();
+    if (params.q) qs.set('q', params.q);
+    if (params.page != null) qs.set('page', String(params.page));
+    if (params.size != null) qs.set('size', String(params.size));
+    const q = qs.toString();
+    return request<AdminOwnersPage>(`/admin/owners/search${q ? `?${q}` : ''}`);
   },
   getMerchant: (merchantId: number) => request<AdminMerchantSummary>(`/admin/merchants/${merchantId}`).then(withMerchantDefaults),
   storeDetail: (merchantId: number) => request<AdminStoreDetail>(`/admin/merchants/${merchantId}/detail`),

@@ -124,4 +124,27 @@ public interface UserRepository extends JpaRepository<User, Long> {
     java.util.List<com.manyorder.api.domain.admin.SignedUpUserRef> findSignedUpInRange(
             @Param("role") UserRole role, @Param("from") LocalDateTime from, @Param("to") LocalDateTime to,
             org.springframework.data.domain.Pageable pageable);
+
+    /**
+     * One page of accounts of a role (the admin owners list), newest signup first, each with
+     * how many live (non-archived) shops it runs. {@code like} (already lower-cased, null for
+     * none) matches the name or email. Account-level only: name, email, shop count and signup
+     * date. With no search its total equals {@link #countByRole}, so it matches the tile.
+     */
+    @Query(value = """
+            SELECT u.id AS userId, u.fullName AS name, u.email AS email,
+                   (SELECT COUNT(m) FROM Merchant m WHERE m.owner = u AND m.archivedAt IS NULL) AS shopCount,
+                   u.createdAt AS signedUpAt
+            FROM User u
+            WHERE u.role = :role
+              AND (:like IS NULL OR LOWER(u.fullName) LIKE :like OR LOWER(u.email) LIKE :like)
+            ORDER BY u.createdAt DESC
+            """,
+           countQuery = """
+            SELECT COUNT(u) FROM User u
+            WHERE u.role = :role
+              AND (:like IS NULL OR LOWER(u.fullName) LIKE :like OR LOWER(u.email) LIKE :like)
+            """)
+    org.springframework.data.domain.Page<com.manyorder.api.domain.admin.AdminOwnerRow> searchOwnersWithShopCounts(
+            @Param("role") UserRole role, @Param("like") String like, org.springframework.data.domain.Pageable pageable);
 }

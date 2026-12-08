@@ -21,6 +21,7 @@ import { AdminShopsList } from './AdminShopsList';
 import { AdminDeletedList } from './AdminDeletedList';
 import { AdminOrdersList } from './AdminOrdersList';
 import { AdminCustomersList } from './AdminCustomersList';
+import { AdminOwnersList } from './AdminOwnersList';
 
 interface Props {
   onOpenStore: (id: number) => void;
@@ -217,7 +218,7 @@ function TilesRow({ r, metrics, open, onToggle }: { r: DashboardData['rightNow']
           <OpenTile k="deleted" label={S.totals.archived} n={metrics.archivedMerchants} open={open} onToggle={onToggle} />
           <OpenTile k="ordersAll" label={S.totals.orders} n={metrics.totalOrders} open={open} onToggle={onToggle} />
           <OpenTile k="customers" label={S.totals.customers} n={metrics.totalCustomers} open={open} onToggle={onToggle} />
-          <Tile label={S.totals.owners}><span style={{ ...adminText.metric }}>{metrics.owners}</span></Tile>
+          <OpenTile k="owners" label={S.totals.owners} n={metrics.owners} open={open} onToggle={onToggle} />
         </div>
       )}
     </div>
@@ -261,6 +262,10 @@ function DrillDown({ open, r, shops, range, from, to, periodLabel, onOpenStore }
   if (open === 'customers') {
     // Shops with their customer counts, paged from the server: never a customer's name or phone.
     return <div style={box}><AdminCustomersList onOpenStore={onOpenStore} /></div>;
+  }
+  if (open === 'owners') {
+    // Merchant accounts, paged from the server: name, email, live-shop count and signup date only.
+    return <div style={box}><AdminOwnersList /></div>;
   }
   if (open === 'orders') {
     // The What happened Orders tile: orders for the selected period, titled with that period,

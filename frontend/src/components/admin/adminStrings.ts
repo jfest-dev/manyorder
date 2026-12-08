@@ -159,6 +159,17 @@ export const ADMIN_STRINGS = {
     colCustomers: 'Customers',
   },
 
+  ownersList: {
+    searchPlaceholder: 'Search owners',
+    none: 'No owners match.',
+    count: (n: number) => `${n.toLocaleString()} ${n === 1 ? 'owner' : 'owners'}`,
+    colOwner: 'Owner',
+    colEmail: 'Email',
+    colShops: 'Shops',
+    colSignedUp: 'Signed up',
+    shopCount: (n: number) => `${n.toLocaleString()} ${n === 1 ? 'shop' : 'shops'}`,
+  },
+
   recentActions: {
     title: 'Recent actions',
     none: 'No admin activity yet.',
