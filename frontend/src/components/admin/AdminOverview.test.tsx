@@ -25,8 +25,7 @@ const OVERVIEW = {
 const DASHBOARD = {
   window: { range: 'today', fromDate: '2026-11-02', toDate: '2026-11-02', fromUtc: '2026-11-01T16:00:00Z', toUtc: '2026-11-02T16:00:00Z', previousFromUtc: null, previousToUtc: null },
   happened: { orders: { current: 3, previous: null }, sales: [{ currency: 'SGD', value: 50, previousValue: null }], signUps: { current: 1, previous: null }, signIns: { current: 2, previous: null }, stores: [], latestOrders: [] },
-  needsAction: [],
-  dropOff: [{ step: 'signed_up', count: 1, stuck: [] }],
+  followups: { stageCounts: { all: 0 }, tabCounts: { open: 0, snoozed: 0, done: 0 }, selling: 0, totalOwners: 0, medianDaysToFirstOrder: null, top: [] },
   rightNow: { activeStores: 4, suspendedStores: 1, protectedStores: 0, ownersActive7Days: 2, ownersActive30Days: 3 },
   timingsMs: { total: 1 },
 };
@@ -39,20 +38,21 @@ beforeEach(() => {
 });
 
 describe('AdminOverview', () => {
-  it('shows the simplified sections; drop-off and recent actions live inside More details', async () => {
+  it('shows the simplified sections, including Owners who need help, with recent actions direct', async () => {
     const user = userEvent.setup();
     render(<MemoryRouter><AdminOverview onOpenStore={vi.fn()} /></MemoryRouter>);
 
     expect(await screen.findByText('What happened')).toBeTruthy();
-    expect(screen.getByText('Needs your action')).toBeTruthy();
-    // The funnel is renamed and shown directly; there is no More details expander.
-    expect(screen.getByText('Where sign-ups stop')).toBeTruthy();
+    // The two old panels are replaced by one Owners who need help card.
+    expect(screen.getByText('Owners who need help')).toBeTruthy();
+    expect(screen.queryByText('Needs your action')).toBeNull();
+    expect(screen.queryByText('Where sign-ups stop')).toBeNull();
     expect(screen.getByText('Recent actions')).toBeTruthy();
     expect(screen.queryByText('More details')).toBeNull();
     expect(screen.queryByText('Where people drop off')).toBeNull();
     expect(screen.queryByText('Right now (ignores the dates)')).toBeNull();
-    // Empty needs-action shows the plain sentence.
-    expect(screen.getByText('Nothing needs your action.')).toBeTruthy();
+    // With no one stuck, the card shows its plain empty sentence.
+    expect(screen.getByText('No one needs help here.')).toBeTruthy();
 
     // Recent actions render directly (no expander), with the readable action and admin name.
     expect(await screen.findByText('Suspended store')).toBeTruthy();

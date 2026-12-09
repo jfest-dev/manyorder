@@ -23,9 +23,11 @@ describe('admin dashboard strings are in plain words', () => {
 
   it('contains the section titles, with the removed ones gone', () => {
     expect(strings).toContain('What happened');
-    expect(strings).toContain('Needs your action');
-    expect(strings).toContain('Where sign-ups stop');
+    expect(strings).toContain('Owners who need help');
     expect(strings).toContain('Recent actions');
+    // The two old panels were replaced by Owners who need help.
+    expect(strings).not.toContain('Needs your action');
+    expect(strings).not.toContain('Where sign-ups stop');
     // The old wordy labels and the removed More details expander are gone.
     expect(strings).not.toContain('Where people drop off');
     expect(strings).not.toContain('Right now (ignores the dates)');
