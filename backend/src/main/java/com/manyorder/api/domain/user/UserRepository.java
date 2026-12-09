@@ -39,6 +39,26 @@ public interface UserRepository extends JpaRepository<User, Long> {
     /** Accounts of a role created within the range (the funnel cohort / "signed up"). */
     long countByRoleAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(UserRole role, LocalDateTime from, LocalDateTime to);
 
+    /**
+     * Every owner of a role with the aggregates the follow-up stages need, computed over their
+     * non-deleted (not archived) shops only, so two shops read as one most-advanced state. The
+     * MIN/MAX timestamps are null when there is none, and the booleans are derived from them.
+     * One query for the whole set, no per-owner lookup, so it stays fast for All time.
+     */
+    @Query("""
+            SELECT u.id AS userId, u.fullName AS name, u.email AS email, u.phone AS phone,
+                   u.createdAt AS signedUpAt, u.verified AS verified,
+                   (SELECT COUNT(m) FROM Merchant m WHERE m.owner = u) AS shopsTotal,
+                   (SELECT COUNT(m) FROM Merchant m WHERE m.owner = u AND m.archivedAt IS NULL) AS shopsLive,
+                   (SELECT MIN(m.createdAt) FROM Merchant m WHERE m.owner = u AND m.archivedAt IS NULL) AS firstShopAt,
+                   (SELECT MIN(p.createdAt) FROM Product p WHERE p.merchant.owner = u AND p.merchant.archivedAt IS NULL) AS firstProductAt,
+                   (SELECT MIN(o.createdAt) FROM Order o WHERE o.merchant.owner = u AND o.merchant.archivedAt IS NULL) AS firstOrderAt,
+                   (SELECT MAX(o.createdAt) FROM Order o WHERE o.merchant.owner = u AND o.merchant.archivedAt IS NULL) AS lastOrderAt
+            FROM User u
+            WHERE u.role = :role
+            """)
+    java.util.List<com.manyorder.api.domain.admin.FollowupOwnerRow> findFollowupCohort(@Param("role") UserRole role);
+
     /** Of the cohort, those whose account is now verified. */
     long countByRoleAndVerifiedTrueAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(UserRole role, LocalDateTime from, LocalDateTime to);
 
@@ -69,49 +89,6 @@ public interface UserRepository extends JpaRepository<User, Long> {
     long countCohortWithOrder(@Param("role") UserRole role, @Param("from") LocalDateTime from, @Param("to") LocalDateTime to);
 
     // --- Admin dashboard: named lists for the "needs action" rows and the drop-off drill-down. ---
-
-    /** Merchant accounts created before the cutoff that still have no store (the person
-     *  signed up but never opened a shop). */
-    @Query("""
-            SELECT u.id AS id, u.fullName AS name FROM User u
-            WHERE u.role = :role AND u.createdAt < :cutoff
-              AND NOT EXISTS (SELECT 1 FROM Merchant m WHERE m.owner = u)
-            ORDER BY u.createdAt
-            """)
-    java.util.List<com.manyorder.api.domain.admin.NamedRef> findMerchantsWithNoStoreBefore(
-            @Param("role") UserRole role, @Param("cutoff") LocalDateTime cutoff, org.springframework.data.domain.Pageable pageable);
-
-    /** Same rows as {@link #findMerchantsWithNoStoreBefore}, but the full user so the admin
-     *  can show the person's email, whether it is verified, and any phone on file. */
-    @Query("""
-            SELECT u FROM User u
-            WHERE u.role = :role AND u.createdAt < :cutoff
-              AND NOT EXISTS (SELECT 1 FROM Merchant m WHERE m.owner = u)
-            ORDER BY u.createdAt
-            """)
-    java.util.List<User> findUsersWithNoStoreBefore(
-            @Param("role") UserRole role, @Param("cutoff") LocalDateTime cutoff, org.springframework.data.domain.Pageable pageable);
-
-    /** Cohort members (signed up in range) who have not verified their email yet. */
-    @Query("""
-            SELECT u.id AS id, u.fullName AS name FROM User u
-            WHERE u.role = :role AND u.verified = false AND u.createdAt >= :from AND u.createdAt < :to
-            ORDER BY u.createdAt
-            """)
-    java.util.List<com.manyorder.api.domain.admin.NamedRef> findCohortNotVerified(
-            @Param("role") UserRole role, @Param("from") LocalDateTime from, @Param("to") LocalDateTime to,
-            org.springframework.data.domain.Pageable pageable);
-
-    /** Cohort members (signed up in range) who verified but have not created a store. */
-    @Query("""
-            SELECT u.id AS id, u.fullName AS name FROM User u
-            WHERE u.role = :role AND u.createdAt >= :from AND u.createdAt < :to
-              AND NOT EXISTS (SELECT 1 FROM Merchant m WHERE m.owner = u)
-            ORDER BY u.createdAt
-            """)
-    java.util.List<com.manyorder.api.domain.admin.NamedRef> findCohortWithoutStore(
-            @Param("role") UserRole role, @Param("from") LocalDateTime from, @Param("to") LocalDateTime to,
-            org.springframework.data.domain.Pageable pageable);
 
     /** Accounts of a role that signed up within the range, newest first (the "Signed up"
      *  list). Name and email only; the shop is joined separately. Paged so the list is

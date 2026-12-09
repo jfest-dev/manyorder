@@ -47,27 +47,6 @@ public interface MerchantRepository extends JpaRepository<Merchant, Long> {
 
     // --- Admin dashboard: named lists for the "needs action" rows and drop-off drill-down. ---
 
-    /** Active stores created before the cutoff that still have no products. */
-    @Query("""
-            SELECT m.id AS id, m.name AS name FROM Merchant m
-            WHERE m.archivedAt IS NULL AND m.suspendedAt IS NULL AND m.createdAt < :cutoff
-              AND NOT EXISTS (SELECT 1 FROM Product p WHERE p.merchant = m)
-            ORDER BY m.createdAt
-            """)
-    List<com.manyorder.api.domain.admin.NamedRef> findActiveStoresWithoutProductsBefore(
-            @Param("cutoff") LocalDateTime cutoff, Pageable pageable);
-
-    /** Active stores that have products but no order since the cutoff (gone quiet). */
-    @Query("""
-            SELECT m.id AS id, m.name AS name FROM Merchant m
-            WHERE m.archivedAt IS NULL AND m.suspendedAt IS NULL
-              AND EXISTS (SELECT 1 FROM Product p WHERE p.merchant = m)
-              AND NOT EXISTS (SELECT 1 FROM Order o WHERE o.merchant = m AND o.createdAt >= :since)
-            ORDER BY m.createdAt
-            """)
-    List<com.manyorder.api.domain.admin.NamedRef> findActiveStoresWithProductsButNoOrderSince(
-            @Param("since") LocalDateTime since, Pageable pageable);
-
     /** Currently suspended stores, most recently suspended first. */
     @Query("SELECT m.id AS id, m.name AS name FROM Merchant m WHERE m.suspendedAt IS NOT NULL ORDER BY m.suspendedAt DESC")
     List<com.manyorder.api.domain.admin.NamedRef> findSuspendedStores(Pageable pageable);
@@ -78,26 +57,6 @@ public interface MerchantRepository extends JpaRepository<Merchant, Long> {
     @Query("SELECT m.id AS id, m.name AS name FROM Merchant m WHERE m.protectedFromDeletion = true ORDER BY m.name")
     List<com.manyorder.api.domain.admin.NamedRef> findProtectedStores(Pageable pageable);
 
-    /** Owners who created a store in the range but whose store has no product (drop-off). */
-    @Query("""
-            SELECT m.id AS id, m.name AS name FROM Merchant m
-            WHERE m.createdAt >= :from AND m.createdAt < :to
-              AND NOT EXISTS (SELECT 1 FROM Product p WHERE p.merchant = m)
-            ORDER BY m.createdAt
-            """)
-    List<com.manyorder.api.domain.admin.NamedRef> findStoresInRangeWithoutProducts(
-            @Param("from") LocalDateTime from, @Param("to") LocalDateTime to, Pageable pageable);
-
-    /** Owners who created a store in the range whose store has products but no order (drop-off). */
-    @Query("""
-            SELECT m.id AS id, m.name AS name FROM Merchant m
-            WHERE m.createdAt >= :from AND m.createdAt < :to
-              AND EXISTS (SELECT 1 FROM Product p WHERE p.merchant = m)
-              AND NOT EXISTS (SELECT 1 FROM Order o WHERE o.merchant = m)
-            ORDER BY m.createdAt
-            """)
-    List<com.manyorder.api.domain.admin.NamedRef> findStoresInRangeWithProductsButNoOrder(
-            @Param("from") LocalDateTime from, @Param("to") LocalDateTime to, Pageable pageable);
     long countByCreatedAtAfter(java.time.LocalDateTime cutoff);
 
     // --- Range-scoped admin analytics (half-open [from, to)). ---
@@ -162,6 +121,21 @@ public interface MerchantRepository extends JpaRepository<Merchant, Long> {
               AND m.createdAt = (SELECT MIN(m2.createdAt) FROM Merchant m2 WHERE m2.owner = m.owner)
             """)
     List<com.manyorder.api.domain.admin.EarliestShopRef> findEarliestShopPerOwner(@Param("ownerIds") List<Long> ownerIds);
+
+    /** Each listed owner's most recent non-deleted shop, so a follow-up row can name and open
+     *  it. One row per owner, unless two live shops share the exact latest timestamp (the
+     *  caller keeps the first). */
+    @Query("""
+            SELECT m.owner.id AS ownerId, m.id AS id, m.name AS name FROM Merchant m
+            WHERE m.owner.id IN :ownerIds AND m.archivedAt IS NULL
+              AND m.createdAt = (SELECT MAX(m2.createdAt) FROM Merchant m2 WHERE m2.owner = m.owner AND m2.archivedAt IS NULL)
+            """)
+    List<com.manyorder.api.domain.admin.EarliestShopRef> findLatestLiveShopPerOwner(@Param("ownerIds") List<Long> ownerIds);
+
+    /** Owner id for each non-deleted shop, so a merchant-keyed audit entry (a reminder to a
+     *  shop owner) can be attributed to the owner it belongs to. Ids only, one scan. */
+    @Query("SELECT m.id AS id, m.owner.id AS ownerId FROM Merchant m WHERE m.archivedAt IS NULL")
+    List<com.manyorder.api.domain.admin.ShopOwnerRef> findLiveShopOwnerPairs();
 
     /** Distinct non-blank business-type values across all stores, for the admin filter. */
     @Query("SELECT DISTINCT m.businessType FROM Merchant m WHERE m.businessType IS NOT NULL AND m.businessType <> '' ORDER BY m.businessType")

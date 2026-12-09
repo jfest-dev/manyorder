@@ -21,8 +21,10 @@ class AdminDashboardIntegrationTest extends IntegrationTestBase {
         assertTrue(r.get("happened").has("orders"));
         assertTrue(r.get("happened").get("stores").isArray());
         assertTrue(r.get("happened").get("latestOrders").isArray());
-        assertTrue(r.get("needsAction").isArray());
-        assertTrue(r.get("dropOff").isArray());
+        // Follow-ups replaces the old needs-action and drop-off sections.
+        assertTrue(r.get("followups").has("stageCounts"));
+        assertTrue(r.get("followups").has("totalOwners"));
+        assertTrue(r.get("followups").get("top").isArray());
         assertTrue(r.get("rightNow").has("activeStores"));
         assertTrue(r.get("timingsMs").has("total"));
     }

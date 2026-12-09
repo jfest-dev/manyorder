@@ -13,7 +13,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.manyorder.api.domain.admin.AdminDashboardResponse.ActionItem;
 import com.manyorder.api.domain.merchant.Merchant;
 import com.manyorder.api.domain.merchant.MerchantRepository;
 import com.manyorder.api.domain.order.Order;
@@ -29,8 +28,9 @@ import com.manyorder.api.domain.user.UserRole;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** The redesigned admin dashboard: needs-action rules fire for the right backdated
- *  entities and name them, and "what happened" lists stores and latest orders for the range. */
+/** The redesigned admin dashboard "what happened" section lists stores and latest orders for
+ *  the selected range, and All time has no previous period. The follow-up summary and the
+ *  stage logic are covered by {@link FollowupServiceTest}. */
 @SpringBootTest
 @Transactional
 class AdminDashboardServiceTest {
@@ -42,69 +42,6 @@ class AdminDashboardServiceTest {
     @Autowired ProductRepository productRepository;
 
     private static final AtomicLong UNIQ = new AtomicLong();
-
-    @Test
-    void needsActionNamesTheStoreOrPersonForEachRule() {
-        LocalDateTime now = LocalDateTime.now();
-
-        // Signed up 3 days ago, no store.
-        User noStore = owner(true, now.minusDays(3));
-        // A store with no products, created 4 days ago.
-        Merchant noProducts = store(owner(true, now.minusDays(10)), now.minusDays(4));
-        // A store with a product but no order in 10 days.
-        Merchant quiet = store(owner(true, now.minusDays(20)), now.minusDays(20));
-        product(quiet, now.minusDays(15));
-        // A store with an order still pending from 2 days ago.
-        Merchant waiting = store(owner(true, now.minusDays(20)), now.minusDays(20));
-        order(waiting, OrderStatus.PENDING, now.minusDays(2));
-        // A suspended store.
-        Merchant suspended = store(owner(true, now.minusDays(20)), now.minusDays(20));
-        suspended.setSuspendedAt(now);
-        merchantRepository.save(suspended);
-
-        List<ActionItem> actions = service.dashboard("today", null, null).needsAction();
-        Set<String> kinds = actions.stream().map(ActionItem::kind).collect(java.util.stream.Collectors.toSet());
-        assertTrue(kinds.contains("signed_up_no_store"));
-        assertTrue(kinds.contains("store_no_products"));
-        assertTrue(kinds.contains("store_no_recent_orders"));
-        assertTrue(kinds.contains("order_waiting"));
-        assertTrue(kinds.contains("store_suspended"));
-
-        // Every row names the entity and carries an id to open it.
-        assertTrue(actions.stream().allMatch(a -> a.name() != null && !a.name().isBlank()
-                && (a.storeId() != null || a.userId() != null)));
-        // The no-store row names the person.
-        assertTrue(actions.stream().anyMatch(a -> a.kind().equals("signed_up_no_store") && noStore.getId().equals(a.userId())));
-        // The no-products row names that store.
-        assertTrue(actions.stream().anyMatch(a -> a.kind().equals("store_no_products") && noProducts.getId().equals(a.storeId())));
-    }
-
-    @Test
-    void orderWaitingUsesTheSixHourBoundary() {
-        // The service measures "waiting" against UTC now, so align the order times to UTC.
-        LocalDateTime now = LocalDateTime.now(java.time.ZoneOffset.UTC);
-        // Pending for 5 hours: not waiting yet.
-        Merchant fresh = store(owner(true, now.minusDays(20)), now.minusDays(20));
-        order(fresh, OrderStatus.PENDING, now.minusHours(5));
-        // Pending for 7 hours: waiting (past the 6 hour limit).
-        Merchant stale = store(owner(true, now.minusDays(20)), now.minusDays(20));
-        order(stale, OrderStatus.PENDING, now.minusHours(7));
-
-        List<ActionItem> actions = service.dashboard("today", null, null).needsAction();
-        assertTrue(actions.stream().anyMatch(a -> a.kind().equals("order_waiting") && stale.getId().equals(a.storeId())));
-        assertTrue(actions.stream().noneMatch(a -> a.kind().equals("order_waiting") && fresh.getId().equals(a.storeId())));
-    }
-
-    @Test
-    void signedUpNoStoreRowCarriesEmailAndVerifiedFlag() {
-        LocalDateTime now = LocalDateTime.now();
-        User person = owner(true, now.minusDays(3)); // verified, never opened a shop
-        ActionItem row = service.dashboard("today", null, null).needsAction().stream()
-                .filter(a -> a.kind().equals("signed_up_no_store") && person.getId().equals(a.userId()))
-                .findFirst().orElseThrow();
-        assertEquals(person.getEmail(), row.ownerEmail());
-        assertEquals(Boolean.TRUE, row.ownerEmailVerified());
-    }
 
     @Test
     void whatHappenedListsStoresAndLatestOrdersForTheRange() {
@@ -147,18 +84,6 @@ class AdminDashboardServiceTest {
                 && s.orders() == 1 && new BigDecimal("40.00").compareTo(s.sales()) == 0));
     }
 
-    @Test
-    void dropOffFollowsTheSelectedWindowNotAFixedThirtyDays() {
-        // One signup inside a historical window, one well outside it. The same window the
-        // "what happened" test uses, which the shared test DB has no committed rows in.
-        owner(false, LocalDateTime.of(2026, 7, 2, 5, 0));  // in window (SGT 2026-07-02)
-        owner(false, LocalDateTime.of(2026, 1, 1, 0, 0));  // outside the window
-
-        var steps = service.dashboard(null, LocalDate.of(2026, 7, 1), LocalDate.of(2026, 7, 3)).dropOff();
-        long signedUp = steps.stream().filter(s -> s.step().equals("signed_up"))
-                .findFirst().orElseThrow().count();
-        assertEquals(1, signedUp);
-    }
 
     @Test
     void signedUpListShowsNewestPeopleWithTheirEarliestShopAndTotal() {

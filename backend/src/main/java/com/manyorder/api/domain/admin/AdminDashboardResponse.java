@@ -16,8 +16,12 @@ import java.util.Map;
 public record AdminDashboardResponse(
         Window window,
         Happened happened,
+        // needsAction and dropOff are replaced by followups ("Owners who need help"). They are
+        // kept here as empty lists only so a browser still holding the old frontend bundle does
+        // not crash in the minutes after the backend deploys; a later cleanup removes them.
         List<ActionItem> needsAction,
         List<DropStep> dropOff,
+        FollowupSummary followups,
         RightNow rightNow,
         Map<String, Long> timingsMs) {
 

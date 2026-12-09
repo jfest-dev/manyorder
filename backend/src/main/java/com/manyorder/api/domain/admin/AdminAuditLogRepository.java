@@ -32,4 +32,16 @@ public interface AdminAuditLogRepository extends JpaRepository<AdminAuditLog, Lo
             + "WHERE a.action = :action AND a.merchantId IN :ids GROUP BY a.merchantId")
     List<Object[]> latestByMerchantIdInAndAction(@org.springframework.data.repository.query.Param("ids") List<Long> ids,
                                                  @org.springframework.data.repository.query.Param("action") String action);
+
+    /** Latest createdAt of any of the given actions per store (for follow-up "Last contact").
+     *  Returns [merchantId, maxCreatedAt]. */
+    @org.springframework.data.jpa.repository.Query("SELECT a.merchantId, MAX(a.createdAt) FROM AdminAuditLog a "
+            + "WHERE a.action IN :actions AND a.merchantId IS NOT NULL GROUP BY a.merchantId")
+    List<Object[]> latestByActionsPerMerchant(@org.springframework.data.repository.query.Param("actions") List<String> actions);
+
+    /** Latest createdAt of any of the given actions per user target (for follow-up "Last
+     *  contact" on a person keyed by user id). Returns [targetId, maxCreatedAt]. */
+    @org.springframework.data.jpa.repository.Query("SELECT a.targetId, MAX(a.createdAt) FROM AdminAuditLog a "
+            + "WHERE a.action IN :actions AND a.targetType = 'USER' AND a.targetId IS NOT NULL GROUP BY a.targetId")
+    List<Object[]> latestByActionsPerUserTarget(@org.springframework.data.repository.query.Param("actions") List<String> actions);
 }
