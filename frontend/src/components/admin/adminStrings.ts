@@ -33,64 +33,67 @@ export const ADMIN_STRINGS = {
     signedUpNoShop: 'No shop yet',
   },
 
-  needsAction: {
-    title: 'Needs your action',
-    none: 'Nothing needs your action.',
-    showAll: 'Show all',
-    showLess: 'Show fewer',
-    copyEmail: 'Copy',
-    copied: 'Copied',
-    unverified: 'Email not verified',
-    // The reminder email preview, prefilled and editable before it is sent.
-    reminderTitle: 'Email reminder',
-    reminderSubject: 'A quick nudge about your shop {name}',
-    reminderBody: 'Hi,\n\nThis is a friendly reminder about your shop {name} on ManyOrder. Open it to keep things moving and take orders.\n\nThanks,\nThe ManyOrder team',
-    signupSubject: 'Open your shop on ManyOrder',
-    signupBody: 'Hi {name},\n\nThanks for signing up to ManyOrder. Open your shop to add your first product and start taking orders.\n\nThanks,\nThe ManyOrder team',
-    reminderSubjectLabel: 'Subject',
-    reminderMessageLabel: 'Message',
-    reminderSend: 'Send',
-    reminderCancel: 'Cancel',
-    // The category chips over the list.
-    categories: {
+  // Owners who need help: the dashboard card and the full Follow-ups section.
+  followups: {
+    title: 'Owners who need help',
+    help: 'Owners who have stalled, where they stopped, how long they have waited, and what has already been done.',
+    viewAll: 'View all',
+    sectionTitle: 'Follow-ups',
+    searchPlaceholder: 'Search owners or shops',
+    none: 'No one needs help here.',
+    count: (n: number) => `${n.toLocaleString()} to follow up`,
+    // Open / Snoozed / Done.
+    tabs: { open: 'Open', snoozed: 'Snoozed', done: 'Done' } as Record<string, string>,
+    // The stage chips over the list (All first), and the same labels on each row.
+    stages: {
       all: 'All',
       no_shop: 'No shop',
       no_products: 'No products',
       no_orders: 'No orders',
-      waiting: 'Waiting',
+      went_quiet: 'Went quiet',
+      orders_waiting: 'Orders waiting',
     } as Record<string, string>,
-    // One row per shop: each problem becomes a small tag.
-    // {n} is the count for problems that can repeat (orders waiting).
-    phrases: {
-      store_no_products: 'no products',
-      store_no_recent_orders: 'no orders in 7 days',
-      order_waiting: '{n} waiting',
-      store_suspended: 'suspended',
-    } as Record<string, string>,
-    // People who signed up but never opened a shop are shown as their own rows.
-    signedUpNoStore: '{name} signed up but has no shop',
-    // What to do, shown under a shop's problems.
-    action: {
-      store_no_products: 'Nudge the owner to add their first product.',
-      store_no_recent_orders: 'Check in to see if they need help getting orders.',
-      order_waiting: 'Remind the shop to confirm the order.',
-      store_suspended: 'Review the shop and lift the suspension if it is fine.',
-      signed_up_no_store: 'Reach out and help them open their shop.',
-    } as Record<string, string>,
-  },
-
-  dropOff: {
-    title: 'Where sign-ups stop',
-    help: 'Each bar shows the share of sign-ups that reached that step.',
-    empty: 'No sign-ups in this period.',
-    steps: {
-      signed_up: 'Signed up',
-      verified: 'Confirmed email',
-      created_store: 'Created a shop',
-      added_product: 'Added a product',
-      first_order: 'Got a first order',
-    } as Record<string, string>,
-    dropped: 'dropped here',
+    colOwner: 'Owner',
+    colShop: 'Shop',
+    colStage: 'Stage',
+    colWaiting: 'Waiting',
+    colLastContact: 'Last contact',
+    noShopYet: 'No shop yet',
+    emailNotConfirmed: 'Email not confirmed',
+    waiting: (d: number) => (d <= 0 ? 'today' : d === 1 ? '1 day' : `${d} days`),
+    noContact: 'No contact yet',
+    // The three summary figures on the dashboard card.
+    cardOwners: 'Owners',
+    cardSelling: 'Selling',
+    cardMedian: 'Days to first order',
+    cardMedianHelp: 'Half of the owners who placed a first order did it within this many days of signing up.',
+    cardMedianNone: 'No orders yet',
+    // The detail that opens when a row is clicked.
+    detail: {
+      signedUp: 'Signed up',
+      email: 'Email',
+      phone: 'Phone',
+      lastContact: 'Last contact',
+      openShop: 'Open shop',
+      openWhatsapp: 'Open WhatsApp',
+      snooze: 'Snooze',
+      snoozeFor: (d: number) => `${d} days`,
+      markDone: 'Mark done',
+      reopen: 'Reopen',
+      snoozedUntil: 'Snoozed until',
+      doneLabel: 'Done',
+      close: 'Close',
+      waitingLine: (stageLabel: string, d: number) =>
+        `${stageLabel} · waiting ${d <= 0 ? 'today' : d === 1 ? '1 day' : `${d} days`}`,
+      whatsappMessage: (name: string) =>
+        `Hi${name ? ` ${name}` : ''}! A quick note from ManyOrder: open your shop to keep things moving and take orders.`,
+    },
+    toast: {
+      snoozed: 'Snoozed.',
+      done: 'Marked done.',
+      reopened: 'Reopened.',
+      contact: 'Opened WhatsApp.',
+    },
   },
 
   rightNow: {

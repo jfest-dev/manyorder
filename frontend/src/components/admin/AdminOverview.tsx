@@ -9,13 +9,15 @@ interface Props {
   onOpenActivity?: () => void;
   /** Open the Merchants section (from the What happened "View all shops" link). */
   onOpenMerchants?: () => void;
+  /** Open the full Follow-ups section (from the Owners who need help card). */
+  onViewFollowups?: (stage?: string) => void;
   /** Global totals, shown as the second row of tiles. */
   metrics?: AdminMetrics | null;
 }
 
 /** Admin Overview: the plain-words dashboard. The recent admin actions it loads are
  *  passed into the dashboard's recent-actions list. */
-export function AdminOverview({ onOpenStore, onOpenActivity, onOpenMerchants, metrics }: Props) {
+export function AdminOverview({ onOpenStore, onOpenActivity, onOpenMerchants, onViewFollowups, metrics }: Props) {
   const [data, setData] = useState<AdminOverviewData | null>(null);
 
   useEffect(() => {
@@ -28,7 +30,7 @@ export function AdminOverview({ onOpenStore, onOpenActivity, onOpenMerchants, me
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-      <AdminDashboard onOpenStore={onOpenStore} onOpenActivity={onOpenActivity} onOpenMerchants={onOpenMerchants} metrics={metrics} recentActions={data?.recentActions} />
+      <AdminDashboard onOpenStore={onOpenStore} onOpenActivity={onOpenActivity} onOpenMerchants={onOpenMerchants} onViewFollowups={onViewFollowups} metrics={metrics} recentActions={data?.recentActions} />
     </div>
   );
 }

@@ -1,15 +1,11 @@
 import { useEffect, useState } from 'react';
-import { ChevronDown } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import {
   adminApi, ApiError, AdminDashboard as DashboardData, AdminDashboardRange,
-  AdminDashboardTrend, AdminDashboardActionItem, AdminDashboardDropStep,
-  AdminMetrics, AdminAuditLogEntry, AdminMerchantSummary,
+  AdminDashboardTrend, AdminMetrics, AdminAuditLogEntry, AdminMerchantSummary,
 } from '../../lib/api';
 import { formatMoney } from '../../lib/currency';
 import { formatDateTime, formatDateTimeCompact } from '../../lib/adminDatetime';
-import { Button } from '../Button';
-import { Chip } from '../Chip';
 import { HelpPopover } from '../HelpPopover';
 import { Table } from '../Table';
 import { ADMIN_FONT, adminText } from './adminTokens';
@@ -17,29 +13,30 @@ import { ADMIN_STRINGS as S } from './adminStrings';
 import { readableAction } from './adminActions';
 import { DateRangeControl } from '../DateRangeControl';
 import { resolveRange, rangeDatesText, RANGE_PRESET_LABEL, STANDARD_PRESETS, type DateRangeValue, type RangePreset } from '../../lib/dateRange';
-import { waLink } from '../../lib/whatsapp';
 import { AdminShopsList } from './AdminShopsList';
 import { AdminDeletedList } from './AdminDeletedList';
 import { AdminOrdersList } from './AdminOrdersList';
 import { AdminCustomersList } from './AdminCustomersList';
 import { AdminOwnersList } from './AdminOwnersList';
+import { FollowupsCard } from './AdminFollowups';
 
 interface Props {
   onOpenStore: (id: number) => void;
   onOpenActivity?: () => void;
   onOpenMerchants?: () => void;
+  /** Open the full Follow-ups section, optionally on a given stage. */
+  onViewFollowups?: (stage?: string) => void;
   metrics?: AdminMetrics | null;
   recentActions?: AdminAuditLogEntry[];
 }
 
 const MAX_DAYS = 366;
-const NEEDS_ACTION_TOP = 5;
 
 // The guideline presets plus All time as the last option. The dashboard backend
 // resolves range=all (whole history, no previous period), so no arrows show.
 const DASHBOARD_PRESETS: RangePreset[] = [...STANDARD_PRESETS, 'all'];
 
-export function AdminDashboard({ onOpenStore, onOpenActivity, onOpenMerchants, metrics, recentActions }: Props) {
+export function AdminDashboard({ onOpenStore, onOpenActivity, onOpenMerchants, onViewFollowups, metrics, recentActions }: Props) {
   const [searchParams, setSearchParams] = useSearchParams();
   // The control offers the guideline presets plus All time. Default stays Today.
   const preset: RangePreset = (DASHBOARD_PRESETS as string[]).includes(searchParams.get('range') ?? '')
@@ -61,6 +58,9 @@ export function AdminDashboard({ onOpenStore, onOpenActivity, onOpenMerchants, m
   const [data, setData] = useState<DashboardData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  // Bumped after a follow-up decision in the card's detail, to refetch the summary so its
+  // counts and top-five reflect the change.
+  const [followupReload, setFollowupReload] = useState(0);
   // One drill-down open at a time, across both tile rows. It lives in the URL (the
   // `open` query param) so each list has its own address: opening a shop from a list
   // and pressing Back returns to that same list, reopened.
@@ -92,7 +92,7 @@ export function AdminDashboard({ onOpenStore, onOpenActivity, onOpenMerchants, m
       .then((d) => { if (!cancelled) { setData(d); setLoading(false); } })
       .catch((e) => { if (!cancelled) { setError(e instanceof ApiError ? e.message : S.loadError); setLoading(false); } });
     return () => { cancelled = true; };
-  }, [apiRange, apiFrom, apiTo, valid]);
+  }, [apiRange, apiFrom, apiTo, valid, followupReload]);
 
   // Shops data (for the Active shops, Shops and Deleted drill-downs), loaded once. The
   // Orders and Customers lists page themselves from the server, so they do not need it.
@@ -127,8 +127,9 @@ export function AdminDashboard({ onOpenStore, onOpenActivity, onOpenMerchants, m
         : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 24, opacity: loading ? 0.6 : 1 }}>
             <WhatHappened data={data} onOpenStore={onOpenStore} onOpenMerchants={onOpenMerchants} open={open} onToggle={toggle} />
-            <NeedsAction items={data.needsAction} onOpenStore={onOpenStore} />
-            <Panel title={S.dropOff.title} help={S.dropOff.help}><DropOff steps={data.dropOff} /></Panel>
+            <FollowupsCard summary={data.followups} onOpenStore={onOpenStore}
+              onViewAll={(stage) => onViewFollowups?.(stage)}
+              onChanged={() => setFollowupReload((n) => n + 1)} />
             <Panel title={S.recentActions.title}><RecentActions actions={recentActions ?? []} onOpenActivity={onOpenActivity} /></Panel>
           </div>
         )}
@@ -379,255 +380,6 @@ function SignedUpPeople({ list, onOpenStore }: { list: DashboardData['happened']
       {list.total > list.rows.length && (
         <div className="text-xs" style={{ color: 'var(--text-muted)', marginTop: 4 }}>+{list.total - list.rows.length} more</div>
       )}
-    </div>
-  );
-}
-
-function remindedAgo(iso: string): string {
-  const then = Date.parse(iso);
-  if (Number.isNaN(then)) return '';
-  const days = Math.floor((Date.now() - then) / 86_400_000);
-  if (days <= 0) return 'Reminded today';
-  return days === 1 ? 'Reminded 1 day ago' : `Reminded ${days} days ago`;
-}
-
-interface ShopRow {
-  storeId: number | null; userId: number | null; name: string; kinds: string[]; waitingCount: number;
-  ownerEmail: string | null; ownerPhone: string | null; ownerEmailVerified: boolean | null; lastRemindedAt: string | null;
-}
-
-function groupNeedsAction(items: AdminDashboardActionItem[]): ShopRow[] {
-  const byStore = new Map<number, ShopRow>();
-  const people: ShopRow[] = [];
-  for (const a of items) {
-    if (a.storeId == null) {
-      people.push({ storeId: null, userId: a.userId, name: a.name, kinds: [a.kind], waitingCount: 0,
-        ownerEmail: a.ownerEmail, ownerPhone: a.ownerPhone, ownerEmailVerified: a.ownerEmailVerified, lastRemindedAt: a.lastRemindedAt });
-      continue;
-    }
-    const row = byStore.get(a.storeId) ?? {
-      storeId: a.storeId, userId: null, name: a.name, kinds: [], waitingCount: 0,
-      ownerEmail: a.ownerEmail, ownerPhone: a.ownerPhone, ownerEmailVerified: a.ownerEmailVerified, lastRemindedAt: a.lastRemindedAt,
-    };
-    if (a.kind === 'order_waiting') row.waitingCount += 1;
-    if (!row.kinds.includes(a.kind)) row.kinds.push(a.kind);
-    row.ownerEmail = row.ownerEmail ?? a.ownerEmail;
-    row.ownerPhone = row.ownerPhone ?? a.ownerPhone;
-    row.lastRemindedAt = row.lastRemindedAt ?? a.lastRemindedAt;
-    byStore.set(a.storeId, row);
-  }
-  return [...byStore.values(), ...people];
-}
-
-/** The category a row belongs to for the chips. A shop with several problems appears under
- *  each matching chip, but only once under All. */
-function rowCategories(row: ShopRow): string[] {
-  if (row.storeId == null) return ['no_shop'];
-  const cats: string[] = [];
-  if (row.kinds.includes('store_no_products')) cats.push('no_products');
-  if (row.kinds.includes('store_no_recent_orders')) cats.push('no_orders');
-  if (row.kinds.includes('order_waiting')) cats.push('waiting');
-  if (row.kinds.includes('store_suspended') && cats.length === 0) cats.push('no_orders');
-  return cats;
-}
-
-function problemTags(row: ShopRow): string[] {
-  if (row.storeId == null) return [];
-  const order = ['store_suspended', 'store_no_products', 'store_no_recent_orders', 'order_waiting'];
-  return order.filter((k) => row.kinds.includes(k)).map((k) => {
-    const t = S.needsAction.phrases[k] ?? k;
-    return k === 'order_waiting' ? t.replace('{n}', String(row.waitingCount)) : t;
-  });
-}
-
-function rowAction(row: ShopRow): string {
-  const key = row.storeId == null ? 'signed_up_no_store'
-    : (['store_suspended', 'order_waiting', 'store_no_products', 'store_no_recent_orders'].find((k) => row.kinds.includes(k)) ?? '');
-  return S.needsAction.action[key] ?? '';
-}
-
-/** A reminder makes sense only for a shop with no products or an order waiting; a shop with
- *  no orders in 7 days is information only. A person with a verified email can be reminded. */
-function canRemindRow(row: ShopRow): boolean {
-  if (row.storeId == null) return !!row.ownerEmail && row.ownerEmailVerified === true;
-  return row.kinds.includes('store_no_products') || row.kinds.includes('order_waiting');
-}
-
-const CATEGORY_ORDER = ['all', 'no_shop', 'no_products', 'no_orders', 'waiting'];
-
-export function NeedsAction({ items, onOpenStore }: { items: AdminDashboardActionItem[]; onOpenStore: (id: number) => void }) {
-  const [remind, setRemind] = useState<Record<string, { at?: string; busy?: boolean; msg?: string }>>({});
-  const [showAll, setShowAll] = useState(false);
-  const [cat, setCat] = useState('all');
-  const [copied, setCopied] = useState<string | null>(null);
-  const [dialog, setDialog] = useState<{ key: string; storeId: number | null; userId: number | null; subject: string; message: string } | null>(null);
-
-  const rows = groupNeedsAction(items);
-  const counts: Record<string, number> = { all: rows.length };
-  for (const c of ['no_shop', 'no_products', 'no_orders', 'waiting']) counts[c] = rows.filter((r) => rowCategories(r).includes(c)).length;
-  const inCat = cat === 'all' ? rows : rows.filter((r) => rowCategories(r).includes(cat));
-  const shown = showAll ? inCat : inCat.slice(0, NEEDS_ACTION_TOP);
-
-  const keyOf = (row: ShopRow) => `${row.storeId ?? 'u' + row.userId}`;
-
-  const send = async () => {
-    if (!dialog) return;
-    const key = dialog.key;
-    setRemind((p) => ({ ...p, [key]: { ...p[key], busy: true, msg: undefined } }));
-    const payload = { subject: dialog.subject.trim(), message: dialog.message.trim() };
-    const req = dialog.storeId != null ? adminApi.remindOwner(dialog.storeId, payload) : adminApi.remindSignup(dialog.userId!, payload);
-    setDialog(null);
-    try {
-      const res = await req;
-      setRemind((p) => ({ ...p, [key]: { at: res.remindedAt, busy: false, msg: res.emailSent ? 'Reminder emailed.' : 'Recorded (email not configured here).' } }));
-    } catch (e) {
-      setRemind((p) => ({ ...p, [key]: { ...p[key], busy: false, msg: e instanceof ApiError ? e.message : 'Could not send the reminder.' } }));
-    }
-  };
-  const openPreview = (row: ShopRow) => setDialog(row.storeId != null
-    ? { key: keyOf(row), storeId: row.storeId, userId: null, subject: S.needsAction.reminderSubject.replace('{name}', row.name), message: S.needsAction.reminderBody.replace('{name}', row.name) }
-    : { key: keyOf(row), storeId: null, userId: row.userId, subject: S.needsAction.signupSubject, message: S.needsAction.signupBody.replace('{name}', row.name) });
-  const openWhatsapp = (name: string, phone: string) => {
-    const url = waLink(phone, `Hi! A quick reminder from ManyOrder about your shop ${name}: open it to keep things moving and take orders.`);
-    if (url) window.open(url, '_blank', 'noopener');
-  };
-  const copyEmail = (key: string, email: string) => {
-    navigator.clipboard?.writeText(email).catch(() => {});
-    setCopied(key); setTimeout(() => setCopied((c) => (c === key ? null : c)), 1500);
-  };
-
-  return (
-    <Panel title={S.needsAction.title}>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
-        {CATEGORY_ORDER.map((c) => (
-          <Chip key={c} label={S.needsAction.categories[c]} count={counts[c] ?? 0} selected={cat === c}
-            onClick={() => { setCat(c); setShowAll(false); }} />
-        ))}
-      </div>
-      {inCat.length === 0 ? <div className="text-small" style={{ color: 'var(--text-secondary)' }}>{S.needsAction.none}</div> : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {shown.map((row, i) => {
-            const key = keyOf(row);
-            const local = remind[key];
-            const remindedAt = local?.at ?? row.lastRemindedAt;
-            const tags = problemTags(row);
-            const canRemind = canRemindRow(row);
-            return (
-              <div key={key} style={{ borderTop: i === 0 ? 'none' : '1px solid var(--border-subtle)', paddingTop: i === 0 ? 0 : 8 }}>
-                <div style={{ fontSize: ADMIN_FONT.body, display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                  <span style={{ fontWeight: row.storeId != null ? 600 : 400 }}>{row.storeId != null ? row.name : S.needsAction.signedUpNoStore.replace('{name}', row.name)}</span>
-                  {tags.map((tg) => <span key={tg} className="text-xs" style={{ background: 'var(--bg-card-subtle, #f3f4f6)', border: '1px solid var(--border-subtle)', borderRadius: 999, padding: '1px 8px', color: 'var(--text-secondary)' }}>{tg}</span>)}
-                </div>
-                <div className="text-xs" style={{ color: 'var(--text-secondary)', display: 'flex', gap: 10, alignItems: 'baseline', flexWrap: 'wrap', marginTop: 2 }}>
-                  <span>{rowAction(row)}</span>
-                  {row.storeId == null && row.ownerEmail && (
-                    <>
-                      <span style={{ color: 'var(--text-muted)' }}>{row.ownerEmail}</span>
-                      <button type="button" onClick={() => copyEmail(key, row.ownerEmail!)} style={{ ...linkBtn, fontSize: ADMIN_FONT.caption }}>{copied === key ? S.needsAction.copied : S.needsAction.copyEmail}</button>
-                      {row.ownerEmailVerified !== true && <span style={{ color: 'var(--text-muted)' }}>{S.needsAction.unverified}</span>}
-                    </>
-                  )}
-                  {row.storeId != null && <button type="button" onClick={() => onOpenStore(row.storeId!)} style={{ ...linkBtn, fontSize: ADMIN_FONT.caption }}>Open shop</button>}
-                  {canRemind && row.ownerEmail && (
-                    <button type="button" disabled={local?.busy} onClick={() => openPreview(row)} style={{ ...linkBtn, fontSize: ADMIN_FONT.caption }}>{local?.busy ? 'Sending…' : 'Email reminder'}</button>
-                  )}
-                  {canRemind && row.ownerPhone && (
-                    <button type="button" onClick={() => openWhatsapp(row.name, row.ownerPhone!)} style={{ ...linkBtn, fontSize: ADMIN_FONT.caption }}>WhatsApp reminder</button>
-                  )}
-                  {remindedAt && <span style={{ color: 'var(--text-muted)' }}>{remindedAgo(remindedAt)}</span>}
-                  {local?.msg && <span style={{ color: 'var(--text-muted)' }}>{local.msg}</span>}
-                </div>
-              </div>
-            );
-          })}
-          {inCat.length > NEEDS_ACTION_TOP && (
-            <button type="button" onClick={() => setShowAll((v) => !v)} style={{ ...linkBtn, fontSize: ADMIN_FONT.caption, alignSelf: 'flex-start' }}>
-              {showAll ? S.needsAction.showLess : `${S.needsAction.showAll} (${inCat.length})`}
-            </button>
-          )}
-        </div>
-      )}
-      {dialog && <ReminderDialog dialog={dialog} onChange={setDialog} onSend={send} onCancel={() => setDialog(null)} />}
-    </Panel>
-  );
-}
-
-function ReminderDialog({ dialog, onChange, onSend, onCancel }: {
-  dialog: { key: string; storeId: number | null; userId: number | null; subject: string; message: string };
-  onChange: (d: { key: string; storeId: number | null; userId: number | null; subject: string; message: string }) => void;
-  onSend: () => void; onCancel: () => void;
-}) {
-  return (
-    <div role="dialog" aria-modal="true" aria-label={S.needsAction.reminderTitle} onClick={onCancel}
-      style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', zIndex: 1200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-      <div onClick={(e) => e.stopPropagation()} style={{ width: '100%', maxWidth: 480, background: 'var(--bg-card)', borderRadius: 'var(--radius-medium)', padding: 20, display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <h3 style={{ ...adminText.heading, margin: 0 }}>{S.needsAction.reminderTitle}</h3>
-        <label className="text-xs" style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>
-          {S.needsAction.reminderSubjectLabel}
-          <input value={dialog.subject} maxLength={150} onChange={(e) => onChange({ ...dialog, subject: e.target.value })}
-            style={{ display: 'block', width: '100%', marginTop: 4, padding: '8px 10px', borderRadius: 'var(--radius-field)', border: '1px solid var(--border-strong)', fontSize: ADMIN_FONT.body }} />
-        </label>
-        <label className="text-xs" style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>
-          {S.needsAction.reminderMessageLabel}
-          <textarea value={dialog.message} maxLength={2000} rows={7} onChange={(e) => onChange({ ...dialog, message: e.target.value })}
-            style={{ display: 'block', width: '100%', marginTop: 4, padding: '8px 10px', borderRadius: 'var(--radius-field)', border: '1px solid var(--border-strong)', fontSize: ADMIN_FONT.body, resize: 'vertical', fontFamily: 'inherit' }} />
-        </label>
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-          <Button variant="secondary" onClick={onCancel}>{S.needsAction.reminderCancel}</Button>
-          <Button variant="primary" onClick={onSend} disabled={!dialog.subject.trim() || !dialog.message.trim()}>{S.needsAction.reminderSend}</Button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-export function DropOff({ steps }: { steps: AdminDashboardDropStep[] }) {
-  const [open, setOpen] = useState<string | null>(null);
-  // Each bar is the share of all sign-ups (the first step's count) that reached that step,
-  // so the bars read as a share of sign-ups, not relative to the tallest step.
-  const total = steps.length > 0 ? steps[0].count : 0;
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      {total === 0 ? (
-        <p className="text-small" style={{ color: 'var(--text-secondary)', margin: 0 }}>{S.dropOff.empty}</p>
-      ) : steps.map((s, idx) => {
-        const prev = idx > 0 ? steps[idx - 1].count : null;
-        const dropped = prev != null ? prev - s.count : 0;
-        // A row expands only when people stopped at this step. A row with nobody stopping
-        // is plain text: no chevron, not clickable, and no empty-detail message.
-        const expandable = s.stuck.length > 0;
-        const expanded = expandable && open === s.step;
-        const share = Math.max(0, Math.min(100, (s.count / total) * 100));
-        const row = (
-          <>
-            <span className="text-small" style={{ width: 130, color: 'var(--text-secondary)' }}>{S.dropOff.steps[s.step] ?? s.step}</span>
-            <span style={{ flex: 1, height: 8, background: 'var(--bg-card-subtle)', borderRadius: 999, overflow: 'hidden' }}>
-              <span style={{ display: 'block', width: `${share}%`, height: '100%', background: 'var(--primary-solid)', borderRadius: 999 }} />
-            </span>
-            <span className="text-small" style={{ width: 150, textAlign: 'right' }}>{s.count}{prev != null && dropped > 0 ? <span style={{ color: 'var(--text-muted)' }}> · {dropped} {S.dropOff.dropped}</span> : null}</span>
-            <span style={{ width: 16, flexShrink: 0, display: 'inline-flex', justifyContent: 'center' }}>
-              {expandable && <ChevronDown size={16} aria-hidden style={{ color: 'var(--text-muted)', transform: expanded ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s ease' }} />}
-            </span>
-          </>
-        );
-        return (
-          <div key={s.step}>
-            {expandable ? (
-              <button type="button" aria-expanded={expanded} onClick={() => setOpen(expanded ? null : s.step)}
-                style={{ width: '100%', background: 'none', border: 'none', padding: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left' }}>
-                {row}
-              </button>
-            ) : (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>{row}</div>
-            )}
-            {expanded && (
-              <div style={{ margin: '6px 0 6px 142px', display: 'flex', flexDirection: 'column', gap: 4 }}>
-                {s.stuck.map((e) => <span key={`${e.kind}${e.id}`} className="text-small" style={{ color: 'var(--text-secondary)' }}>{e.name}</span>)}
-              </div>
-            )}
-          </div>
-        );
-      })}
     </div>
   );
 }

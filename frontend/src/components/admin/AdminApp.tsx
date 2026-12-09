@@ -17,13 +17,16 @@ import { StoreDetail } from './StoreDetail';
 import { StoreHeader } from './StoreHeader';
 import { AdminActivity } from './AdminActivity';
 import { AdminOverview } from './AdminOverview';
+import { AdminFollowups } from './AdminFollowups';
 import { MerchantsList } from './MerchantsList';
 import { ADMIN_FONT, ADMIN_SIZE, adminText } from './adminTokens';
 import logoImage from '../../assets/manyorder-logo.png';
 
-type Section = 'overview' | 'merchants' | 'activity';
+type Section = 'overview' | 'followups' | 'merchants' | 'activity';
+const SECTIONS: Section[] = ['overview', 'followups', 'merchants', 'activity'];
 const NAV: { key: Section; label: string }[] = [
   { key: 'overview', label: 'Overview' },
+  { key: 'followups', label: 'Follow-ups' },
   { key: 'merchants', label: 'Merchants' },
   { key: 'activity', label: 'Activity' },
 ];
@@ -66,8 +69,10 @@ export function AdminApp() {
   // leaving the app) and any screen can be linked to or copied. The dashboard date range
   // lives in the URL too (handled inside AdminDashboard).
   const [searchParams, setSearchParams] = useSearchParams();
-  const section: Section = (['overview', 'merchants', 'activity'] as const)
-    .includes(searchParams.get('section') as Section) ? (searchParams.get('section') as Section) : 'overview';
+  const section: Section = SECTIONS.includes(searchParams.get('section') as Section)
+    ? (searchParams.get('section') as Section) : 'overview';
+  // The stage a Follow-ups view was opened on (from a dashboard stage chip), if any.
+  const followupStage = searchParams.get('fustage') || undefined;
   const storeId = searchParams.get('store') ? Number(searchParams.get('store')) : null;
   const TABS = ['overview', 'dashboard', 'customers', 'products', 'orders', 'marketing'] as const;
   type Tab = typeof TABS[number];
@@ -182,7 +187,12 @@ export function AdminApp() {
   }, [tab, selected]);
 
   const showNotice = (msg: string) => { setNotice(msg); window.setTimeout(() => setNotice(null), 2400); };
-  const goSection = (s: Section) => update((p) => { p.set('section', s); p.delete('store'); p.delete('tab'); });
+  const goSection = (s: Section) => update((p) => { p.set('section', s); p.delete('store'); p.delete('tab'); p.delete('fustage'); });
+  // Open the Follow-ups section, optionally on a given stage (from a dashboard stage chip).
+  const goFollowups = (stage?: string) => update((p) => {
+    p.set('section', 'followups'); p.delete('store'); p.delete('tab');
+    if (stage) p.set('fustage', stage); else p.delete('fustage');
+  });
   // Open a store drill-down by id (from any Overview link): just set the URL; the effect
   // below loads the summary from it, so Back/forward and copied links all work.
   const openStore = (id: number) => update((p) => { p.set('store', String(id)); p.set('tab', 'overview'); });
@@ -335,7 +345,11 @@ export function AdminApp() {
           )}
 
           {!loading && !error && !selected && section === 'overview' && (
-            <AdminOverview onOpenStore={openStore} onOpenActivity={() => goSection('activity')} onOpenMerchants={() => goSection('merchants')} metrics={metrics} />
+            <AdminOverview onOpenStore={openStore} onOpenActivity={() => goSection('activity')} onOpenMerchants={() => goSection('merchants')} onViewFollowups={goFollowups} metrics={metrics} />
+          )}
+
+          {!loading && !error && !selected && section === 'followups' && (
+            <AdminFollowups onOpenStore={openStore} initialStage={followupStage} />
           )}
 
           {!loading && !error && !selected && section === 'merchants' && (

@@ -1533,10 +1533,47 @@ export interface AdminDashboardTrend { current: number; previous: number | null;
 export interface AdminDashboardCurrencySales { currency: string; value: number; previousValue: number | null; }
 export interface AdminDashboardStoreRow { id: number; name: string; slug: string; currency: string; orders: number; sales: number; lastOrderAt: string | null; }
 export interface AdminDashboardOrderRow { id: number; storeId: number; storeName: string; at: string; amount: number; currency: string; status: string; }
-export interface AdminDashboardActionItem { kind: string; name: string; storeId: number | null; userId: number | null; ownerEmail: string | null; ownerPhone: string | null; ownerEmailVerified: boolean | null; lastRemindedAt: string | null; }
 export interface AdminDashboardEntity { kind: string; id: number; name: string; }
-export interface AdminDashboardDropStep { step: string; count: number; stuck: AdminDashboardEntity[]; }
 export interface AdminDashboardSignedUpRow { userId: number; name: string; email: string; shopId: number | null; shopName: string | null; signedUpAt: string; }
+
+/** One owner (or one shop, for the order-waiting alert) in the follow-up queue, as it stands
+ *  this request: the live stage, how long they have waited, the last time anyone contacted
+ *  them, and the decision an admin has recorded (if any). Nothing here is stored except the
+ *  decision; the rest is recomputed each request. */
+export interface AdminFollowupRow {
+  subjectType: 'owner' | 'shop';
+  subjectId: number;
+  ownerUserId: number | null;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  shopId: number | null;
+  shopName: string | null;
+  stage: string;
+  waitingDays: number;
+  lastContactAt: string | null;
+  emailConfirmed: boolean;
+  signedUpAt: string | null;
+  decisionStatus: 'snoozed' | 'done' | null;
+  snoozedUntil: string | null;
+  decidedAt: string | null;
+}
+export interface AdminFollowupsPage {
+  stageCounts: Record<string, number>;
+  tabCounts: Record<string, number>;
+  content: AdminFollowupRow[];
+  totalElements: number;
+  totalPages: number;
+  page: number;
+}
+export interface AdminFollowupSummary {
+  stageCounts: Record<string, number>;
+  tabCounts: Record<string, number>;
+  selling: number;
+  totalOwners: number;
+  medianDaysToFirstOrder: number | null;
+  top: AdminFollowupRow[];
+}
 export interface AdminDashboardSignedUpList { total: number; rows: AdminDashboardSignedUpRow[]; }
 export interface AdminDashboard {
   window: { range: string; fromDate: string; toDate: string; fromUtc: string; toUtc: string; previousFromUtc: string | null; previousToUtc: string | null; };
@@ -1549,8 +1586,9 @@ export interface AdminDashboard {
     latestOrders: AdminDashboardOrderRow[];
     signedUpList: AdminDashboardSignedUpList;
   };
-  needsAction: AdminDashboardActionItem[];
-  dropOff: AdminDashboardDropStep[];
+  /** Owners who need help: stage counts and the oldest few, for the dashboard card. Optional
+   *  so an older backend (or a cached frontend reading one) never crashes on its absence. */
+  followups?: AdminFollowupSummary;
   rightNow: {
     activeStores: number; suspendedStores: number; protectedStores: number; ownersActive7Days: number; ownersActive30Days: number;
     activeStoreList: AdminDashboardEntity[]; suspendedStoreList: AdminDashboardEntity[]; protectedStoreList: AdminDashboardEntity[];
@@ -1657,13 +1695,30 @@ export const adminApi = {
   restore: (merchantId: number, reason: string, emailOwner: boolean) =>
     request<void>(`/admin/merchants/${merchantId}/restore`, { method: 'POST', body: { reason, emailOwner } }),
 
-  /** Send the store owner a one-off reminder email (rate-limited server-side to once
-   *  per 3 days per store). Returns whether an email was dispatched and when. */
-  remindOwner: (merchantId: number, body: { subject: string; message: string }) =>
-    request<{ emailSent: boolean; remindedAt: string }>(`/admin/merchants/${merchantId}/remind-owner`, { method: 'POST', body: JSON.stringify(body) }),
-  /** Remind a person who signed up but has no shop yet (verified email only). */
-  remindSignup: (userId: number, body: { subject: string; message: string }) =>
-    request<{ emailSent: boolean; remindedAt: string }>(`/admin/users/${userId}/remind-signup`, { method: 'POST', body: JSON.stringify(body) }),
+  /** Owners who need help: the live follow-up queue, one tab and page at a time, filtered by
+   *  stage and searchable by owner name, email or shop. Counts come back with every page. */
+  followups: (params: { tab?: string; stage?: string; q?: string; page?: number; size?: number } = {}) => {
+    const qs = new URLSearchParams();
+    if (params.tab) qs.set('tab', params.tab);
+    if (params.stage) qs.set('stage', params.stage);
+    if (params.q) qs.set('q', params.q);
+    if (params.page != null) qs.set('page', String(params.page));
+    if (params.size != null) qs.set('size', String(params.size));
+    const q = qs.toString();
+    return request<AdminFollowupsPage>(`/admin/followups${q ? `?${q}` : ''}`);
+  },
+  /** Snooze a follow-up for 3, 7 or 30 days (it leaves the open list until then). */
+  followupSnooze: (body: { subjectType: string; subjectId: number; stage: string; days: number }) =>
+    request<void>('/admin/followups/snooze', { method: 'POST', body }),
+  /** Mark a follow-up done for its current stage (final for that stage until it reopens). */
+  followupDone: (body: { subjectType: string; subjectId: number; stage: string }) =>
+    request<void>('/admin/followups/done', { method: 'POST', body }),
+  /** Reopen a done or snoozed follow-up (removes the recorded decision). */
+  followupReopen: (body: { subjectType: string; subjectId: number; stage: string }) =>
+    request<void>('/admin/followups/reopen', { method: 'POST', body }),
+  /** Record that the admin opened WhatsApp to the owner, so "Last contact" stays truthful. */
+  followupContact: (body: { subjectType: string; subjectId: number }) =>
+    request<void>('/admin/followups/contact', { method: 'POST', body }),
 
   /** Customer management scoped to one merchant, same shape as customersApi (minus storeId),
    *  so an admin can drive the shared Customers screen against /admin endpoints. */
