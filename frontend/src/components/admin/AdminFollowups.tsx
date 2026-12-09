@@ -25,6 +25,16 @@ const TAB_ORDER = ['open', 'snoozed', 'done'];
 
 const stageLabel = (stage: string) => S.followups.stages[stage] ?? stage;
 
+/** Last contact as a plain relative phrase: "Never", "Today" or "N days ago". The detail keeps
+ *  the exact date; the list column and the card use this shorter form. */
+function relativeContact(iso: string | null): string {
+  if (!iso) return S.followups.contactNever;
+  const then = Date.parse(iso);
+  if (Number.isNaN(then)) return S.followups.contactNever;
+  const days = Math.floor((Date.now() - then) / 86_400_000);
+  return days <= 0 ? S.followups.contactToday : S.followups.contactAgo(days);
+}
+
 const linkBtn: React.CSSProperties = {
   background: 'none', border: 'none', padding: 0, color: 'var(--primary-solid)', cursor: 'pointer',
   fontWeight: 600, fontSize: 'inherit', textAlign: 'left',
@@ -89,7 +99,7 @@ export function FollowupsCard({ summary, onViewAll, onOpenStore, onChanged }: {
                   <div>
                     <div style={{ fontWeight: 600 }}>{r.name}</div>
                     <div className="text-xs" style={{ color: 'var(--text-secondary)', marginTop: 2 }}>
-                      {stageLabel(r.stage)} · {S.followups.waiting(r.waitingDays)}
+                      {stageLabel(r.stage)} · {S.followups.waiting(r.waitingDays)} · {relativeContact(r.lastContactAt)}
                     </div>
                   </div>
                 ) },
@@ -105,7 +115,7 @@ export function FollowupsCard({ summary, onViewAll, onOpenStore, onChanged }: {
                 <>
                   <div style={{ fontWeight: 700 }}>{r.name}</div>
                   <div className="text-xs" style={{ color: 'var(--text-secondary)', marginTop: 2 }}>
-                    {stageLabel(r.stage)} · {S.followups.waiting(r.waitingDays)}{r.shopName ? ` · ${r.shopName}` : ''}
+                    {stageLabel(r.stage)} · {S.followups.waiting(r.waitingDays)} · {relativeContact(r.lastContactAt)}{r.shopName ? ` · ${r.shopName}` : ''}
                   </div>
                 </>
               )}
@@ -191,7 +201,7 @@ export function AdminFollowups({ onOpenStore, initialStage }: { onOpenStore: (id
     { key: 'stage', header: S.followups.colStage, cell: (r) => <span style={{ color: 'var(--text-secondary)' }}>{stageLabel(r.stage)}</span> },
     { key: 'waiting', header: S.followups.colWaiting, nowrap: true, cell: (r) => <span style={{ color: 'var(--text-secondary)' }}>{S.followups.waiting(r.waitingDays)}</span> },
     { key: 'contact', header: S.followups.colLastContact, nowrap: true, cell: (r) => (
-      <span style={{ color: 'var(--text-muted)' }}>{r.lastContactAt ? formatDateTimeCompact(r.lastContactAt) : S.followups.noContact}</span>
+      <span style={{ color: 'var(--text-muted)' }}>{relativeContact(r.lastContactAt)}</span>
     ) },
   ];
 
@@ -302,6 +312,13 @@ function FollowupDetail({ row, onClose, onChanged, onToast, onOpenStore }: {
   const [preview, setPreview] = useState<{ subject: string; message: string } | null>(null);
   const [sending, setSending] = useState(false);
   const [emailError, setEmailError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const copyEmail = () => {
+    if (!row.email) return;
+    navigator.clipboard?.writeText(row.email).catch(() => {});
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1500);
+  };
 
   const openEmail = () => {
     setEmailError(null);
@@ -335,6 +352,9 @@ function FollowupDetail({ row, onClose, onChanged, onToast, onOpenStore }: {
         <div>
           <h3 style={{ ...adminText.heading, margin: 0 }}>{row.name}</h3>
           <div className="text-xs" style={{ color: 'var(--text-secondary)', marginTop: 2 }}>{D.waitingLine(stageLabel(row.stage), row.waitingDays)}</div>
+          {S.followups.hints[row.stage] && (
+            <div className="text-xs" style={{ color: 'var(--text-muted)', marginTop: 4 }}>{S.followups.hints[row.stage]}</div>
+          )}
         </div>
         <button type="button" onClick={onClose} aria-label={D.close}
           style={{ display: 'inline-flex', width: 36, height: 36, flexShrink: 0, alignItems: 'center', justifyContent: 'center', border: 'none', background: 'var(--bg-card-subtle)', borderRadius: 999, cursor: 'pointer', color: 'var(--text-secondary)' }}>
@@ -347,6 +367,9 @@ function FollowupDetail({ row, onClose, onChanged, onToast, onOpenStore }: {
         {row.email && (
           <Line label={D.email}>
             <span>{row.email}</span>
+            <button type="button" onClick={copyEmail} style={{ ...linkBtn, fontSize: ADMIN_FONT.caption, marginLeft: 8 }}>
+              {copied ? S.followups.copied : S.followups.copyEmail}
+            </button>
             {!row.emailConfirmed && <span className="text-xs" style={{ color: 'var(--text-muted)', marginLeft: 8 }}>{S.followups.emailNotConfirmed}</span>}
           </Line>
         )}

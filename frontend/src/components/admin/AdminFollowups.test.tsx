@@ -205,11 +205,38 @@ describe('FollowupDetail: send email reminder', () => {
     expect(remindOwner).not.toHaveBeenCalled();
   });
 
+  it('shows the stage hint and a Copy email button that confirms', async () => {
+    const user = await openDetail(BEN); // no_orders
+    expect(screen.getByText('Check in and help them share their shop link.')).toBeTruthy();
+    const copy = screen.getByRole('button', { name: 'Copy' });
+    await user.click(copy);
+    expect(await screen.findByRole('button', { name: 'Copied' })).toBeTruthy();
+  });
+
   it('hides Send email when the owner has no email, and for an unconfirmed no-shop owner', async () => {
     await openDetail(NOEMAIL);
     expect(screen.queryByRole('button', { name: 'Send email' })).toBeNull();
     cleanup();
     await openDetail(ADA); // no_shop, email not confirmed
     expect(screen.queryByRole('button', { name: 'Send email' })).toBeNull();
+  });
+});
+
+describe('Last contact as a relative phrase', () => {
+  it('shows Never and Today on the card, not an exact date', () => {
+    const fresh: AdminFollowupRow = { ...BEN, subjectId: 30, name: 'Fresh Contact', waitingDays: 3, lastContactAt: new Date().toISOString() };
+    render(<FollowupsCard summary={{ ...SUMMARY, top: [ADA, fresh] }} onViewAll={vi.fn()} onOpenStore={vi.fn()} onChanged={vi.fn()} />);
+    expect(screen.getByText(/Never/)).toBeTruthy();   // ADA has no contact
+    expect(screen.getByText(/Today/)).toBeTruthy();    // the fresh row was contacted just now
+  });
+
+  it('shows the relative phrase in the full list column', async () => {
+    followups.mockResolvedValue({
+      stageCounts: { all: 1 }, tabCounts: { open: 1, snoozed: 0, done: 0 },
+      content: [ADA], totalElements: 1, totalPages: 1, page: 1,
+    });
+    render(<AdminFollowups onOpenStore={vi.fn()} />);
+    await screen.findByText('Ada Lovelace');
+    expect(screen.getByText('Never')).toBeTruthy();
   });
 });

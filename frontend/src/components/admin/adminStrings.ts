@@ -62,6 +62,20 @@ export const ADMIN_STRINGS = {
     emailNotConfirmed: 'Email not confirmed',
     waiting: (d: number) => (d <= 0 ? 'today' : d === 1 ? '1 day' : `${d} days`),
     noContact: 'No contact yet',
+    // Last contact as a relative phrase in the list column and on the card.
+    contactNever: 'Never',
+    contactToday: 'Today',
+    contactAgo: (d: number) => `${d} ${d === 1 ? 'day' : 'days'} ago`,
+    copyEmail: 'Copy',
+    copied: 'Copied',
+    // One line of what to do, by stage, reusing the old needs-action wording where it fits.
+    hints: {
+      no_shop: 'Reach out and help them create their shop.',
+      no_products: 'Nudge the owner to add their first product.',
+      no_orders: 'Check in and help them share their shop link.',
+      went_quiet: 'Ask what changed and offer a hand.',
+      orders_waiting: 'Remind the shop to confirm the orders.',
+    } as Record<string, string>,
     // The three summary figures on the dashboard card.
     cardOwners: 'Owners',
     cardSelling: 'Selling',
