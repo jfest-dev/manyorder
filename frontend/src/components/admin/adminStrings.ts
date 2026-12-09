@@ -68,6 +68,20 @@ export const ADMIN_STRINGS = {
     cardMedian: 'Days to first order',
     cardMedianHelp: 'Half of the owners who placed a first order did it within this many days of signing up.',
     cardMedianNone: 'No orders yet',
+    // The reminder email preview, prefilled and editable before it is sent. Reused from the
+    // old needs-action panel so the wording and the server flow are unchanged.
+    reminder: {
+      title: 'Email reminder',
+      subject: 'A quick nudge about your shop {name}',
+      body: 'Hi,\n\nThis is a friendly reminder about your shop {name} on ManyOrder. Open it to keep things moving and take orders.\n\nThanks,\nThe ManyOrder team',
+      signupSubject: 'Open your shop on ManyOrder',
+      signupBody: 'Hi {name},\n\nThanks for signing up to ManyOrder. Open your shop to add your first product and start taking orders.\n\nThanks,\nThe ManyOrder team',
+      subjectLabel: 'Subject',
+      messageLabel: 'Message',
+      send: 'Send',
+      sending: 'Sending',
+      cancel: 'Cancel',
+    },
     // The detail that opens when a row is clicked.
     detail: {
       signedUp: 'Signed up',
@@ -75,6 +89,7 @@ export const ADMIN_STRINGS = {
       phone: 'Phone',
       lastContact: 'Last contact',
       openShop: 'Open shop',
+      sendEmail: 'Send email',
       openWhatsapp: 'Open WhatsApp',
       snooze: 'Snooze',
       snoozeFor: (d: number) => `${d} days`,
@@ -93,6 +108,8 @@ export const ADMIN_STRINGS = {
       done: 'Marked done.',
       reopened: 'Reopened.',
       contact: 'Opened WhatsApp.',
+      emailed: 'Reminder emailed.',
+      emailRecorded: 'Recorded (email not configured here).',
     },
   },
 

@@ -273,6 +273,7 @@ function FollowupDetail({ row, onClose, onChanged, onToast, onOpenStore }: {
   const [busy, setBusy] = useState(false);
   const subject = { subjectType: row.subjectType, subjectId: row.subjectId };
   const D = S.followups.detail;
+  const R = S.followups.reminder;
 
   const run = async (action: () => Promise<void>, toastMsg: string) => {
     if (busy) return;
@@ -290,6 +291,42 @@ function FollowupDetail({ row, onClose, onChanged, onToast, onOpenStore }: {
     try { await adminApi.followupContact(subject); } catch { /* opening still proceeds */ }
     window.open(url, '_blank', 'noopener');
     onToast(S.followups.toast.contact);
+  };
+
+  // Email reminder: an owner with no shop uses remind-signup (verified email only); an owner
+  // with a shop, and the order-waiting alert (a shop), use remind-owner for that shop. The
+  // server keeps its once-per-three-days limit and its own audit, which the queue counts as a
+  // contact, so "Last contact" updates after a send.
+  const emailPath: 'signup' | 'owner' = row.subjectType === 'owner' && row.shopId == null ? 'signup' : 'owner';
+  const canEmail = !!row.email && (emailPath === 'owner' ? row.shopId != null : row.emailConfirmed);
+  const [preview, setPreview] = useState<{ subject: string; message: string } | null>(null);
+  const [sending, setSending] = useState(false);
+  const [emailError, setEmailError] = useState<string | null>(null);
+
+  const openEmail = () => {
+    setEmailError(null);
+    if (emailPath === 'signup') {
+      setPreview({ subject: R.signupSubject, message: R.signupBody.replace('{name}', row.name) });
+    } else {
+      const shop = row.shopName ?? row.name;
+      setPreview({ subject: R.subject.replace('{name}', shop), message: R.body.replace('{name}', shop) });
+    }
+  };
+  const sendEmail = async () => {
+    if (!preview || sending) return;
+    setSending(true); setEmailError(null);
+    const payload = { subject: preview.subject.trim(), message: preview.message.trim() };
+    try {
+      const res = emailPath === 'signup'
+        ? await adminApi.remindSignup(row.ownerUserId as number, payload)
+        : await adminApi.remindOwner(row.shopId as number, payload);
+      setPreview(null);
+      onToast(res.emailSent ? S.followups.toast.emailed : S.followups.toast.emailRecorded);
+      onChanged();
+    } catch (e) {
+      setSending(false);
+      setEmailError(e instanceof ApiError ? e.message : 'Could not send the reminder.');
+    }
   };
 
   const content = (
@@ -331,6 +368,7 @@ function FollowupDetail({ row, onClose, onChanged, onToast, onOpenStore }: {
 
       {/* Actions. */}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, borderTop: '1px solid var(--border-subtle)', paddingTop: 14 }}>
+        {canEmail && <Button variant="secondary" size="small" onClick={openEmail} disabled={busy}>{D.sendEmail}</Button>}
         {row.phone && <Button variant="secondary" size="small" onClick={openWhatsapp} disabled={busy}>{D.openWhatsapp}</Button>}
         {row.decisionStatus === 'done'
           ? <Button variant="secondary" size="small" onClick={reopen} disabled={busy}>{D.reopen}</Button>
@@ -347,26 +385,66 @@ function FollowupDetail({ row, onClose, onChanged, onToast, onOpenStore }: {
     </div>
   );
 
-  if (isMobile) {
-    return (
-      <div role="dialog" aria-modal="true" aria-label={row.name} onClick={onClose}
-        style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', zIndex: 1200, display: 'flex', alignItems: 'flex-end' }}>
-        <div onClick={(e) => e.stopPropagation()}
-          style={{ width: '100%', maxHeight: '85vh', overflowY: 'auto', background: 'var(--bg-card)',
-            borderTopLeftRadius: 'var(--radius-card)', borderTopRightRadius: 'var(--radius-card)', padding: '10px 16px 20px', boxShadow: 'var(--shadow-overlay)' }}>
-          {/* Grab handle: a bottom sheet dismisses on backdrop tap or the close button. */}
-          <div aria-hidden style={{ width: 36, height: 4, borderRadius: 999, background: 'var(--border-strong)', margin: '2px auto 12px' }} />
-          {content}
-        </div>
+  const overlay = isMobile ? (
+    <div role="dialog" aria-modal="true" aria-label={row.name} onClick={onClose}
+      style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', zIndex: 1200, display: 'flex', alignItems: 'flex-end' }}>
+      <div onClick={(e) => e.stopPropagation()}
+        style={{ width: '100%', maxHeight: '85vh', overflowY: 'auto', background: 'var(--bg-card)',
+          borderTopLeftRadius: 'var(--radius-card)', borderTopRightRadius: 'var(--radius-card)', padding: '10px 16px 20px', boxShadow: 'var(--shadow-overlay)' }}>
+        {/* Grab handle: a bottom sheet dismisses on backdrop tap or the close button. */}
+        <div aria-hidden style={{ width: 36, height: 4, borderRadius: 999, background: 'var(--border-strong)', margin: '2px auto 12px' }} />
+        {content}
       </div>
-    );
-  }
-  return (
+    </div>
+  ) : (
     <div role="dialog" aria-modal="true" aria-label={row.name} onClick={onClose}
       style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', zIndex: 1200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
       <div onClick={(e) => e.stopPropagation()}
         style={{ width: '100%', maxWidth: 480, maxHeight: '85vh', overflowY: 'auto', background: 'var(--bg-card)', borderRadius: 'var(--radius-medium)', padding: 20, boxShadow: 'var(--shadow-overlay)' }}>
         {content}
+      </div>
+    </div>
+  );
+
+  return (
+    <>
+      {overlay}
+      {preview && (
+        <ReminderDialog subject={preview.subject} message={preview.message} error={emailError} sending={sending}
+          onChange={setPreview} onSend={sendEmail} onCancel={() => { setPreview(null); setEmailError(null); }} />
+      )}
+    </>
+  );
+}
+
+/** The prefilled, editable email preview (subject and message), reused from the old needs-action
+ *  panel. A server error (for example the once-per-three-days limit) is shown plainly here. */
+function ReminderDialog({ subject, message, error, sending, onChange, onSend, onCancel }: {
+  subject: string; message: string; error: string | null; sending: boolean;
+  onChange: (d: { subject: string; message: string }) => void; onSend: () => void; onCancel: () => void;
+}) {
+  const R = S.followups.reminder;
+  return (
+    <div role="dialog" aria-modal="true" aria-label={R.title} onClick={onCancel}
+      style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', zIndex: 1300, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <div onClick={(e) => e.stopPropagation()}
+        style={{ width: '100%', maxWidth: 480, maxHeight: '85vh', overflowY: 'auto', background: 'var(--bg-card)', borderRadius: 'var(--radius-medium)', padding: 20, boxShadow: 'var(--shadow-overlay)', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <h3 style={{ ...adminText.heading, margin: 0 }}>{R.title}</h3>
+        <label className="text-xs" style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>
+          {R.subjectLabel}
+          <input value={subject} maxLength={150} onChange={(e) => onChange({ subject: e.target.value, message })}
+            style={{ display: 'block', width: '100%', marginTop: 4, padding: '8px 10px', borderRadius: 'var(--radius-field)', border: '1px solid var(--border-strong)', fontSize: ADMIN_FONT.body }} />
+        </label>
+        <label className="text-xs" style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>
+          {R.messageLabel}
+          <textarea value={message} maxLength={2000} rows={7} onChange={(e) => onChange({ subject, message: e.target.value })}
+            style={{ display: 'block', width: '100%', marginTop: 4, padding: '8px 10px', borderRadius: 'var(--radius-field)', border: '1px solid var(--border-strong)', fontSize: ADMIN_FONT.body, resize: 'vertical', fontFamily: 'inherit' }} />
+        </label>
+        {error && <p className="text-small" style={{ color: 'var(--error-color)', margin: 0 }}>{error}</p>}
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+          <Button variant="secondary" onClick={onCancel} disabled={sending}>{R.cancel}</Button>
+          <Button variant="primary" onClick={onSend} disabled={sending || !subject.trim() || !message.trim()}>{sending ? R.sending : R.send}</Button>
+        </div>
       </div>
     </div>
   );

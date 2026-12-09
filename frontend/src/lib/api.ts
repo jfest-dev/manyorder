@@ -1720,6 +1720,16 @@ export const adminApi = {
   followupContact: (body: { subjectType: string; subjectId: number }) =>
     request<void>('/admin/followups/contact', { method: 'POST', body }),
 
+  /** Send the store owner a one-off reminder email (rate-limited server-side to once
+   *  per 3 days per store). Returns whether an email was dispatched and when. It also
+   *  records a REMIND_OWNER audit, which the follow-up queue counts as a contact. */
+  remindOwner: (merchantId: number, body: { subject: string; message: string }) =>
+    request<{ emailSent: boolean; remindedAt: string }>(`/admin/merchants/${merchantId}/remind-owner`, { method: 'POST', body }),
+  /** Remind a person who signed up but has no shop yet (verified email only). Records a
+   *  REMIND_SIGNUP audit, which the follow-up queue counts as a contact. */
+  remindSignup: (userId: number, body: { subject: string; message: string }) =>
+    request<{ emailSent: boolean; remindedAt: string }>(`/admin/users/${userId}/remind-signup`, { method: 'POST', body }),
+
   /** Customer management scoped to one merchant, same shape as customersApi (minus storeId),
    *  so an admin can drive the shared Customers screen against /admin endpoints. */
   customersFor: (merchantId: number) => ({

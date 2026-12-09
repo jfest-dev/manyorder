@@ -9,6 +9,8 @@ const followupSnooze = vi.fn();
 const followupDone = vi.fn();
 const followupReopen = vi.fn();
 const followupContact = vi.fn();
+const remindOwner = vi.fn();
+const remindSignup = vi.fn();
 
 vi.mock('../../lib/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../lib/api')>();
@@ -21,6 +23,8 @@ vi.mock('../../lib/api', async (importOriginal) => {
       followupDone: (b: unknown) => followupDone(b),
       followupReopen: (b: unknown) => followupReopen(b),
       followupContact: (b: unknown) => followupContact(b),
+      remindOwner: (id: number, b: unknown) => remindOwner(id, b),
+      remindSignup: (id: number, b: unknown) => remindSignup(id, b),
     },
   };
 });
@@ -47,6 +51,15 @@ const SUMMARY: AdminFollowupSummary = {
   selling: 5, totalOwners: 12, medianDaysToFirstOrder: 27, top: [ADA, BEN],
 };
 
+// A confirmed owner with no shop (the remind-signup path), and an owner-with-shop row.
+const CAM: AdminFollowupRow = {
+  subjectType: 'owner', subjectId: 11, ownerUserId: 11, name: 'Cam Early', email: 'cam@x.com',
+  phone: null, shopId: null, shopName: null, stage: 'no_shop', waitingDays: 4,
+  lastContactAt: null, emailConfirmed: true, signedUpAt: '2026-11-05T00:00:00Z',
+  decisionStatus: null, snoozedUntil: null, decidedAt: null,
+};
+const NOEMAIL: AdminFollowupRow = { ...BEN, subjectId: 20, ownerUserId: 20, name: 'No Email', email: null };
+
 beforeEach(() => {
   cleanup();
   mockMatchMedia(false); // desktop: the detail opens as a centered dialog
@@ -55,6 +68,8 @@ beforeEach(() => {
   followupDone.mockReset().mockResolvedValue(undefined);
   followupReopen.mockReset().mockResolvedValue(undefined);
   followupContact.mockReset().mockResolvedValue(undefined);
+  remindOwner.mockReset().mockResolvedValue({ emailSent: true, remindedAt: new Date().toISOString() });
+  remindSignup.mockReset().mockResolvedValue({ emailSent: true, remindedAt: new Date().toISOString() });
 });
 
 describe('FollowupsCard (dashboard)', () => {
@@ -144,5 +159,57 @@ describe('AdminFollowups (full section)', () => {
     followups.mockResolvedValue(page());
     render(<AdminFollowups onOpenStore={vi.fn()} initialStage="no_shop" />);
     await waitFor(() => expect(followups).toHaveBeenCalledWith(expect.objectContaining({ stage: 'no_shop' })));
+  });
+});
+
+describe('FollowupDetail: send email reminder', () => {
+  const openDetail = async (row: AdminFollowupRow) => {
+    const user = userEvent.setup();
+    render(<FollowupsCard summary={{ ...SUMMARY, top: [row] }} onViewAll={vi.fn()} onOpenStore={vi.fn()} onChanged={vi.fn()} />);
+    await user.click(screen.getByText(row.name));
+    return user;
+  };
+
+  it('an owner with a shop opens the preview and Send calls remind-owner for that shop', async () => {
+    const user = await openDetail(BEN); // no_orders, shopId 3
+    await user.click(screen.getByRole('button', { name: 'Send email' }));
+    expect(screen.getByRole('button', { name: 'Send' })).toBeTruthy(); // the preview is open
+    expect(remindOwner).not.toHaveBeenCalled(); // not sent until Send is pressed
+    await user.click(screen.getByRole('button', { name: 'Send' }));
+    await waitFor(() => expect(remindOwner).toHaveBeenCalledWith(3, expect.objectContaining({ subject: expect.any(String), message: expect.any(String) })));
+    expect(remindSignup).not.toHaveBeenCalled();
+  });
+
+  it('an owner with no shop uses remind-signup', async () => {
+    const user = await openDetail(CAM); // no_shop, confirmed email
+    await user.click(screen.getByRole('button', { name: 'Send email' }));
+    await user.click(screen.getByRole('button', { name: 'Send' }));
+    await waitFor(() => expect(remindSignup).toHaveBeenCalledWith(11, expect.objectContaining({ subject: expect.any(String), message: expect.any(String) })));
+    expect(remindOwner).not.toHaveBeenCalled();
+  });
+
+  it('shows the server rate-limit message in the dialog and keeps it open', async () => {
+    const { ApiError } = await import('../../lib/api');
+    remindOwner.mockRejectedValue(new ApiError(429, 'This owner was already reminded in the last 3 days.'));
+    const user = await openDetail(BEN);
+    await user.click(screen.getByRole('button', { name: 'Send email' }));
+    await user.click(screen.getByRole('button', { name: 'Send' }));
+    await waitFor(() => expect(screen.getByText(/already reminded in the last 3 days/)).toBeTruthy());
+    expect(screen.getByRole('button', { name: 'Send' })).toBeTruthy(); // still open to retry or cancel
+  });
+
+  it('Cancel sends nothing', async () => {
+    const user = await openDetail(BEN);
+    await user.click(screen.getByRole('button', { name: 'Send email' }));
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(remindOwner).not.toHaveBeenCalled();
+  });
+
+  it('hides Send email when the owner has no email, and for an unconfirmed no-shop owner', async () => {
+    await openDetail(NOEMAIL);
+    expect(screen.queryByRole('button', { name: 'Send email' })).toBeNull();
+    cleanup();
+    await openDetail(ADA); // no_shop, email not confirmed
+    expect(screen.queryByRole('button', { name: 'Send email' })).toBeNull();
   });
 });
