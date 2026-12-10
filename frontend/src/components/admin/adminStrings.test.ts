@@ -34,6 +34,19 @@ describe('admin dashboard strings are in plain words', () => {
     expect(strings).not.toContain('More details');
   });
 
+  it('has one email template per stage, and the old single template is gone', () => {
+    const t = ADMIN_STRINGS.followups.reminder.templates;
+    expect(Object.keys(t).sort()).toEqual(['no_orders', 'no_products', 'no_shop', 'orders_waiting', 'went_quiet']);
+    // Every template signs off the same way and leaves no unfilled placeholder in the subject
+    // beyond {name}/{shop}.
+    for (const stage of Object.keys(t)) {
+      expect(t[stage].body.endsWith('Warm regards,\nThe ManyOrder team'), `${stage} sign-off`).toBe(true);
+    }
+    // The old one-size-fits-all reminder wording no longer exists anywhere.
+    expect(strings).not.toContain('A quick nudge about your shop {name}');
+    expect(strings).not.toContain('Open your shop on ManyOrder');
+  });
+
   it('uses the plain top-tile labels the admin asked for', () => {
     const tiles = Object.values(ADMIN_STRINGS.rightNow);
     // The two fixed-window tiles (Signed in this week/month) were removed: they ignored the

@@ -83,12 +83,31 @@ public final class EmailLayout {
      * cannot sign in).
      */
     public static String render(String title, String intro, List<Row> summary, String dashboardUrl, String supportEmail) {
-        String introHtml = intro == null || intro.isBlank() ? ""
-                : "<p style=\"margin:0 0 16px;color:#374151;font-size:15px;line-height:1.5;\">" + escape(intro) + "</p>";
         String buttonHtml = dashboardUrl == null || dashboardUrl.isBlank() ? ""
                 : button("Open your dashboard", dashboardUrl);
-        String inner = introHtml + summaryTable(summary) + buttonHtml;
+        String inner = paragraphs(intro) + summaryTable(summary) + buttonHtml;
         return shell(title, inner, supportEmail);
+    }
+
+    /**
+     * Renders caller-supplied plain text as HTML body: a blank line starts a new
+     * paragraph, and a single newline inside a paragraph becomes a line break, so
+     * numbered lists, short paragraphs and a sign-off keep their shape in the real
+     * email (raw newlines would otherwise collapse to spaces). Each piece is escaped.
+     * Blank input renders nothing. A single-line intro renders as one paragraph, so
+     * the admin action notices are unchanged.
+     */
+    public static String paragraphs(String text) {
+        if (text == null || text.isBlank()) return "";
+        StringBuilder out = new StringBuilder();
+        for (String block : text.trim().split("\\n[ \\t]*\\n")) {
+            if (block.isBlank()) continue;
+            String html = escape(block.strip()).replace("\n", "<br>");
+            out.append("<p style=\"margin:0 0 16px;color:#374151;font-size:15px;line-height:1.5;\">")
+               .append(html)
+               .append("</p>");
+        }
+        return out.toString();
     }
 
     /** Minimal HTML-escaping for all caller-supplied text. */

@@ -240,3 +240,71 @@ describe('Last contact as a relative phrase', () => {
     expect(screen.getByText('Never')).toBeTruthy();
   });
 });
+
+describe('Per-stage email templates', () => {
+  // Open the detail by clicking the given text, then open the email preview.
+  const openPreview = async (row: AdminFollowupRow, clickText: string) => {
+    const user = userEvent.setup();
+    render(<FollowupsCard summary={{ ...SUMMARY, top: [row] }} onViewAll={vi.fn()} onOpenStore={vi.fn()} onChanged={vi.fn()} />);
+    await user.click(screen.getByText(clickText));
+    await user.click(screen.getByRole('button', { name: 'Send email' }));
+    return user;
+  };
+  // Subject input first, message textarea second.
+  const fields = () => screen.getAllByRole('textbox') as (HTMLInputElement | HTMLTextAreaElement)[];
+  const shopRow = (stage: string, over: Partial<AdminFollowupRow> = {}): AdminFollowupRow =>
+    ({ ...BEN, stage, ...over });
+
+  it('no_shop opens the signup template with the owner name', async () => {
+    await openPreview(CAM, 'Cam Early'); // no_shop, confirmed email
+    const [subject, message] = fields();
+    expect(subject.value).toBe('Cam Early, your shop is a few minutes away');
+    expect(message.value).toContain('Thanks for signing up to ManyOrder!');
+    expect(message.value.endsWith('Warm regards,\nThe ManyOrder team')).toBe(true);
+    expect(remindSignup).not.toHaveBeenCalled(); // nothing sent yet
+  });
+
+  it('no_products fills the shop name', async () => {
+    await openPreview(shopRow('no_products', { shopName: 'Tea House' }), 'Tea House');
+    const [subject, message] = fields();
+    expect(subject.value).toBe('Tea House is ready for its first product');
+    expect(message.value).toContain('Your shop Tea House is set up.');
+  });
+
+  it('no_orders opens the share template with the numbered list', async () => {
+    await openPreview(shopRow('no_orders', { shopName: 'Tea House' }), 'Tea House');
+    const [subject, message] = fields();
+    expect(subject.value).toBe('Time to share Tea House with your first customers');
+    expect(message.value).toContain('1. Send your shop link');
+    expect(message.value).toContain('3. Create a small first-order discount in Marketing');
+  });
+
+  it('orders_waiting opens the waiting template for a shop subject', async () => {
+    await openPreview(shopRow('orders_waiting', { subjectType: 'shop', shopName: 'Tea House' }), 'Ben Shop');
+    const [subject, message] = fields();
+    expect(subject.value).toBe('A customer is waiting at Tea House');
+    expect(message.value).toContain('waiting for you to confirm');
+  });
+
+  it('falls back to "there" for a missing name', async () => {
+    await openPreview(shopRow('no_products', { name: '', shopName: 'Tea House' }), 'Tea House');
+    const [, message] = fields();
+    expect(message.value.startsWith('Hi there,')).toBe(true);
+  });
+
+  it('falls back to "your shop" for a missing shop name', async () => {
+    await openPreview(shopRow('went_quiet', { name: 'Dee', shopName: null }), 'Dee');
+    const [subject, message] = fields();
+    expect(subject.value).toBe('How are things at your shop?');
+    expect(message.value).toContain('We noticed your shop');
+  });
+
+  it('the preview stays editable and sends the edited text', async () => {
+    const user = await openPreview(shopRow('no_orders', { shopName: 'Tea House' }), 'Tea House');
+    const [, message] = fields();
+    await user.clear(message);
+    await user.type(message, 'My own words.');
+    await user.click(screen.getByRole('button', { name: 'Send' }));
+    await waitFor(() => expect(remindOwner).toHaveBeenCalledWith(3, expect.objectContaining({ message: 'My own words.' })));
+  });
+});

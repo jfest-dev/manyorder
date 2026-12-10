@@ -82,19 +82,40 @@ export const ADMIN_STRINGS = {
     cardMedian: 'Days to first order',
     cardMedianHelp: 'Half of the owners who placed a first order did it within this many days of signing up.',
     cardMedianNone: 'No orders yet',
-    // The reminder email preview, prefilled and editable before it is sent. Reused from the
-    // old needs-action panel so the wording and the server flow are unchanged.
+    // The reminder email preview, prefilled and editable before it is sent. One friendly
+    // template per stage; {name} falls back to "there" and {shop} to "your shop" when missing.
+    // Every email signs off the same way. The server flow (remind-signup for no_shop, remind-owner
+    // for the others) is unchanged.
     reminder: {
       title: 'Email reminder',
-      subject: 'A quick nudge about your shop {name}',
-      body: 'Hi,\n\nThis is a friendly reminder about your shop {name} on ManyOrder. Open it to keep things moving and take orders.\n\nThanks,\nThe ManyOrder team',
-      signupSubject: 'Open your shop on ManyOrder',
-      signupBody: 'Hi {name},\n\nThanks for signing up to ManyOrder. Open your shop to add your first product and start taking orders.\n\nThanks,\nThe ManyOrder team',
       subjectLabel: 'Subject',
       messageLabel: 'Message',
       send: 'Send',
       sending: 'Sending',
       cancel: 'Cancel',
+      signoff: 'Warm regards,\nThe ManyOrder team',
+      templates: {
+        no_shop: {
+          subject: '{name}, your shop is a few minutes away',
+          body: 'Hi {name},\n\nThanks for signing up to ManyOrder! Your shop is only a few minutes from being ready. Give it a name and you can start taking orders from your customers.\n\nIf anything is unclear, reply to this email and tell us where you got stuck. We\'re happy to help.\n\nWarm regards,\nThe ManyOrder team',
+        },
+        no_products: {
+          subject: '{shop} is ready for its first product',
+          body: 'Hi {name},\n\nYour shop {shop} is set up. The next step is adding your first product, with a name, a price and a photo. It takes about two minutes, and then customers can start ordering.\n\nReply if you\'d like a hand.\n\nWarm regards,\nThe ManyOrder team',
+        },
+        no_orders: {
+          subject: 'Time to share {shop} with your first customers',
+          body: 'Hi {name},\n\n{shop} looks great and your menu is ready. Now let\'s get the first order! Three things that work well:\n\n1. Send your shop link to 10 friends, family or regulars on WhatsApp and ask them to order. The first orders usually come from people who already know you.\n2. Put the link in your Instagram or WhatsApp bio, so it is always one tap away.\n3. Create a small first-order discount in Marketing, such as 10% off, and mention it when you share the link.\n\nTell us how it goes. If anything is unclear, just reply.\n\nWarm regards,\nThe ManyOrder team',
+        },
+        went_quiet: {
+          subject: 'How are things at {shop}?',
+          body: 'Hi {name},\n\nWe noticed {shop} hasn\'t had an order for a while. Here are a few things worth a quick check:\n\n1. Check your stock. Products marked Out of Stock can\'t be ordered, so make sure what you sell is up to date.\n2. Check that your delivery settings are still right for your customers.\n3. Share your link again with something new, such as a new item or a limited-time discount from Marketing.\n\nAnd if something else is in the way, reply and tell us. We\'d love to help.\n\nWarm regards,\nThe ManyOrder team',
+        },
+        orders_waiting: {
+          subject: 'A customer is waiting at {shop}',
+          body: 'Hi {name},\n\nThere are new orders at {shop} waiting for you to confirm. Customers love a quick answer, so please open your shop and confirm them when you can.\n\nWarm regards,\nThe ManyOrder team',
+        },
+      } as Record<string, { subject: string; body: string }>,
     },
     // The detail that opens when a row is clicked.
     detail: {

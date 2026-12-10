@@ -320,14 +320,15 @@ function FollowupDetail({ row, onClose, onChanged, onToast, onOpenStore }: {
     window.setTimeout(() => setCopied(false), 1500);
   };
 
+  // One template per stage. {name} falls back to "there", {shop} to "your shop", and both are
+  // replaced everywhere they appear. The preview stays fully editable before the admin sends it.
   const openEmail = () => {
     setEmailError(null);
-    if (emailPath === 'signup') {
-      setPreview({ subject: R.signupSubject, message: R.signupBody.replace('{name}', row.name) });
-    } else {
-      const shop = row.shopName ?? row.name;
-      setPreview({ subject: R.subject.replace('{name}', shop), message: R.body.replace('{name}', shop) });
-    }
+    const tpl = R.templates[row.stage] ?? R.templates[emailPath === 'signup' ? 'no_shop' : 'no_products'];
+    const name = row.name?.trim() || 'there';
+    const shop = row.shopName?.trim() || 'your shop';
+    const fill = (s: string) => s.split('{name}').join(name).split('{shop}').join(shop);
+    setPreview({ subject: fill(tpl.subject), message: fill(tpl.body) });
   };
   const sendEmail = async () => {
     if (!preview || sending) return;

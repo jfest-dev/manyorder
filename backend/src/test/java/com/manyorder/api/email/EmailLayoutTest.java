@@ -57,6 +57,35 @@ class EmailLayoutTest {
     }
 
     @Test
+    void render_keepsParagraphsAndLineBreaks_forAMultilineReminder() {
+        String message = "Hi Ada,\n\n"
+                + "Here is what to try:\n"
+                + "1. Share your link.\n"
+                + "2. Add a discount.\n\n"
+                + "Warm regards,\nThe ManyOrder team";
+        String html = EmailLayout.render("A nudge", message,
+                List.of(new EmailLayout.Row("To", "Ada")),
+                "https://app.manyorder.app", SUPPORT);
+
+        // A blank line starts a new paragraph: greeting, the list block, and the sign-off are three.
+        int paragraphs = (html.length() - html.replace("line-height:1.5;", "").length()) / "line-height:1.5;".length();
+        assertTrue(paragraphs == 3, "a blank line starts a new paragraph (got " + paragraphs + ")");
+        // Single newlines inside a block become line breaks, so list items and the sign-off stack.
+        assertTrue(html.contains("1. Share your link.<br>2. Add a discount."), "list items stack on their own lines");
+        assertTrue(html.contains("Warm regards,<br>The ManyOrder team"), "sign-off keeps its line break");
+        // No raw newline is left inside a paragraph (where it would collapse to a space).
+        assertFalse(html.contains("1. Share your link.\n2."), "no raw newline between list items");
+    }
+
+    @Test
+    void render_rendersASingleLineIntroAsOneParagraph() {
+        String html = EmailLayout.render("Title", "Just one line.", List.of(), "https://app.manyorder.app", SUPPORT);
+        int paragraphs = (html.length() - html.replace("line-height:1.5;", "").length()) / "line-height:1.5;".length();
+        assertTrue(paragraphs == 1, "a single-line intro is one paragraph (admin notices unchanged)");
+        assertTrue(html.contains("Just one line."), "the intro text is present");
+    }
+
+    @Test
     void shell_usesTheGivenSupportAddress() {
         String html = EmailLayout.shell("Hello", "<p>Body</p>", "help@store.example");
         assertTrue(html.contains("mailto:help@store.example"), "configured support address in the footer");
