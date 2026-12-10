@@ -311,15 +311,21 @@ function FollowupDetail({ row, onClose, onChanged, onToast, onOpenStore }: {
   const markDone = () => run(() => adminApi.followupDone({ ...subject, stage: row.stage }), S.followups.toast.done);
   const reopen = () => run(() => adminApi.followupReopen({ ...subject, stage: row.stage }), S.followups.toast.reopened);
   // Opening WhatsApp prefills the stage message (edited inside WhatsApp before sending). waLink
-  // URL-encodes the text, so the newlines and numbered lists survive. The link opens
-  // synchronously inside the click, before any await, so the browser treats it as the user's own
-  // gesture and does not block the tab as a popup. Nothing is recorded here: the admin confirms
-  // the message was actually sent before a contact is logged.
+  // URL-encodes the text, so the newlines and numbered lists survive. We open it by clicking a
+  // real anchor synchronously inside the handler: a link the user's own click activates is never
+  // blocked, and it opens a new tab without navigating the admin tab. (window.open with the
+  // noopener feature returns null, which would make any "if (!win)" fallback wrongly navigate this
+  // tab.) Nothing is recorded here: the admin confirms the message was actually sent first.
   const openWhatsapp = () => {
     const url = waLink(row.phone, fill(stageTemplate.whatsapp));
     if (!url) return;
-    const win = window.open(url, '_blank', 'noopener');
-    if (!win) window.location.href = url; // a blocked popup falls back to the same tab
+    const a = document.createElement('a');
+    a.href = url;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
     setAskedWaSent(true);
   };
   // "Yes, I sent it" records the contact (and refreshes Last contact); "Not yet" records nothing.

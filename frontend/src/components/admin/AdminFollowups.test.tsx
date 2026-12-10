@@ -310,11 +310,16 @@ describe('Per-stage email templates', () => {
 });
 
 describe('Per-stage WhatsApp message', () => {
-  let openSpy: ReturnType<typeof vi.fn>;
+  // The link is opened by clicking a real anchor (not window.open, whose noopener form returns
+  // null and would make a fallback navigate this tab). Capture the anchor the handler clicks.
+  let clickedAnchor: HTMLAnchorElement | null;
+  let locationBefore: string;
   beforeEach(() => {
-    // Return a truthy window so the handler does not take the popup-blocked fallback.
-    openSpy = vi.fn().mockReturnValue({} as Window);
-    vi.spyOn(window, 'open').mockImplementation(openSpy as unknown as typeof window.open);
+    clickedAnchor = null;
+    locationBefore = window.location.href;
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      clickedAnchor = this;
+    });
   });
   const waRow = (over: Partial<AdminFollowupRow>): AdminFollowupRow =>
     ({ ...BEN, phone: '+6590000000', ...over });
@@ -325,11 +330,22 @@ describe('Per-stage WhatsApp message', () => {
     render(<FollowupsCard summary={{ ...SUMMARY, top: [row] }} onViewAll={vi.fn()} onOpenStore={vi.fn()} onChanged={onChanged} />);
     await user.click(screen.getByText(clickText));
     await user.click(screen.getByRole('button', { name: 'Open WhatsApp' }));
-    await waitFor(() => expect(openSpy).toHaveBeenCalled());
+    await waitFor(() => expect(clickedAnchor).not.toBeNull());
     return { user, onChanged };
   };
-  const openedUrl = () => openSpy.mock.calls[0][0] as string;
+  const openedUrl = () => (clickedAnchor as HTMLAnchorElement).href;
   const openedMessage = () => decodeURIComponent(openedUrl().split('?text=')[1]);
+
+  it('opens WhatsApp in a new tab via an anchor, without navigating the admin tab', async () => {
+    await openWa(waRow({ stage: 'no_orders', shopName: 'Tea House' }), 'Ben Shop');
+    const a = clickedAnchor as HTMLAnchorElement;
+    expect(a.target).toBe('_blank');
+    expect(a.rel).toBe('noopener noreferrer');
+    expect(a.href).toContain('wa.me/6590000000?text=');
+    // The admin's own tab is never navigated.
+    expect(window.location.href).toBe(locationBefore);
+    expect(document.body.contains(a)).toBe(false); // the temporary anchor is removed
+  });
 
   it('opens WhatsApp in the same tick as the click, before any contact request', async () => {
     // A contact request that never resolves: if the open were gated behind an await it would not
@@ -340,7 +356,7 @@ describe('Per-stage WhatsApp message', () => {
       onViewAll={vi.fn()} onOpenStore={vi.fn()} onChanged={vi.fn()} />);
     await user.click(screen.getByText('Ben Shop'));
     fireEvent.click(screen.getByRole('button', { name: 'Open WhatsApp' })); // synchronous dispatch
-    expect(openSpy).toHaveBeenCalledTimes(1); // opened in the same tick, not after an await
+    expect(clickedAnchor).not.toBeNull(); // opened in the same tick, not after an await
     expect(followupContact).not.toHaveBeenCalled(); // and nothing recorded on open
   });
 
