@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
@@ -36,5 +36,63 @@ describe('AppErrorBoundary', () => {
     await user.click(screen.getByRole('button', { name: 'Reload' }));
     expect(onReload).toHaveBeenCalledTimes(1);
     spy.mockRestore();
+  });
+});
+
+// A child that throws a specific message, to drive chunk vs non-chunk handling.
+function ThrowMessage({ message }: { message: string }): never {
+  throw new Error(message);
+}
+
+describe('AppErrorBoundary chunk load errors', () => {
+  let consoleSpy: ReturnType<typeof vi.spyOn>;
+  beforeEach(() => {
+    try { sessionStorage.clear(); } catch { /* ignore */ }
+    consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+  afterEach(() => { consoleSpy.mockRestore(); });
+
+  it('reloads once on a failed dynamic import, showing a calm placeholder, not the error card', () => {
+    const onReload = vi.fn();
+    render(
+      <AppErrorBoundary onReload={onReload}>
+        <ThrowMessage message="Failed to fetch dynamically imported module https://x/assets/AdminApp-OLD.js" />
+      </AppErrorBoundary>,
+    );
+    expect(onReload).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Something went wrong')).toBeNull();
+    expect(screen.getByText('Loading…')).toBeTruthy();
+  });
+
+  it('does not reload a second time within the window; it shows the error screen', () => {
+    const onReload = vi.fn();
+    // First chunk error consumes the single allowed reload.
+    const { unmount } = render(
+      <AppErrorBoundary onReload={onReload}>
+        <ThrowMessage message="error loading dynamically imported module /assets/a.js" />
+      </AppErrorBoundary>,
+    );
+    expect(onReload).toHaveBeenCalledTimes(1);
+    unmount();
+    // A second chunk error right after must not reload again; it shows the error card.
+    render(
+      <AppErrorBoundary onReload={onReload}>
+        <ThrowMessage message="Importing a module script failed." />
+      </AppErrorBoundary>,
+    );
+    expect(onReload).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Something went wrong')).toBeTruthy();
+  });
+
+  it('shows the normal error screen for a non-chunk error, without reloading', () => {
+    const onReload = vi.fn();
+    render(
+      <AppErrorBoundary onReload={onReload}>
+        <ThrowMessage message="Cannot read properties of undefined (reading 'x')" />
+      </AppErrorBoundary>,
+    );
+    expect(onReload).not.toHaveBeenCalled();
+    expect(screen.getByText('Something went wrong')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Reload' })).toBeTruthy();
   });
 });

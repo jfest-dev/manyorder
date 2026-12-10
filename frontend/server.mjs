@@ -246,7 +246,15 @@ const server = createServer(async (req, res) => {
     const first = pathname.split('/').filter(Boolean)[0] || '';
 
     // Static asset (has an extension) -> serve from build with long/short caching.
-    if (extname(pathname)) { if (await serveStatic(res, req, pathname)) return; }
+    // A missing file returns a real 404, never the SPA shell: a stale tab asking for
+    // a hashed chunk that a deploy removed must get 404 (so the import fails cleanly
+    // and the app reloads once), not index.html with a 200 that then fails to parse.
+    if (extname(pathname)) {
+      if (await serveStatic(res, req, pathname)) return;
+      res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-cache' });
+      res.end('Not found');
+      return;
+    }
 
     const ua = req.headers['user-agent'] || '';
     const isShopPath = first && !RESERVED.has(first) && !extname(pathname);
@@ -272,4 +280,4 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   server.listen(PORT, () => console.log(`frontend server on :${PORT} (api ${API_BASE})`));
 }
 
-export { headTags, bannerUrl, logolessBanner, injectHead, shorten, cacheControlFor, isCompressible, pickEncoding };
+export { server, headTags, bannerUrl, logolessBanner, injectHead, shorten, cacheControlFor, isCompressible, pickEncoding };
