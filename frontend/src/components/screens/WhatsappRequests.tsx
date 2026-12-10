@@ -52,7 +52,7 @@ export function WhatsappRequests({ store, onNavigate }: { store: Store; onNaviga
   if (!loaded || requests.length === 0) return null;
 
   return (
-    <section style={{ background: 'var(--bg-card)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-card)', padding: '20px', marginBottom: '20px' }}>
+    <section style={{ background: 'var(--bg-card)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--card-radius)', padding: '20px', marginBottom: '20px' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '14px' }}>
         <MessageCircle size={18} style={{ color: '#25D366' }} />
         <h3 style={{ margin: 0 }}>WhatsApp requests</h3>

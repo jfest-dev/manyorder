@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { Card } from './Card';
 
 interface ProductPreview {
@@ -45,7 +46,12 @@ export function PreviewPhone({
         overflow: 'hidden',
         display: 'flex',
         flexDirection: 'column',
-      }}
+        // This preview shows the storefront, so when it is rendered inside the console it
+        // keeps the storefront card look: reset the plain-card tokens to today's values.
+        ['--card-radius' as string]: 'var(--radius-medium)',
+        ['--card-padding' as string]: '16px',
+        ['--shadow-card' as string]: '0 1px 2px rgba(0, 0, 0, 0.05)',
+      } as CSSProperties}
     >
       {/* Top Bar */}
       <div

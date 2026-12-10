@@ -35,7 +35,7 @@ interface Line {
 
 const sectionCard: React.CSSProperties = {
   background: 'var(--bg-card)',
-  borderRadius: 'var(--radius-card)',
+  borderRadius: 'var(--card-radius)',
   border: '1px solid var(--border-subtle)',
   padding: '24px',
 };

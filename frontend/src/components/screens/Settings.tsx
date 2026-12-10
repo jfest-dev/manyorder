@@ -35,7 +35,7 @@ const RESEND_COOLDOWN_SECONDS = 60;
 
 const sectionCard: React.CSSProperties = {
   background: 'var(--bg-card)',
-  borderRadius: 'var(--radius-card)',
+  borderRadius: 'var(--card-radius)',
   border: '1px solid var(--border-subtle)',
   padding: '24px',
 };
@@ -778,7 +778,7 @@ export function Settings({ storeId, onSaved, onArchived }: SettingsProps) {
           <div
             onClick={(e) => e.stopPropagation()}
             style={{
-              background: 'var(--bg-card)', borderRadius: 'var(--radius-card)',
+              background: 'var(--bg-card)', borderRadius: 'var(--card-radius)',
               border: '1px solid var(--border-subtle)', padding: '24px',
               width: '100%', maxWidth: '440px',
             }}

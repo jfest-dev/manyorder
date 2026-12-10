@@ -266,7 +266,7 @@ function FilterPanel(p: FilterPanelProps) {
   }
 
   return (
-    <div style={{ border: '1px solid var(--border-strong)', borderRadius: 'var(--radius-card)', background: 'var(--bg-card)', padding: '16px', marginBottom: '16px' }}>
+    <div style={{ border: '1px solid var(--border-strong)', borderRadius: 'var(--card-radius)', background: 'var(--bg-card)', padding: '16px', marginBottom: '16px' }}>
       {body}
       {footer}
     </div>

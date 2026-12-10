@@ -383,7 +383,7 @@ export function ProductsList({ storeId, currency, onNavigate, onEditProduct, adm
       {/* Item customization: store-level notes toggle (add-ons/modifiers are set
           per product on each Add/Edit Product form). */}
       {itemNotesEnabled !== null && (
-        <div style={{ marginBottom: '24px', background: 'var(--bg-card)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-card)', padding: '16px 20px', opacity: notesSaving ? 0.7 : 1 }}>
+        <div style={{ marginBottom: '24px', background: 'var(--bg-card)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--card-radius)', padding: '16px 20px', opacity: notesSaving ? 0.7 : 1 }}>
           <p className="text-xs" style={{ fontWeight: 700, letterSpacing: '0.03em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '12px' }}>Item customization</p>
           <ToggleSwitch
             checked={itemNotesEnabled}

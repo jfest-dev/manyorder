@@ -226,7 +226,7 @@ export function Categories({ storeId }: CategoriesProps) {
           <div
             style={{
               background: 'var(--bg-card)',
-              borderRadius: 'var(--radius-card)',
+              borderRadius: 'var(--card-radius)',
               padding: '24px',
               width: '90%',
               maxWidth: '400px',
@@ -283,7 +283,7 @@ export function Categories({ storeId }: CategoriesProps) {
           <div
             style={{
               background: 'var(--bg-card)',
-              borderRadius: 'var(--radius-card)',
+              borderRadius: 'var(--card-radius)',
               padding: '24px',
               width: '90%',
               maxWidth: '400px',
