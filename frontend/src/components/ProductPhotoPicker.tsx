@@ -49,7 +49,7 @@ export function ProductPhotoPicker({
           maxWidth: '240px',
           borderRadius: 'var(--radius-field)',
           border: '1px dashed var(--border-strong)',
-          background: src ? 'transparent' : 'var(--bg-app)',
+          background: src ? 'transparent' : 'var(--bg-card-subtle)',
           display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '8px',
           cursor: disabled ? 'default' : 'pointer',
           overflow: 'hidden',

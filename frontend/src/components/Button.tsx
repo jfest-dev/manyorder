@@ -55,7 +55,7 @@ export function Button({
   if (disabled) {
     // Exact greys, no opacity. Only the three neutral greys are used.
     if (v === 'secondary') {
-      skin = { background: 'var(--bg-app)', color: 'var(--text-secondary)', border: '1px solid var(--border-strong)' };
+      skin = { background: 'var(--bg-card-subtle)', color: 'var(--text-secondary)', border: '1px solid var(--border-strong)' };
     } else if (v === 'plain') {
       skin = { background: 'transparent', color: 'var(--text-secondary)' };
     } else {
@@ -65,12 +65,12 @@ export function Button({
   } else if (v === 'primary') {
     skin = { background: hover ? 'var(--primary-solid-hover)' : 'var(--primary-solid)', color: 'var(--text-on-dark)' };
   } else if (v === 'secondary') {
-    skin = { background: hover ? 'var(--bg-app)' : 'var(--bg-card)', color: 'var(--text-primary)', border: '1px solid var(--border-strong)' };
+    skin = { background: hover ? 'var(--bg-card-subtle)' : 'var(--bg-card)', color: 'var(--text-primary)', border: '1px solid var(--border-strong)' };
   } else if (v === 'destructive') {
     skin = { background: hover ? '#B91C1C' : 'var(--error-color)', color: 'var(--text-on-dark)' };
   } else {
     // plain
-    skin = { background: hover ? 'var(--bg-app)' : 'transparent', color: 'var(--text-primary)' };
+    skin = { background: hover ? 'var(--bg-card-subtle)' : 'transparent', color: 'var(--text-primary)' };
   }
 
   return (

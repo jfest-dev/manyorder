@@ -124,7 +124,7 @@ export function AllStores({ stores, activeStoreId, onStoreChange, onNavigate, st
                   fontWeight: 500,
                 }}
                 onMouseEnter={(e) => {
-                  e.currentTarget.style.background = 'var(--bg-app)';
+                  e.currentTarget.style.background = 'var(--bg-card-subtle)';
                   e.currentTarget.style.borderColor = 'var(--border-strong)';
                 }}
                 onMouseLeave={(e) => {

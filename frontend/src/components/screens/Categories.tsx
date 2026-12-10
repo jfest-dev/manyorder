@@ -116,7 +116,7 @@ export function Categories({ storeId }: CategoriesProps) {
 
   // Neutral icon square (category colour is no longer used on the frontend).
   const iconSquare = () => (
-    <div style={{ width: '40px', height: '40px', borderRadius: '10px', flexShrink: 0, background: 'var(--bg-app)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+    <div style={{ width: '40px', height: '40px', borderRadius: '10px', flexShrink: 0, background: 'var(--bg-card-subtle)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <Package size={20} style={{ color: 'var(--text-muted)' }} />
     </div>
   );

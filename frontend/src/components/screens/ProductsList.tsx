@@ -348,7 +348,7 @@ export function ProductsList({ storeId, currency, onNavigate, onEditProduct, adm
                 borderRadius: 'var(--radius-field)', color: 'var(--text-primary)', fontSize: '13px', cursor: 'pointer',
                 transition: 'all 0.15s ease',
               }}
-              onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg-app)'; }}
+              onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg-card-subtle)'; }}
               onMouseLeave={(e) => { e.currentTarget.style.background = 'var(--bg-card-subtle)'; }}
             >
               <Edit size={16} />
