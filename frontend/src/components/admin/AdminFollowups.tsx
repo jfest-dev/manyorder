@@ -285,6 +285,22 @@ function FollowupDetail({ row, onClose, onChanged, onToast, onOpenStore }: {
   const D = S.followups.detail;
   const R = S.followups.reminder;
 
+  // Email reminder: an owner with no shop uses remind-signup (verified email only); an owner
+  // with a shop, and the order-waiting alert (a shop), use remind-owner for that shop. The
+  // server keeps its once-per-three-days limit and its own audit, which the queue counts as a
+  // contact, so "Last contact" updates after a send.
+  const emailPath: 'signup' | 'owner' = row.subjectType === 'owner' && row.shopId == null ? 'signup' : 'owner';
+  const canEmail = !!row.email && (emailPath === 'owner' ? row.shopId != null : row.emailConfirmed);
+
+  // One template per stage drives both the email preview and the WhatsApp message. {name} falls
+  // back to "there" and {shop} to "your shop", replaced everywhere they appear.
+  const stageTemplate = R.templates[row.stage] ?? R.templates[emailPath === 'signup' ? 'no_shop' : 'no_products'];
+  const fill = (s: string) => {
+    const name = row.name?.trim() || 'there';
+    const shop = row.shopName?.trim() || 'your shop';
+    return s.split('{name}').join(name).split('{shop}').join(shop);
+  };
+
   const run = async (action: () => Promise<void>, toastMsg: string) => {
     if (busy) return;
     setBusy(true);
@@ -294,21 +310,17 @@ function FollowupDetail({ row, onClose, onChanged, onToast, onOpenStore }: {
   const snooze = (days: number) => run(() => adminApi.followupSnooze({ ...subject, stage: row.stage, days }), S.followups.toast.snoozed);
   const markDone = () => run(() => adminApi.followupDone({ ...subject, stage: row.stage }), S.followups.toast.done);
   const reopen = () => run(() => adminApi.followupReopen({ ...subject, stage: row.stage }), S.followups.toast.reopened);
-  // Opening WhatsApp records the contact but keeps the sheet open, so the admin can still act.
+  // Opening WhatsApp prefills the stage message (edited inside WhatsApp before sending) and
+  // records the contact, so "Last contact" updates on reload. waLink URL-encodes the text, so the
+  // newlines and numbered lists survive in the prefilled message.
   const openWhatsapp = async () => {
-    const url = waLink(row.phone, D.whatsappMessage(row.name));
+    const url = waLink(row.phone, fill(stageTemplate.whatsapp));
     if (!url) return;
     try { await adminApi.followupContact(subject); } catch { /* opening still proceeds */ }
     window.open(url, '_blank', 'noopener');
     onToast(S.followups.toast.contact);
+    onChanged();
   };
-
-  // Email reminder: an owner with no shop uses remind-signup (verified email only); an owner
-  // with a shop, and the order-waiting alert (a shop), use remind-owner for that shop. The
-  // server keeps its once-per-three-days limit and its own audit, which the queue counts as a
-  // contact, so "Last contact" updates after a send.
-  const emailPath: 'signup' | 'owner' = row.subjectType === 'owner' && row.shopId == null ? 'signup' : 'owner';
-  const canEmail = !!row.email && (emailPath === 'owner' ? row.shopId != null : row.emailConfirmed);
   const [preview, setPreview] = useState<{ subject: string; message: string } | null>(null);
   const [sending, setSending] = useState(false);
   const [emailError, setEmailError] = useState<string | null>(null);
@@ -320,15 +332,10 @@ function FollowupDetail({ row, onClose, onChanged, onToast, onOpenStore }: {
     window.setTimeout(() => setCopied(false), 1500);
   };
 
-  // One template per stage. {name} falls back to "there", {shop} to "your shop", and both are
-  // replaced everywhere they appear. The preview stays fully editable before the admin sends it.
+  // The preview stays fully editable before the admin sends it.
   const openEmail = () => {
     setEmailError(null);
-    const tpl = R.templates[row.stage] ?? R.templates[emailPath === 'signup' ? 'no_shop' : 'no_products'];
-    const name = row.name?.trim() || 'there';
-    const shop = row.shopName?.trim() || 'your shop';
-    const fill = (s: string) => s.split('{name}').join(name).split('{shop}').join(shop);
-    setPreview({ subject: fill(tpl.subject), message: fill(tpl.body) });
+    setPreview({ subject: fill(stageTemplate.subject), message: fill(stageTemplate.body) });
   };
   const sendEmail = async () => {
     if (!preview || sending) return;

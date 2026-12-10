@@ -308,3 +308,61 @@ describe('Per-stage email templates', () => {
     await waitFor(() => expect(remindOwner).toHaveBeenCalledWith(3, expect.objectContaining({ message: 'My own words.' })));
   });
 });
+
+describe('Per-stage WhatsApp message', () => {
+  let openSpy: ReturnType<typeof vi.fn>;
+  beforeEach(() => {
+    openSpy = vi.fn();
+    vi.spyOn(window, 'open').mockImplementation(openSpy as unknown as typeof window.open);
+  });
+  const waRow = (over: Partial<AdminFollowupRow>): AdminFollowupRow =>
+    ({ ...BEN, phone: '+6590000000', ...over });
+  const openWa = async (row: AdminFollowupRow, clickText: string | RegExp) => {
+    const user = userEvent.setup();
+    const onChanged = vi.fn();
+    render(<FollowupsCard summary={{ ...SUMMARY, top: [row] }} onViewAll={vi.fn()} onOpenStore={vi.fn()} onChanged={onChanged} />);
+    await user.click(screen.getByText(clickText));
+    await user.click(screen.getByRole('button', { name: 'Open WhatsApp' }));
+    await waitFor(() => expect(openSpy).toHaveBeenCalled());
+    return { onChanged };
+  };
+  const openedUrl = () => openSpy.mock.calls[0][0] as string;
+  const openedMessage = () => decodeURIComponent(openedUrl().split('?text=')[1]);
+
+  it('no_shop opens the signup message, records the contact, and refreshes Last contact', async () => {
+    const { onChanged } = await openWa({ ...ADA, phone: '+6590000000' }, 'Ada Lovelace');
+    expect(openedUrl()).toContain('wa.me/6590000000?text=');
+    expect(openedMessage()).toContain('Hi Ada Lovelace, this is the ManyOrder team. Thanks for signing up!');
+    // The old single message is gone.
+    expect(openedMessage()).not.toContain('A quick note from ManyOrder');
+    expect(followupContact).toHaveBeenCalledWith({ subjectType: 'owner', subjectId: 9 });
+    expect(onChanged).toHaveBeenCalled(); // so the list reloads and Last contact updates
+  });
+
+  it('no_orders prefills the numbered list with newlines preserved in the link', async () => {
+    await openWa(waRow({ stage: 'no_orders', shopName: 'Tea House' }), 'Ben Shop');
+    expect(openedMessage()).toContain('Tea House looks great');
+    expect(openedMessage()).toContain('1. Send your shop link');
+    expect(openedMessage()).toContain('\n2. Put the link');
+    expect(openedUrl()).toContain('%0A2.%20Put%20the%20link'); // the newline is URL-encoded
+  });
+
+  it('orders_waiting opens the waiting message for a shop subject', async () => {
+    await openWa(waRow({ subjectType: 'shop', subjectId: 50, stage: 'orders_waiting', shopName: 'Tea House' }), 'Ben Shop');
+    expect(openedMessage()).toContain('There are new orders at Tea House waiting for you to confirm');
+    expect(followupContact).toHaveBeenCalledWith({ subjectType: 'shop', subjectId: 50 });
+  });
+
+  it('falls back to "there" and "your shop" when the name and shop are missing', async () => {
+    await openWa(waRow({ stage: 'went_quiet', name: '', shopName: null }), /Went quiet · /);
+    expect(openedMessage()).toContain('Hi there, this is the ManyOrder team.');
+    expect(openedMessage()).toContain('We noticed your shop hasn\'t had an order');
+  });
+
+  it('hides Open WhatsApp when there is no phone', async () => {
+    const user = userEvent.setup();
+    render(<FollowupsCard summary={{ ...SUMMARY, top: [{ ...BEN, phone: null }] }} onViewAll={vi.fn()} onOpenStore={vi.fn()} onChanged={vi.fn()} />);
+    await user.click(screen.getByText('Ben Shop'));
+    expect(screen.queryByRole('button', { name: 'Open WhatsApp' })).toBeNull();
+  });
+});

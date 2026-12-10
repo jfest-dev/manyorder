@@ -37,14 +37,16 @@ describe('admin dashboard strings are in plain words', () => {
   it('has one email template per stage, and the old single template is gone', () => {
     const t = ADMIN_STRINGS.followups.reminder.templates;
     expect(Object.keys(t).sort()).toEqual(['no_orders', 'no_products', 'no_shop', 'orders_waiting', 'went_quiet']);
-    // Every template signs off the same way and leaves no unfilled placeholder in the subject
-    // beyond {name}/{shop}.
+    // Every template signs off the email the same way and carries a WhatsApp message.
     for (const stage of Object.keys(t)) {
       expect(t[stage].body.endsWith('Warm regards,\nThe ManyOrder team'), `${stage} sign-off`).toBe(true);
+      expect(t[stage].whatsapp.length > 0, `${stage} whatsapp message`).toBe(true);
+      expect(t[stage].whatsapp.includes('ManyOrder team'), `${stage} whatsapp sender`).toBe(true);
     }
-    // The old one-size-fits-all reminder wording no longer exists anywhere.
+    // The old one-size-fits-all reminder and WhatsApp wording no longer exists anywhere.
     expect(strings).not.toContain('A quick nudge about your shop {name}');
     expect(strings).not.toContain('Open your shop on ManyOrder');
+    expect(strings).not.toContain('A quick note from ManyOrder');
   });
 
   it('uses the plain top-tile labels the admin asked for', () => {
