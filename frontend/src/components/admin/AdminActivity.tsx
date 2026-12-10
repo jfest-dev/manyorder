@@ -6,7 +6,8 @@ import { Button } from '../Button';
 import { Table, type TableColumn } from '../Table';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { adminText } from './adminTokens';
-import { readableAction } from './adminActions';
+import { readableAction, OWNER_LABEL_ACTIONS } from './adminActions';
+import { ADMIN_STRINGS } from './adminStrings';
 
 const PAGE_SIZE = 20;
 
@@ -72,30 +73,70 @@ export function AdminActivity({ onOpenStore }: Props) {
     return null;
   };
 
-  // Line one: the action and the shop it was done to (the shop name once, clickable).
+  // The owner the action was about, for the actions whose targetLabel snapshot is an owner
+  // name (follow-up and reminder actions). Null for everything else, so a product or discount
+  // name is never shown as an owner.
+  const ownerLabelFor = (a: AdminAuditLogEntry): string | null =>
+    OWNER_LABEL_ACTIONS.has(a.action) && a.targetLabel && a.targetLabel.trim() !== '' ? a.targetLabel : null;
+
+  // The stage recorded in the detail, in plain words. The detail's first token is the stage
+  // key (snooze adds the day count after it); a detail that is not a stage key (for example
+  // a product note or "whatsapp") shows nothing, so no raw key ever reaches the screen.
+  const stageLabelFor = (a: AdminAuditLogEntry): string | null => {
+    if (!a.detail) return null;
+    const key = a.detail.trim().split(/\s+/)[0];
+    return ADMIN_STRINGS.followups.stages[key] ?? null;
+  };
+
+  // How long a follow-up was snoozed, when the detail carries it ("<stage> <days>").
+  const snoozeDaysFor = (a: AdminAuditLogEntry): number | null => {
+    if (a.action !== 'FOLLOWUP_SNOOZE' || !a.detail) return null;
+    const n = Number(a.detail.trim().split(/\s+/)[1]);
+    return Number.isFinite(n) && n > 0 ? n : null;
+  };
+
+  const sec = { fontWeight: 400, color: 'var(--text-secondary)' } as const;
+
+  // Line one: the action, the shop it was done to (clickable, once), and for a follow-up the
+  // owner, the stage and how long it was snoozed. An owner with no shop shows the owner name
+  // where the shop would be.
   const activityNode = (a: AdminAuditLogEntry) => {
     const storeName = storeNameFor(a);
+    const owner = ownerLabelFor(a);
+    const stageLabel = stageLabelFor(a);
+    const snoozeDays = snoozeDaysFor(a);
     return (
       <span style={{ fontWeight: 600 }}>
         {readableAction(a.action)}
         {storeName && a.merchantId != null ? (
-          <span style={{ fontWeight: 400, color: 'var(--text-secondary)' }}> · <button type="button" onClick={() => onOpenStore(a.merchantId!)}
+          <span style={sec}> · <button type="button" onClick={() => onOpenStore(a.merchantId!)}
             style={{ background: 'none', border: 'none', padding: 0, color: 'var(--primary-solid)', cursor: 'pointer', fontWeight: 600, fontSize: 'inherit' }}>{storeName}</button></span>
-        ) : storeName ? <span style={{ fontWeight: 400, color: 'var(--text-secondary)' }}> · {storeName}</span> : null}
+        ) : storeName ? <span style={sec}> · {storeName}</span> : null}
+        {owner && !storeName ? <span style={sec}> · {owner}</span> : null}
+        {stageLabel ? <span style={sec}> · {stageLabel}</span> : null}
+        {snoozeDays ? <span style={sec}> · for {snoozeDays} {snoozeDays === 1 ? 'day' : 'days'}</span> : null}
       </span>
     );
   };
 
-  // The actor and when it happened (and whether the owner was emailed).
-  const metaNode = (a: AdminAuditLogEntry) => (
-    <>
-      <div className="text-xs" style={{ color: 'var(--text-secondary)', wordBreak: 'break-all' }}>{a.actorName || 'Platform admin'}</div>
-      <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
-        {formatDateTime(a.createdAt)}
-        {a.emailSent === true ? ' · emailed owner' : a.emailSent === false ? ' · no email' : ''}
-      </div>
-    </>
-  );
+  // The actor and when it happened (and whether the owner was emailed). When the line above
+  // shows a shop, the owner name goes here so it is not lost.
+  const metaNode = (a: AdminAuditLogEntry) => {
+    const owner = ownerLabelFor(a);
+    const storeName = storeNameFor(a);
+    return (
+      <>
+        {owner && storeName ? (
+          <div className="text-xs" style={{ color: 'var(--text-secondary)', wordBreak: 'break-word' }}>{owner}</div>
+        ) : null}
+        <div className="text-xs" style={{ color: 'var(--text-secondary)', wordBreak: 'break-all' }}>{a.actorName || 'Platform admin'}</div>
+        <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
+          {formatDateTime(a.createdAt)}
+          {a.emailSent === true ? ' · emailed owner' : a.emailSent === false ? ' · no email' : ''}
+        </div>
+      </>
+    );
+  };
 
   // A feed, not a columnar table: no header row, two columns (what happened, by whom/when).
   const columns: TableColumn<AdminAuditLogEntry>[] = [

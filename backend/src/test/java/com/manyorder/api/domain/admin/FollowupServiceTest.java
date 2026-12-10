@@ -46,6 +46,7 @@ class FollowupServiceTest {
     @Autowired OrderRepository orderRepository;
     @Autowired ProductRepository productRepository;
     @Autowired FollowupDecisionRepository decisionRepository;
+    @Autowired AdminAuditLogRepository auditLogRepository;
 
     private static final AtomicLong UNIQ = new AtomicLong();
     private static final LocalDateTime NOW = LocalDateTime.now(ZoneOffset.UTC);
@@ -201,6 +202,59 @@ class FollowupServiceTest {
         }
         assertTrue(s.stageCounts().containsKey("all"));
         assertTrue(s.top().size() <= 5);
+    }
+
+    @Test
+    void recordsShopAndOwnerSnapshotsForContactSnoozeDoneReopen() {
+        String tag = uniq("snap");
+        User u = ownerNoProducts(tag, NOW.minusDays(10)); // an owner with one live shop
+        User admin = admin();
+        Merchant shop = merchantRepository.findAll().stream()
+                .filter(m -> u.getId().equals(m.getOwner().getId())).findFirst().orElseThrow();
+
+        // Owner subject: the row targets the user, names the owner, and carries no shop name.
+        service.logContact(admin, FollowupSubjectType.OWNER, u.getId());
+        AdminAuditLog oc = latest("CONTACT_WHATSAPP", "USER", u.getId());
+        assertEquals(u.getFullName(), oc.getTargetLabel());
+        assertNull(oc.getStoreName());
+
+        service.snooze(admin, FollowupSubjectType.OWNER, u.getId(), FollowupStage.NO_PRODUCTS.key(), 7);
+        AdminAuditLog os = latest("FOLLOWUP_SNOOZE", "USER", u.getId());
+        assertEquals(u.getFullName(), os.getTargetLabel());
+        assertEquals("no_products 7", os.getDetail()); // stage and length, for the feed
+
+        service.markDone(admin, FollowupSubjectType.OWNER, u.getId(), FollowupStage.NO_PRODUCTS.key());
+        assertEquals(u.getFullName(), latest("FOLLOWUP_DONE", "USER", u.getId()).getTargetLabel());
+
+        service.reopen(admin, FollowupSubjectType.OWNER, u.getId(), FollowupStage.NO_PRODUCTS.key());
+        assertEquals(u.getFullName(), latest("FOLLOWUP_REOPEN", "USER", u.getId()).getTargetLabel());
+
+        // Shop subject: the row targets the merchant and carries both the shop name and the owner.
+        String stage = FollowupStage.ORDERS_WAITING.key();
+        service.logContact(admin, FollowupSubjectType.SHOP, shop.getId());
+        assertSnapshot(latest("CONTACT_WHATSAPP", "MERCHANT", shop.getId()), shop.getName(), u.getFullName());
+
+        service.snooze(admin, FollowupSubjectType.SHOP, shop.getId(), stage, 7);
+        AdminAuditLog ss = latest("FOLLOWUP_SNOOZE", "MERCHANT", shop.getId());
+        assertSnapshot(ss, shop.getName(), u.getFullName());
+        assertEquals("orders_waiting 7", ss.getDetail());
+
+        service.markDone(admin, FollowupSubjectType.SHOP, shop.getId(), stage);
+        assertSnapshot(latest("FOLLOWUP_DONE", "MERCHANT", shop.getId()), shop.getName(), u.getFullName());
+
+        service.reopen(admin, FollowupSubjectType.SHOP, shop.getId(), stage);
+        assertSnapshot(latest("FOLLOWUP_REOPEN", "MERCHANT", shop.getId()), shop.getName(), u.getFullName());
+    }
+
+    private static void assertSnapshot(AdminAuditLog log, String storeName, String ownerLabel) {
+        assertEquals(storeName, log.getStoreName());
+        assertEquals(ownerLabel, log.getTargetLabel());
+    }
+
+    private AdminAuditLog latest(String action, String targetType, Long targetId) {
+        return auditLogRepository
+                .findTop1ByTargetTypeAndTargetIdAndActionOrderByCreatedAtDesc(targetType, targetId, action)
+                .orElseThrow();
     }
 
     // --- helpers ---

@@ -68,8 +68,12 @@ public class AdminUserController {
                         "This person was already reminded in the last " + REMIND_COOLDOWN_DAYS + " days."); });
         boolean sent = merchantActionMailer.sendReminderTo(user.getEmail(), user.getFullName(),
                 request.subject().trim(), request.message().trim());
+        // Snapshot the owner's name (or email when the name is missing) so the Activity feed
+        // names who was reminded, even after a later rename.
+        String ownerLabel = (user.getFullName() != null && !user.getFullName().isBlank())
+                ? user.getFullName() : user.getEmail();
         var entry = adminAuditService.record(admin, "REMIND_SIGNUP", "USER", userId, null,
-                null, sent, null, user.getFullName());
+                null, sent, null, ownerLabel);
         return new RemindResponse(sent, entry.getCreatedAt().toString());
     }
 

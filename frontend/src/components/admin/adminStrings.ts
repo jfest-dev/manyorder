@@ -51,6 +51,7 @@ export const ADMIN_STRINGS = {
       no_products: 'No products',
       no_orders: 'No orders',
       went_quiet: 'Went quiet',
+      selling: 'Selling',
       orders_waiting: 'Orders waiting',
     } as Record<string, string>,
     colOwner: 'Owner',

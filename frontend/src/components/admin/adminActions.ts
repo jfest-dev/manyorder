@@ -31,6 +31,11 @@ export const ACTION_LABEL: Record<string, string> = {
   UPDATE_ORDER_STATUS: 'Changed order status',
   UPDATE_ORDER_PAYMENT_STATUS: 'Changed payment status',
   REMIND_OWNER: 'Reminded owner',
+  REMIND_SIGNUP: 'Reminded owner to set up a shop',
+  CONTACT_WHATSAPP: 'Sent WhatsApp to owner',
+  FOLLOWUP_SNOOZE: 'Snoozed a follow-up',
+  FOLLOWUP_DONE: 'Marked a follow-up done',
+  FOLLOWUP_REOPEN: 'Reopened a follow-up',
 };
 
 /** Every audit action code the backend records. Mirrors AdminAuditActions on the Java
@@ -41,6 +46,13 @@ export const AUDIT_ACTIONS: string[] = [
   'CREATE_CUSTOMER', 'UPDATE_CUSTOMER', 'DELETE_CUSTOMER',
   'CREATE_DISCOUNT', 'UPDATE_DISCOUNT', 'DELETE_DISCOUNT', 'ACTIVATE_DISCOUNT', 'DEACTIVATE_DISCOUNT', 'REORDER_DISCOUNTS',
   'UPDATE_ORDER_STATUS', 'UPDATE_ORDER_PAYMENT_STATUS', 'REMIND_OWNER',
+  'REMIND_SIGNUP', 'CONTACT_WHATSAPP', 'FOLLOWUP_SNOOZE', 'FOLLOWUP_DONE', 'FOLLOWUP_REOPEN',
 ];
+
+/** Actions whose targetLabel snapshot is the owner's name (not a product or shop name), so
+ *  the Activity feed shows it as the person the action was about. */
+export const OWNER_LABEL_ACTIONS = new Set<string>([
+  'REMIND_SIGNUP', 'CONTACT_WHATSAPP', 'FOLLOWUP_SNOOZE', 'FOLLOWUP_DONE', 'FOLLOWUP_REOPEN',
+]);
 
 export const readableAction = (code: string): string => ACTION_LABEL[code] ?? code;

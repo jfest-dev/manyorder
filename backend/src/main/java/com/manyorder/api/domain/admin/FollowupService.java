@@ -322,7 +322,8 @@ public class FollowupService {
         requireStage(stageKey);
         LocalDateTime until = LocalDateTime.now(ZoneOffset.UTC).plusDays(days);
         upsert(subjectType, subjectId, stageKey, FollowupStatus.SNOOZED, until, admin.getId());
-        audit(admin, "FOLLOWUP_SNOOZE", subjectType, subjectId, stageKey);
+        // Record the stage and how long, so the Activity feed can say "Snoozed ... for 7 days".
+        audit(admin, "FOLLOWUP_SNOOZE", subjectType, subjectId, stageKey + " " + days);
     }
 
     @Transactional
@@ -344,11 +345,7 @@ public class FollowupService {
     public void logContact(User admin, FollowupSubjectType subjectType, Long subjectId) {
         // Record the WhatsApp open so "Last contact" is truthful, keyed the same way contacts
         // are read: a shop by its merchant id, an owner by their user id.
-        if (subjectType == FollowupSubjectType.SHOP) {
-            auditService.record(admin, "CONTACT_WHATSAPP", "MERCHANT", subjectId, subjectId, "whatsapp");
-        } else {
-            auditService.record(admin, "CONTACT_WHATSAPP", "USER", subjectId, null, "whatsapp");
-        }
+        record(admin, "CONTACT_WHATSAPP", subjectType, subjectId, "whatsapp");
     }
 
     private void upsert(FollowupSubjectType subjectType, Long subjectId, String stageKey,
@@ -363,12 +360,33 @@ public class FollowupService {
         }
     }
 
-    private void audit(User admin, String action, FollowupSubjectType subjectType, Long subjectId, String stageKey) {
+    private void audit(User admin, String action, FollowupSubjectType subjectType, Long subjectId, String detail) {
+        record(admin, action, subjectType, subjectId, detail);
+    }
+
+    /**
+     * The one place every follow-up action is recorded, so no caller can forget the snapshots.
+     * It saves the shop name as storeName when the subject is a shop, and the owner's full name
+     * (falling back to their email) as targetLabel, so the Activity feed names who it was for
+     * even after a later rename or removal.
+     */
+    private void record(User admin, String action, FollowupSubjectType subjectType, Long subjectId, String detail) {
         if (subjectType == FollowupSubjectType.SHOP) {
-            auditService.record(admin, action, "MERCHANT", subjectId, subjectId, stageKey);
+            Merchant m = merchantRepository.findById(subjectId).orElse(null);
+            String storeName = m == null ? null : m.getName();
+            String ownerLabel = m == null ? null : ownerLabel(m.getOwner());
+            auditService.record(admin, action, "MERCHANT", subjectId, subjectId, detail, null, storeName, ownerLabel);
         } else {
-            auditService.record(admin, action, "USER", subjectId, null, stageKey);
+            String ownerLabel = userRepository.findById(subjectId).map(FollowupService::ownerLabel).orElse(null);
+            auditService.record(admin, action, "USER", subjectId, null, detail, null, null, ownerLabel);
         }
+    }
+
+    /** The owner's full name, or their email when the name is missing, for the feed. */
+    private static String ownerLabel(User u) {
+        if (u == null) return null;
+        String name = u.getFullName();
+        return (name != null && !name.isBlank()) ? name : u.getEmail();
     }
 
     private static void requireStage(String stageKey) {

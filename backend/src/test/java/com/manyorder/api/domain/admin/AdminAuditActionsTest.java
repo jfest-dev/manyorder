@@ -28,7 +28,8 @@ class AdminAuditActionsTest {
             "CREATE_PRODUCT", "UPDATE_PRODUCT", "DELETE_PRODUCT", "ACTIVATE_PRODUCT", "DEACTIVATE_PRODUCT", "REORDER_PRODUCTS",
             "CREATE_CUSTOMER", "UPDATE_CUSTOMER", "DELETE_CUSTOMER",
             "CREATE_DISCOUNT", "UPDATE_DISCOUNT", "DELETE_DISCOUNT", "ACTIVATE_DISCOUNT", "DEACTIVATE_DISCOUNT", "REORDER_DISCOUNTS",
-            "UPDATE_ORDER_STATUS", "UPDATE_ORDER_PAYMENT_STATUS", "REMIND_OWNER"));
+            "UPDATE_ORDER_STATUS", "UPDATE_ORDER_PAYMENT_STATUS", "REMIND_OWNER",
+            "REMIND_SIGNUP", "CONTACT_WHATSAPP", "FOLLOWUP_SNOOZE", "FOLLOWUP_DONE", "FOLLOWUP_REOPEN"));
 
     private static final Path ADMIN = Path.of("src/main/java/com/manyorder/api/domain/admin");
 
@@ -41,6 +42,12 @@ class AdminAuditActionsTest {
         Path mc = ADMIN.resolve("AdminMerchantController.java");
         collect(mc, Pattern.compile("record\\(\\s*\\w+\\s*,\\s*\"([A-Z_]{4,})\""), used);
         collect(mc, Pattern.compile("setProtection\\([^,]+,[^,]+,\\s*\"([A-Z_]{4,})\""), used);
+        // Follow-up actions: recorded through FollowupService's audit(...) / record(...) helpers,
+        // and the signup reminder in AdminUserController. Match only the action argument (the
+        // literal right after admin), so target-type literals like "USER" are not mistaken for one.
+        Pattern followup = Pattern.compile("(?:audit|record)\\(\\s*admin\\s*,\\s*\"([A-Z_]{4,})\"");
+        collect(ADMIN.resolve("FollowupService.java"), followup, used);
+        collect(ADMIN.resolve("AdminUserController.java"), followup, used);
 
         Set<String> unknown = new TreeSet<>(used);
         unknown.removeAll(KNOWN);

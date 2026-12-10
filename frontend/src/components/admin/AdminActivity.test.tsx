@@ -74,6 +74,44 @@ describe('AdminActivity', () => {
     expect(screen.queryByText('DEACTIVATE_PRODUCT')).toBeNull();
   });
 
+  it('shows the owner name for a follow-up on an owner with no shop, and no shop link', async () => {
+    auditLog.mockResolvedValue([
+      { id: 1, actorEmail: 'admin@manyorder.app', actorName: 'Dana Admin', action: 'CONTACT_WHATSAPP',
+        targetType: 'USER', targetId: 51, merchantId: null, detail: 'whatsapp', createdAt: '2026-10-02T09:00:00',
+        storeName: null, targetLabel: 'Offer Verify' },
+    ]);
+    const onOpenStore = vi.fn();
+    render(<AdminActivity onOpenStore={onOpenStore} />);
+
+    expect(await screen.findByText('Sent WhatsApp to owner', { exact: false })).toBeTruthy();
+    // The owner name stands in for the shop, and there is no clickable store.
+    expect(screen.getByText('Offer Verify', { exact: false })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Offer Verify' })).toBeNull();
+    // The raw code never reaches the screen, and the "whatsapp" detail marker is not rendered
+    // as a stage (the line is just the action and the owner name).
+    expect(screen.queryByText('CONTACT_WHATSAPP')).toBeNull();
+    expect(screen.getByText('Sent WhatsApp to owner', { exact: false }).textContent).toBe('Sent WhatsApp to owner · Offer Verify');
+  });
+
+  it('shows the stage and snooze length in plain words, with the shop link and owner name', async () => {
+    auditLog.mockResolvedValue([
+      { id: 1, actorEmail: 'admin@manyorder.app', actorName: 'Dana Admin', action: 'FOLLOWUP_SNOOZE',
+        targetType: 'MERCHANT', targetId: 5, merchantId: 5, detail: 'orders_waiting 7', createdAt: '2026-10-02T09:00:00',
+        storeName: 'Offer Shop', targetLabel: 'Offer Verify' },
+    ]);
+    const onOpenStore = vi.fn();
+    render(<AdminActivity onOpenStore={onOpenStore} />);
+
+    expect(await screen.findByText('Snoozed a follow-up', { exact: false })).toBeTruthy();
+    // Shop is a clickable link on line one; the owner name shows too; stage and length are plain words.
+    expect(screen.getByRole('button', { name: 'Offer Shop' })).toBeTruthy();
+    expect(screen.getByText('Offer Verify')).toBeTruthy();
+    expect(screen.getByText('Orders waiting', { exact: false })).toBeTruthy();
+    expect(screen.getByText('for 7 days', { exact: false })).toBeTruthy();
+    // No raw stage key on screen.
+    expect(screen.queryByText('orders_waiting', { exact: false })).toBeNull();
+  });
+
   it('does not repeat the shop id or address', async () => {
     auditLog.mockResolvedValue([
       { id: 1, actorEmail: 'admin@manyorder.app', action: 'SUSPEND_MERCHANT', targetType: 'MERCHANT',
