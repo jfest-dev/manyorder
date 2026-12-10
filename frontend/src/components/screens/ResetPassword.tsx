@@ -28,6 +28,11 @@ export function ResetPassword() {
   const submit = async () => {
     setError(null);
     const trimmedPassword = password.trim();
+    // The button is no longer disabled on empty fields, so guard an empty submit.
+    if (!trimmedPassword || !confirm.trim()) {
+      setError('Enter and confirm your new password.');
+      return;
+    }
     const strengthError = validatePassword(trimmedPassword);
     if (strengthError) {
       setError(strengthError);
@@ -83,30 +88,33 @@ export function ResetPassword() {
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          <PasswordField
-            label="New Password"
-            placeholder={PASSWORD_RULE_TEXT}
-            value={password}
-            onChange={setPassword}
-            autoComplete="new-password"
-            required
-          />
-          <PasswordField
-            label="Confirm New Password"
-            placeholder="Repeat your password"
-            value={confirm}
-            onChange={setConfirm}
-            autoComplete="new-password"
-            required
-          />
+          {/* A real form so pressing Enter in either field submits. */}
+          <form noValidate onSubmit={(e) => { e.preventDefault(); void submit(); }} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <PasswordField
+              label="New Password"
+              placeholder={PASSWORD_RULE_TEXT}
+              value={password}
+              onChange={setPassword}
+              autoComplete="new-password"
+              required
+            />
+            <PasswordField
+              label="Confirm New Password"
+              placeholder="Repeat your password"
+              value={confirm}
+              onChange={setConfirm}
+              autoComplete="new-password"
+              required
+            />
 
-          {error && <p className="text-small" style={{ color: 'var(--error-color)' }}>{error}</p>}
+            {error && <p className="text-small" style={{ color: 'var(--error-color)' }}>{error}</p>}
 
-          <Button variant="primary" fullWidth onClick={submit} disabled={busy || !password || !confirm}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', justifyContent: 'center' }}>
-              <Lock size={14} /> {busy ? 'Updating…' : 'Update password'}
-            </span>
-          </Button>
+            <Button variant="primary" fullWidth type="submit" disabled={busy}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', justifyContent: 'center' }}>
+                <Lock size={14} /> {busy ? 'Updating…' : 'Update password'}
+              </span>
+            </Button>
+          </form>
 
           <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '16px', textAlign: 'center' }}>
             <button

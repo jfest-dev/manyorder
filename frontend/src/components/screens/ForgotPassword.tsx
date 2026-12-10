@@ -73,22 +73,25 @@ export function ForgotPassword() {
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          <FieldInput
-            label="Email Address"
-            type="email"
-            placeholder="you@example.com"
-            value={email}
-            onChange={setEmail}
-            required
-          />
+          {/* A real form so pressing Enter in the email field submits. */}
+          <form noValidate onSubmit={(e) => { e.preventDefault(); void submit(); }} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <FieldInput
+              label="Email Address"
+              type="email"
+              placeholder="you@example.com"
+              value={email}
+              onChange={setEmail}
+              required
+            />
 
-          {error && <p className="text-small" style={{ color: 'var(--error-color)' }}>{error}</p>}
+            {error && <p className="text-small" style={{ color: 'var(--error-color)' }}>{error}</p>}
 
-          <Button variant="primary" fullWidth onClick={submit} disabled={busy || !email}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', justifyContent: 'center' }}>
-              <Mail size={14} /> {busy ? 'Sending…' : 'Send reset link'}
-            </span>
-          </Button>
+            <Button variant="primary" fullWidth type="submit" disabled={busy}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', justifyContent: 'center' }}>
+                <Mail size={14} /> {busy ? 'Sending…' : 'Send reset link'}
+              </span>
+            </Button>
+          </form>
 
           <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '16px', textAlign: 'center' }}>
             <button

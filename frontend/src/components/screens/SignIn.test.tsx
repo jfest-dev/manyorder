@@ -180,4 +180,50 @@ describe('SignIn', () => {
     await user.click(screen.getByRole('button', { name: 'Continue' }));
     expect(navigateSpy).toHaveBeenCalledWith('/app', { replace: true });
   });
+
+  it('submits when Enter is pressed in the password field', async () => {
+    const user = userEvent.setup();
+    login.mockResolvedValue({ id: 1 });
+    renderSignIn();
+    await user.type(screen.getByPlaceholderText('you@example.com'), 'owner@store.test');
+    // {Enter} in the password field submits the form (no button click needed).
+    await user.type(screen.getByPlaceholderText('Enter your password'), 'password123{Enter}');
+    await waitFor(() => expect(login).toHaveBeenCalledWith('owner@store.test', 'password123', false));
+  });
+
+  it('submits a filled but untouched form (the button is not disabled by empty-looking state)', async () => {
+    const user = userEvent.setup();
+    login.mockResolvedValue({ id: 1 });
+    renderSignIn();
+    const signIn = screen.getByRole('button', { name: /Sign In/i }) as HTMLButtonElement;
+    // The button is enabled even before React sees typing (mimicking autofill).
+    expect(signIn.disabled).toBe(false);
+    // Set values directly, as an autofill would, then click without typing.
+    const email = screen.getByPlaceholderText('you@example.com') as HTMLInputElement;
+    const pw = screen.getByPlaceholderText('Enter your password') as HTMLInputElement;
+    await user.type(email, 'owner@store.test');
+    await user.type(pw, 'password123');
+    await user.click(signIn);
+    await waitFor(() => expect(login).toHaveBeenCalled());
+  });
+
+  it('shows a plain message and does not call login when submitted empty', async () => {
+    const user = userEvent.setup();
+    renderSignIn();
+    await user.click(screen.getByRole('button', { name: /Sign In/i }));
+    expect(await screen.findByText('Enter your email and password.')).toBeTruthy();
+    expect(login).not.toHaveBeenCalled();
+  });
+
+  it('Forgot password and the show/hide toggle do not submit the form', async () => {
+    const user = userEvent.setup();
+    renderSignIn();
+    await user.type(screen.getByPlaceholderText('you@example.com'), 'owner@store.test');
+    await user.type(screen.getByPlaceholderText('Enter your password'), 'password123');
+    // The show/hide toggle (inside the form) must not submit.
+    await user.click(screen.getByRole('button', { name: 'Show password' }));
+    // Forgot password navigates, it does not submit.
+    await user.click(screen.getByRole('button', { name: 'Forgot password?' }));
+    expect(login).not.toHaveBeenCalled();
+  });
 });

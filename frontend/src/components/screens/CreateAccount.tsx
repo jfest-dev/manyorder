@@ -27,6 +27,12 @@ export function CreateAccount() {
   const submit = async () => {
     setError(null);
     const trimmedEmail = email.trim();
+    // The button is no longer disabled on empty fields (autofill can leave them
+    // looking empty), so guard an empty submit here with a plain message.
+    if (!fullName.trim() || !trimmedEmail || !password.trim() || !confirm.trim()) {
+      setError('Fill in all the fields.');
+      return;
+    }
     if (!EMAIL_RE.test(trimmedEmail)) {
       setError('Enter a valid email address.');
       return;
@@ -63,21 +69,25 @@ export function CreateAccount() {
       subtitle="Set up your account first. Your store comes next"
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-        <FieldInput label="Full Name" placeholder="Jane Tan" value={fullName} onChange={setFullName} autoComplete="name" required />
-        <FieldInput label="Email Address" type="email" placeholder="you@example.com" value={email} onChange={setEmail} autoComplete="email" required />
-        <PasswordField label="Password" placeholder={PASSWORD_RULE_TEXT} value={password} onChange={setPassword} autoComplete="new-password" required />
-        <PasswordField label="Confirm Password" placeholder="Repeat your password" value={confirm} onChange={setConfirm} autoComplete="new-password" required />
+        {/* A real form so pressing Enter in any field submits. The Google button and
+            footer stay outside it. */}
+        <form noValidate onSubmit={(e) => { e.preventDefault(); void submit(); }} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <FieldInput label="Full Name" placeholder="Jane Tan" value={fullName} onChange={setFullName} autoComplete="name" required />
+          <FieldInput label="Email Address" type="email" placeholder="you@example.com" value={email} onChange={setEmail} autoComplete="email" required />
+          <PasswordField label="Password" placeholder={PASSWORD_RULE_TEXT} value={password} onChange={setPassword} autoComplete="new-password" required />
+          <PasswordField label="Confirm Password" placeholder="Repeat your password" value={confirm} onChange={setConfirm} autoComplete="new-password" required />
 
-        {error && <p className="text-small" style={{ color: 'var(--error-color)' }}>{error}</p>}
+          {error && <p className="text-small" style={{ color: 'var(--error-color)' }}>{error}</p>}
 
-        <Button
-          variant="primary"
-          fullWidth
-          onClick={submit}
-          disabled={busy || !fullName || !email || !password || !confirm}
-        >
-          {busy ? 'Creating account…' : 'Create Account'}
-        </Button>
+          <Button
+            variant="primary"
+            fullWidth
+            type="submit"
+            disabled={busy}
+          >
+            {busy ? 'Creating account…' : 'Create Account'}
+          </Button>
+        </form>
 
         <GoogleSignInButton
           onCredential={async (idToken) => {

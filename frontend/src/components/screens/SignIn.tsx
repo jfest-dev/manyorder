@@ -68,6 +68,12 @@ export function SignIn() {
   const submit = async () => {
     setError(null);
     const trimmedEmail = email.trim();
+    // The button is no longer disabled when the fields look empty (autofill can leave
+    // them looking empty), so guard an empty submit here with a plain message.
+    if (!trimmedEmail || !password.trim()) {
+      setError('Enter your email and password.');
+      return;
+    }
     if (!EMAIL_RE.test(trimmedEmail)) {
       setError('Enter a valid email address.');
       return;
@@ -115,58 +121,62 @@ export function SignIn() {
             {notice}
           </p>
         )}
-        <FieldInput
-          label="Email Address"
-          type="email"
-          autoComplete="email"
-          placeholder="you@example.com"
-          value={email}
-          onChange={setEmail}
-          required
-        />
+        {/* A real form so pressing Enter in any field submits. The Google button and the
+            footer stay outside it, so the Google button is still drawn once and memoized. */}
+        <form noValidate onSubmit={(e) => { e.preventDefault(); void submit(); }} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <FieldInput
+            label="Email Address"
+            type="email"
+            autoComplete="email"
+            placeholder="you@example.com"
+            value={email}
+            onChange={setEmail}
+            required
+          />
 
-        <PasswordField
-          label="Password"
-          placeholder="Enter your password"
-          value={password}
-          onChange={setPassword}
-          autoComplete="current-password"
-          required
-        />
+          <PasswordField
+            label="Password"
+            placeholder="Enter your password"
+            value={password}
+            onChange={setPassword}
+            autoComplete="current-password"
+            required
+          />
 
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <label className="text-small" style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-            <Checkbox checked={remember} onChange={setRemember} ariaLabel="Remember me" />
-            Remember me
-          </label>
-          <button
-            type="button"
-            className="text-small"
-            onClick={() => navigate('/forgot-password')}
-            style={{ background: 'none', border: 'none', padding: 0, color: 'var(--text-secondary)', textDecoration: 'underline', cursor: 'pointer' }}
-          >
-            Forgot password?
-          </button>
-        </div>
-
-        {error && (
-          <div className="text-small" style={{ color: 'var(--error-color)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
-            <span>{renderError(error)}</span>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <label className="text-small" style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
+              <Checkbox checked={remember} onChange={setRemember} ariaLabel="Remember me" />
+              Remember me
+            </label>
             <button
               type="button"
+              className="text-small"
               onClick={() => navigate('/forgot-password')}
               style={{ background: 'none', border: 'none', padding: 0, color: 'var(--text-secondary)', textDecoration: 'underline', cursor: 'pointer' }}
             >
               Forgot password?
             </button>
           </div>
-        )}
 
-        <Button variant="primary" fullWidth onClick={submit} disabled={busy || !email || !password}>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', justifyContent: 'center' }}>
-            <Lock size={14} /> {busy ? 'Signing in…' : 'Sign In'}
-          </span>
-        </Button>
+          {error && (
+            <div className="text-small" style={{ color: 'var(--error-color)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
+              <span>{renderError(error)}</span>
+              <button
+                type="button"
+                onClick={() => navigate('/forgot-password')}
+                style={{ background: 'none', border: 'none', padding: 0, color: 'var(--text-secondary)', textDecoration: 'underline', cursor: 'pointer' }}
+              >
+                Forgot password?
+              </button>
+            </div>
+          )}
+
+          <Button variant="primary" fullWidth type="submit" disabled={busy}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', justifyContent: 'center' }}>
+              <Lock size={14} /> {busy ? 'Signing in…' : 'Sign In'}
+            </span>
+          </Button>
+        </form>
 
         <GoogleSignInButton onCredential={handleGoogleCredential} />
 

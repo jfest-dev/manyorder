@@ -8,6 +8,17 @@ if (typeof window !== 'undefined') {
   if (!proto.releasePointerCapture) proto.releasePointerCapture = () => {};
   if (!proto.scrollIntoView) proto.scrollIntoView = () => {};
 
+  // jsdom has no ResizeObserver; Radix (e.g. a Checkbox inside a form) measures with
+  // it. A no-op observer is enough for tests, where nothing resizes.
+  if (typeof (window as any).ResizeObserver === 'undefined') {
+    (window as any).ResizeObserver = class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    };
+    (globalThis as any).ResizeObserver = (window as any).ResizeObserver;
+  }
+
   // jsdom has no matchMedia; default to the desktop breakpoint so components using
   // useMediaQuery render. Tests that need a phone call mockMatchMedia(true).
   if (!window.matchMedia) {
