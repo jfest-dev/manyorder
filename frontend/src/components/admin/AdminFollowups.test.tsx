@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, cleanup, waitFor } from '@testing-library/react';
+import { render, screen, cleanup, waitFor, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { mockMatchMedia } from '../../test-utils/matchMedia';
 
@@ -312,11 +312,13 @@ describe('Per-stage email templates', () => {
 describe('Per-stage WhatsApp message', () => {
   let openSpy: ReturnType<typeof vi.fn>;
   beforeEach(() => {
-    openSpy = vi.fn();
+    // Return a truthy window so the handler does not take the popup-blocked fallback.
+    openSpy = vi.fn().mockReturnValue({} as Window);
     vi.spyOn(window, 'open').mockImplementation(openSpy as unknown as typeof window.open);
   });
   const waRow = (over: Partial<AdminFollowupRow>): AdminFollowupRow =>
     ({ ...BEN, phone: '+6590000000', ...over });
+  // Open the detail and click Open WhatsApp. Does NOT confirm the message was sent.
   const openWa = async (row: AdminFollowupRow, clickText: string | RegExp) => {
     const user = userEvent.setup();
     const onChanged = vi.fn();
@@ -324,19 +326,45 @@ describe('Per-stage WhatsApp message', () => {
     await user.click(screen.getByText(clickText));
     await user.click(screen.getByRole('button', { name: 'Open WhatsApp' }));
     await waitFor(() => expect(openSpy).toHaveBeenCalled());
-    return { onChanged };
+    return { user, onChanged };
   };
   const openedUrl = () => openSpy.mock.calls[0][0] as string;
   const openedMessage = () => decodeURIComponent(openedUrl().split('?text=')[1]);
 
-  it('no_shop opens the signup message, records the contact, and refreshes Last contact', async () => {
-    const { onChanged } = await openWa({ ...ADA, phone: '+6590000000' }, 'Ada Lovelace');
+  it('opens WhatsApp in the same tick as the click, before any contact request', async () => {
+    // A contact request that never resolves: if the open were gated behind an await it would not
+    // have run yet when the synchronous click dispatch returns.
+    followupContact.mockImplementation(() => new Promise<never>(() => {}));
+    const user = userEvent.setup();
+    render(<FollowupsCard summary={{ ...SUMMARY, top: [waRow({ stage: 'no_orders', shopName: 'Tea House' })] }}
+      onViewAll={vi.fn()} onOpenStore={vi.fn()} onChanged={vi.fn()} />);
+    await user.click(screen.getByText('Ben Shop'));
+    fireEvent.click(screen.getByRole('button', { name: 'Open WhatsApp' })); // synchronous dispatch
+    expect(openSpy).toHaveBeenCalledTimes(1); // opened in the same tick, not after an await
+    expect(followupContact).not.toHaveBeenCalled(); // and nothing recorded on open
+  });
+
+  it('no_shop opens the signup message and records only after "Yes, I sent it"', async () => {
+    const { user, onChanged } = await openWa({ ...ADA, phone: '+6590000000' }, 'Ada Lovelace');
     expect(openedUrl()).toContain('wa.me/6590000000?text=');
     expect(openedMessage()).toContain('Hi Ada Lovelace, this is the ManyOrder team. Thanks for signing up!');
     // The old single message is gone.
     expect(openedMessage()).not.toContain('A quick note from ManyOrder');
-    expect(followupContact).toHaveBeenCalledWith({ subjectType: 'owner', subjectId: 9 });
-    expect(onChanged).toHaveBeenCalled(); // so the list reloads and Last contact updates
+    // Nothing recorded on open.
+    expect(followupContact).not.toHaveBeenCalled();
+    // Confirming the send records the contact once and refreshes Last contact.
+    await user.click(screen.getByRole('button', { name: 'Yes, I sent it' }));
+    await waitFor(() => expect(followupContact).toHaveBeenCalledWith({ subjectType: 'owner', subjectId: 9 }));
+    expect(followupContact).toHaveBeenCalledTimes(1);
+    expect(onChanged).toHaveBeenCalled();
+  });
+
+  it('"Not yet" records no contact and dismisses the question', async () => {
+    const { user } = await openWa(waRow({ stage: 'no_orders', shopName: 'Tea House' }), 'Ben Shop');
+    expect(screen.getByText('Did you send the message?')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Not yet' }));
+    expect(followupContact).not.toHaveBeenCalled();
+    expect(screen.queryByText('Did you send the message?')).toBeNull();
   });
 
   it('no_orders prefills the numbered list with newlines preserved in the link', async () => {
@@ -347,10 +375,12 @@ describe('Per-stage WhatsApp message', () => {
     expect(openedUrl()).toContain('%0A2.%20Put%20the%20link'); // the newline is URL-encoded
   });
 
-  it('orders_waiting opens the waiting message for a shop subject', async () => {
-    await openWa(waRow({ subjectType: 'shop', subjectId: 50, stage: 'orders_waiting', shopName: 'Tea House' }), 'Ben Shop');
+  it('orders_waiting opens the waiting message and records the shop after "Yes"', async () => {
+    const { user } = await openWa(waRow({ subjectType: 'shop', subjectId: 50, stage: 'orders_waiting', shopName: 'Tea House' }), 'Ben Shop');
     expect(openedMessage()).toContain('There are new orders at Tea House waiting for you to confirm');
-    expect(followupContact).toHaveBeenCalledWith({ subjectType: 'shop', subjectId: 50 });
+    expect(followupContact).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Yes, I sent it' }));
+    await waitFor(() => expect(followupContact).toHaveBeenCalledWith({ subjectType: 'shop', subjectId: 50 }));
   });
 
   it('falls back to "there" and "your shop" when the name and shop are missing', async () => {
@@ -364,5 +394,13 @@ describe('Per-stage WhatsApp message', () => {
     render(<FollowupsCard summary={{ ...SUMMARY, top: [{ ...BEN, phone: null }] }} onViewAll={vi.fn()} onOpenStore={vi.fn()} onChanged={vi.fn()} />);
     await user.click(screen.getByText('Ben Shop'));
     expect(screen.queryByRole('button', { name: 'Open WhatsApp' })).toBeNull();
+  });
+
+  it('Send email does not show the "Did you send the message?" question', async () => {
+    const user = userEvent.setup();
+    render(<FollowupsCard summary={{ ...SUMMARY, top: [BEN] }} onViewAll={vi.fn()} onOpenStore={vi.fn()} onChanged={vi.fn()} />);
+    await user.click(screen.getByText('Ben Shop'));
+    await user.click(screen.getByRole('button', { name: 'Send email' }));
+    expect(screen.queryByText('Did you send the message?')).toBeNull();
   });
 });

@@ -310,21 +310,30 @@ function FollowupDetail({ row, onClose, onChanged, onToast, onOpenStore }: {
   const snooze = (days: number) => run(() => adminApi.followupSnooze({ ...subject, stage: row.stage, days }), S.followups.toast.snoozed);
   const markDone = () => run(() => adminApi.followupDone({ ...subject, stage: row.stage }), S.followups.toast.done);
   const reopen = () => run(() => adminApi.followupReopen({ ...subject, stage: row.stage }), S.followups.toast.reopened);
-  // Opening WhatsApp prefills the stage message (edited inside WhatsApp before sending) and
-  // records the contact, so "Last contact" updates on reload. waLink URL-encodes the text, so the
-  // newlines and numbered lists survive in the prefilled message.
-  const openWhatsapp = async () => {
+  // Opening WhatsApp prefills the stage message (edited inside WhatsApp before sending). waLink
+  // URL-encodes the text, so the newlines and numbered lists survive. The link opens
+  // synchronously inside the click, before any await, so the browser treats it as the user's own
+  // gesture and does not block the tab as a popup. Nothing is recorded here: the admin confirms
+  // the message was actually sent before a contact is logged.
+  const openWhatsapp = () => {
     const url = waLink(row.phone, fill(stageTemplate.whatsapp));
     if (!url) return;
-    try { await adminApi.followupContact(subject); } catch { /* opening still proceeds */ }
-    window.open(url, '_blank', 'noopener');
-    onToast(S.followups.toast.contact);
-    onChanged();
+    const win = window.open(url, '_blank', 'noopener');
+    if (!win) window.location.href = url; // a blocked popup falls back to the same tab
+    setAskedWaSent(true);
+  };
+  // "Yes, I sent it" records the contact (and refreshes Last contact); "Not yet" records nothing.
+  const confirmWaSent = () => {
+    setAskedWaSent(false);
+    run(async () => { await adminApi.followupContact(subject); }, S.followups.toast.contact);
   };
   const [preview, setPreview] = useState<{ subject: string; message: string } | null>(null);
   const [sending, setSending] = useState(false);
   const [emailError, setEmailError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  // After opening WhatsApp, ask whether the message was actually sent before recording a contact.
+  // The question lives with the detail, so it clears when the detail closes.
+  const [askedWaSent, setAskedWaSent] = useState(false);
   const copyEmail = () => {
     if (!row.email) return;
     navigator.clipboard?.writeText(row.email).catch(() => {});
@@ -413,6 +422,15 @@ function FollowupDetail({ row, onClose, onChanged, onToast, onOpenStore }: {
             </>
           )}
       </div>
+
+      {/* After opening WhatsApp, record a contact only once the admin confirms the message was sent. */}
+      {askedWaSent && (
+        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+          <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>{D.waSentQuestion}</span>
+          <Button variant="primary" size="small" onClick={confirmWaSent} disabled={busy}>{D.waSentYes}</Button>
+          <Button variant="secondary" size="small" onClick={() => setAskedWaSent(false)} disabled={busy}>{D.waSentNo}</Button>
+        </div>
+      )}
     </div>
   );
 
