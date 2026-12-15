@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, cleanup } from '@testing-library/react';
+import { render, screen, cleanup, within } from '@testing-library/react';
 import { mockMatchMedia } from '../../test-utils/matchMedia';
 
 // The admin top bar and the page body share one centred 1200px frame with the same side
@@ -70,39 +70,49 @@ beforeEach(() => {
   searchMock.mockReset().mockResolvedValue({ content: [], totalElements: 0, totalPages: 1, page: 1 });
 });
 
-describe('AdminApp frame alignment', () => {
-  it('puts the top bar content and the page body in the same centred 1200 frame with the same side gap', async () => {
-    const { container } = renderAdmin();
-    await screen.findByText('What happened');
-
-    const header = container.querySelector('header') as HTMLElement;
-    const headerFrame = header.firstElementChild as HTMLElement;
-    const bodyFrame = header.nextElementSibling as HTMLElement;
-
-    // Both frames are centred at the same max width.
-    expect(headerFrame.style.maxWidth).toBe('1200px');
-    expect(bodyFrame.style.maxWidth).toBe('1200px');
-    expect(headerFrame.style.margin).toContain('auto');
-    expect(bodyFrame.style.margin).toContain('auto');
-
-    // Same side gap (24 on desktop) on both frames.
-    expect(headerFrame.style.padding).toBe('14px 24px');
-    expect(bodyFrame.style.padding).toBe('0px 24px');
-  });
-
-  it('drops the admin 20px paddings: the sidebar insets its items and content uses the shared 24px gap', async () => {
-    const { container } = renderAdmin();
+describe('AdminApp desktop layout matches the merchant shell', () => {
+  it('makes the sidebar a flush, full-height sticky 256 white column with a right border', async () => {
+    renderAdmin();
     await screen.findByText('What happened');
 
     const nav = screen.getByRole('navigation', { name: 'Admin sections' }) as HTMLElement;
-    const main = container.querySelector('main[data-app-content]') as HTMLElement;
 
-    // The sidebar keeps the shared 24px vertical gap and insets its items 8px, like the
-    // merchant sidebar; the content keeps the 24px vertical gap with no horizontal padding.
+    // Flush to the left edge and full height, kept in view by sticky (so the window, not an
+    // inner box, stays the scroller for scroll restoration).
+    expect(nav.style.position).toBe('sticky');
+    expect(nav.style.top).toBe('0px');
+    expect(nav.style.height).toBe('100dvh');
+    // A 256 white column with a 1px right border, like the merchant sidebar; items inset 8.
+    expect(nav.style.width).toBe('256px');
+    expect(nav.style.background).toBe('var(--bg-card)');
+    expect(nav.style.borderRight).toContain('1px');
     expect(nav.style.padding).toBe('24px 8px');
-    expect(main.style.padding).toBe('24px 0px');
-    // The old stray value is gone.
-    expect(nav.style.padding).not.toContain('20px');
-    expect(main.style.padding).not.toContain('20px');
+  });
+
+  it('puts a 56px sticky top bar in the right column and the merchant page padding on the content, with no centred 1200 frame or full-width header strip', async () => {
+    const { container } = renderAdmin();
+    await screen.findByText('What happened');
+
+    // No full-width header strip on desktop any more.
+    expect(container.querySelector('header')).toBeNull();
+
+    const main = container.querySelector('main[data-app-content]') as HTMLElement;
+    // Merchant page padding on all sides (24 on desktop), not just the vertical.
+    expect(main.style.padding).toBe('24px');
+    expect(main.style.overflowAnchor).toBe('none');
+
+    // The top bar sits just above the content in the right column: 56px, white, sticky.
+    const topbar = main.previousElementSibling as HTMLElement;
+    expect(topbar.style.height).toBe('56px');
+    expect(topbar.style.position).toBe('sticky');
+    expect(topbar.style.top).toBe('0px');
+    expect(topbar.style.background).toBe('var(--bg-card)');
+    // The brand and Log out live in the top bar.
+    expect(within(topbar).getByText('ManyOrder')).toBeTruthy();
+    expect(within(topbar).getByRole('button', { name: 'Log out' })).toBeTruthy();
+
+    // Nothing is capped at the old centred 1200 width any more.
+    const capped = [...container.querySelectorAll<HTMLElement>('*')].some((el) => el.style?.maxWidth === '1200px');
+    expect(capped).toBe(false);
   });
 });

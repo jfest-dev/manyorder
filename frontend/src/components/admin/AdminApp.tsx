@@ -231,47 +231,60 @@ export function AdminApp() {
   };
 
   return (
-    <div className="admin-console" style={{ minHeight: '100vh', background: 'var(--bg-app)' }}>
-      <header style={{ borderBottom: '1px solid var(--border-subtle)', background: 'var(--bg-card)' }}>
-       <div style={{ width: '100%', maxWidth: 1200, margin: '0 auto', padding: `14px ${pad}px`,
-         display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-          {isMobile && (
-            <button type="button" aria-label="Open navigation" onClick={() => setDrawerOpen(true)}
-              style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 44, height: 44,
-                margin: '-10px 0', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-primary)' }}>
-              <Menu size={22} />
-            </button>
-          )}
-          {/* Brand in the navbar, mirroring the merchant top bar: logo mark always,
-              the wordmark alongside it on desktop. */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flexShrink: 0 }}>
-            <img src={logoImage} alt="ManyOrder" style={{ width: 32, height: 32, borderRadius: 6, flexShrink: 0 }} />
-            {!isMobile && <span style={{ fontSize: 16, fontWeight: 600, color: 'var(--text-primary)' }}>ManyOrder</span>}
-          </div>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
-          {/* The admin email is not shown here; the sidebar already says Platform Admin. */}
-          <Button variant="secondary" onClick={logout}>Log out</Button>
-        </div>
-       </div>
-      </header>
+    <div className="admin-console" style={{ minHeight: '100vh', background: 'var(--bg-app)', display: isMobile ? 'block' : 'flex', alignItems: isMobile ? undefined : 'flex-start' }}>
+      {/* Desktop: the sidebar is a 256 white column flush to the left screen edge, with a
+          1px right border, like the merchant sidebar. It is sticky and 100dvh so the window
+          keeps scrolling (the admin scroll restoration relies on the document scroller)
+          while the menu stays in view. On phones the drawer replaces it. */}
+      {!isMobile && (
+        <nav aria-label="Admin sections" style={{ position: 'sticky', top: 0, alignSelf: 'flex-start', height: '100dvh', width: 256, flexShrink: 0, background: 'var(--bg-card)', borderRight: '1px solid var(--border-subtle)', padding: `${pad}px 8px`, display: 'flex', flexDirection: 'column', gap: 4, overflowY: 'auto' }}>
+          <SidebarBrand />
+          {NAV.map((n) => (
+            <NavItem key={n.key} icon={n.icon} label={n.label} active={!selected && section === n.key} onClick={() => goSection(n.key)} />
+          ))}
+        </nav>
+      )}
 
-      <div style={{ display: 'flex', alignItems: 'flex-start', width: '100%', maxWidth: 1200, margin: '0 auto',
-        padding: `0 ${pad}px`, gap: isMobile ? 0 : 24 }}>
+      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+        {/* Phone: the full-width header strip with the hamburger, the logo and Log out. */}
+        {isMobile && (
+          <header style={{ borderBottom: '1px solid var(--border-subtle)', background: 'var(--bg-card)' }}>
+            <div style={{ width: '100%', padding: `14px ${pad}px`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                <button type="button" aria-label="Open navigation" onClick={() => setDrawerOpen(true)}
+                  style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 44, height: 44,
+                    margin: '-10px 0', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-primary)' }}>
+                  <Menu size={22} />
+                </button>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flexShrink: 0 }}>
+                  <img src={logoImage} alt="ManyOrder" style={{ width: 32, height: 32, borderRadius: 6, flexShrink: 0 }} />
+                </div>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+                <Button variant="secondary" onClick={logout}>Log out</Button>
+              </div>
+            </div>
+          </header>
+        )}
+
+        {/* Desktop: a 56px top bar matching the merchant top bar (white, 1px bottom border,
+            logo and wordmark on the left), sticky at the top of the right column, with
+            Log out on the right. */}
         {!isMobile && (
-          <nav aria-label="Admin sections" style={{ width: 256, flexShrink: 0, background: 'var(--bg-card)', borderRight: '1px solid var(--border-subtle)', padding: `${pad}px 8px`, display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <SidebarBrand />
-            {NAV.map((n) => (
-              <NavItem key={n.key} icon={n.icon} label={n.label} active={!selected && section === n.key} onClick={() => goSection(n.key)} />
-            ))}
-          </nav>
+          <div style={{ position: 'sticky', top: 0, zIndex: 10, height: 56, background: 'var(--bg-card)', borderBottom: '1px solid var(--border-subtle)', display: 'flex', alignItems: 'center', padding: '0 16px', gap: 12 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flexShrink: 0 }}>
+              <img src={logoImage} alt="ManyOrder" style={{ width: 32, height: 32, borderRadius: 6, flexShrink: 0 }} />
+              <span style={{ fontSize: 16, fontWeight: 600, color: 'var(--text-primary)' }}>ManyOrder</span>
+            </div>
+            <div style={{ flex: 1 }} />
+            <Button variant="secondary" onClick={logout}>Log out</Button>
+          </div>
         )}
 
         {/* overflow-anchor: none stops the browser's scroll anchoring from nudging the
             viewport when the dashboard's data (and a reopened drill-down) load in above
             the fold after Back, which would otherwise fight the scroll restoration. */}
-        <main data-app-content style={{ flex: 1, minWidth: 0, overflowAnchor: 'none', padding: `${pad}px 0` }}>
+        <main data-app-content style={{ flex: 1, minWidth: 0, overflowAnchor: 'none', padding: `${pad}px` }}>
           {loading && <p style={{ ...adminText.body, color: 'var(--text-secondary)' }}>Loading…</p>}
           {error && <p style={{ ...adminText.body, color: 'var(--error-color)' }}>{error}</p>}
 
