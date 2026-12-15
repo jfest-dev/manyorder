@@ -26,7 +26,7 @@ import logoImage from '../../assets/manyorder-logo.png';
 type Section = 'overview' | 'followups' | 'merchants' | 'activity';
 const SECTIONS: Section[] = ['overview', 'followups', 'merchants', 'activity'];
 const NAV: { key: Section; label: string; icon: LucideIcon }[] = [
-  { key: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { key: 'overview', label: 'Dashboard', icon: LayoutDashboard },
   { key: 'followups', label: 'Follow-ups', icon: HeartHandshake },
   { key: 'merchants', label: 'Merchants', icon: Store },
   { key: 'activity', label: 'Activity', icon: Activity },

@@ -135,10 +135,10 @@ describe('AdminApp', () => {
     expect(await screen.findByText('Kiri Brew')).toBeTruthy(); // navigated, drawer closed
   });
 
-  it('left nav switches between Overview, Merchants and Activity', async () => {
+  it('left nav switches between Dashboard, Merchants and Activity', async () => {
     const user = userEvent.setup();
     renderAdmin();
-    await screen.findByText('What happened'); // Overview (default)
+    await screen.findByText('What happened'); // Dashboard (default)
 
     await user.click(screen.getByRole('button', { name: 'Merchants' }));
     expect(await screen.findByText('Kiri Brew')).toBeTruthy();
@@ -146,7 +146,7 @@ describe('AdminApp', () => {
     await user.click(screen.getByRole('button', { name: 'Activity' }));
     expect(await screen.findByText('Changes platform admins made across all stores.')).toBeTruthy();
 
-    await user.click(screen.getByRole('button', { name: 'Overview' }));
+    await user.click(screen.getByRole('button', { name: 'Dashboard' }));
     expect(await screen.findByText('What happened')).toBeTruthy();
   });
 });
