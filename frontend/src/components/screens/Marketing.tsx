@@ -407,9 +407,9 @@ export function Marketing({ storeId, currency = 'sgd', adminMerchantId, readOnly
         <div style={{ minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
             <span style={{ fontWeight: 600 }}>{d.name || d.code}</span>
-            <span className="text-tag" style={{ padding: '2px 8px', borderRadius: '4px', background: `${meta.color}20`, color: meta.color, fontSize: '12px', fontWeight: 500 }}>{meta.label}</span>
+            <span className="text-tag" style={{ padding: '2px 8px', borderRadius: 'var(--radius-pill)', background: `${meta.color}20`, color: meta.color, fontSize: '12px', fontWeight: 500 }}>{meta.label}</span>
             {d.isPublic && (
-              <span className="text-tag" style={{ padding: '2px 8px', borderRadius: '4px', background: '#EFF6FF', color: '#1D4ED8', fontSize: '12px', fontWeight: 500 }}>Public</span>
+              <span className="text-tag" style={{ padding: '2px 8px', borderRadius: 'var(--radius-pill)', background: '#EFF6FF', color: '#1D4ED8', fontSize: '12px', fontWeight: 500 }}>Public</span>
             )}
           </div>
           <div className="text-xs" style={{ color: 'var(--text-secondary)', marginTop: '4px' }}>

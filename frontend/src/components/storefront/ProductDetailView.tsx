@@ -221,7 +221,7 @@ export function ProductDetailView({
                           a checkbox square (1px outline, black fill + white tick). */}
                       <span style={{
                         width: '18px', height: '18px', flexShrink: 0,
-                        borderRadius: radio ? '50%' : '5px',
+                        borderRadius: radio ? '50%' : 'var(--radius-field)',
                         border: `1px solid ${on ? 'var(--primary-solid)' : 'var(--border-strong)'}`,
                         background: on && !radio ? 'var(--primary-solid)' : 'white',
                         display: 'flex', alignItems: 'center', justifyContent: 'center',

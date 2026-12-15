@@ -208,7 +208,7 @@ export function ChartCard({ title, periodLabel, labels, series, formatValue = St
         <div style={{ display: 'flex', gap: 16, marginTop: 10 }}>
           {shown.map((s, i) => (
             <span key={s.label} className="text-xs" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: GREY }}>
-              <span style={{ width: 12, height: 2, background: i === 0 ? BLACK : GREY, borderRadius: 1 }} />
+              <span style={{ width: 12, height: 2, background: i === 0 ? BLACK : GREY, borderRadius: 'var(--radius-pill)' }} />
               {s.label}
             </span>
           ))}

@@ -60,7 +60,7 @@ export function WhatsappRequests({ store, onNavigate }: { store: Store; onNaviga
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
         {requests.map((r) => (
-          <div key={r.id} style={{ border: '1px solid var(--border-subtle)', borderRadius: '10px', padding: '12px 14px' }}>
+          <div key={r.id} style={{ border: '1px solid var(--border-subtle)', borderRadius: 'var(--card-radius)', padding: '12px 14px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontWeight: 600, fontSize: '14px' }}>{r.customerName} · {r.customerPhone}</div>

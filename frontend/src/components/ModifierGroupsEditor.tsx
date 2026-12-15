@@ -185,7 +185,7 @@ function CheckPill({ checked, onChange, label, disabled }: {
         background: checked ? 'var(--bg-card-subtle)' : 'var(--bg-card)', color: 'var(--text-primary)', fontWeight: checked ? 600 : 500,
       }}>
       <span style={{
-        width: '16px', height: '16px', borderRadius: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center',
+        width: '16px', height: '16px', borderRadius: 'var(--radius-field)', display: 'flex', alignItems: 'center', justifyContent: 'center',
         background: checked ? 'var(--primary-solid)' : 'transparent', border: checked ? 'none' : '2px solid var(--border-strong)',
         color: 'white', fontSize: '11px', fontWeight: 900,
       }}>{checked ? '✓' : ''}</span>

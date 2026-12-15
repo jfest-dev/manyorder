@@ -107,7 +107,7 @@ function CustomerTagEditor({ tags, onChange }: { tags: CustomerTag[]; onChange: 
                   <X size={13} />
                 </button>
                 {colorPickerFor === t.name && (
-                  <div style={{ position: 'absolute', top: 'calc(100% + 4px)', left: 0, zIndex: 10, display: 'flex', gap: '6px', padding: '8px', background: 'var(--bg-card)', border: '1px solid var(--border-strong)', borderRadius: '10px', boxShadow: 'var(--shadow-overlay)' }}>
+                  <div style={{ position: 'absolute', top: 'calc(100% + 4px)', left: 0, zIndex: 10, display: 'flex', gap: '6px', padding: '8px', background: 'var(--bg-card)', border: '1px solid var(--border-strong)', borderRadius: 'var(--radius-medium)', boxShadow: 'var(--shadow-overlay)' }}>
                     {TAG_COLOR_KEYS.map((key) => (
                       <button key={key} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => setTagColor(t.name, key)} aria-label={key}
                         style={{ width: 18, height: 18, borderRadius: '50%', background: tagColor(key).dot, cursor: 'pointer', padding: 0, border: t.color === key ? '2px solid var(--text-primary)' : '1px solid rgba(0,0,0,0.15)' }} />
