@@ -36,7 +36,7 @@ const NAV: { key: Section; label: string; icon: LucideIcon }[] = [
  *  merchant sidebar shows its store switcher. */
 function SidebarBrand() {
   return (
-    <div style={{ padding: '4px 8px 12px', marginBottom: 8 }}>
+    <div style={{ padding: '4px 12px 12px', marginBottom: 8 }}>
       <div style={{ ...adminText.heading, color: 'var(--text-primary)' }}>Platform Admin</div>
     </div>
   );
@@ -260,7 +260,7 @@ export function AdminApp() {
       <div style={{ display: 'flex', alignItems: 'flex-start', width: '100%', maxWidth: 1200, margin: '0 auto',
         padding: `0 ${pad}px`, gap: isMobile ? 0 : 24 }}>
         {!isMobile && (
-          <nav aria-label="Admin sections" style={{ width: 256, flexShrink: 0, background: 'var(--bg-card)', borderRight: '1px solid var(--border-subtle)', padding: `${pad}px 0`, display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <nav aria-label="Admin sections" style={{ width: 256, flexShrink: 0, background: 'var(--bg-card)', borderRight: '1px solid var(--border-subtle)', padding: `${pad}px 8px`, display: 'flex', flexDirection: 'column', gap: 4 }}>
             <SidebarBrand />
             {NAV.map((n) => (
               <NavItem key={n.key} icon={n.icon} label={n.label} active={!selected && section === n.key} onClick={() => goSection(n.key)} />

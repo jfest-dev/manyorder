@@ -90,18 +90,19 @@ describe('AdminApp frame alignment', () => {
     expect(bodyFrame.style.padding).toBe('0px 24px');
   });
 
-  it('drops the admin 20px paddings: the sidebar and content use the shared 24px gap', async () => {
+  it('drops the admin 20px paddings: the sidebar insets its items and content uses the shared 24px gap', async () => {
     const { container } = renderAdmin();
     await screen.findByText('What happened');
 
     const nav = screen.getByRole('navigation', { name: 'Admin sections' }) as HTMLElement;
     const main = container.querySelector('main[data-app-content]') as HTMLElement;
 
-    expect(nav.style.padding).toBe('24px 0px');
+    // The sidebar keeps the shared 24px vertical gap and insets its items 8px, like the
+    // merchant sidebar; the content keeps the 24px vertical gap with no horizontal padding.
+    expect(nav.style.padding).toBe('24px 8px');
     expect(main.style.padding).toBe('24px 0px');
-    // The old stray values are gone.
+    // The old stray value is gone.
     expect(nav.style.padding).not.toContain('20px');
-    expect(nav.style.padding).not.toContain('12px');
     expect(main.style.padding).not.toContain('20px');
   });
 });

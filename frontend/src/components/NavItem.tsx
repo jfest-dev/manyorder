@@ -58,6 +58,7 @@ export function NavItem({
     <div>
       <button
         onClick={handleMainClick}
+        aria-current={isActive ? 'page' : undefined}
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
         style={{
