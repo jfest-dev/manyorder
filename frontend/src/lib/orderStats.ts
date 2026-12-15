@@ -79,3 +79,65 @@ export function topProductsByUnits(orders: OrderResponse[], limit = 5): TopProdu
     .sort((a, b) => b.units - a.units || a.productName.localeCompare(b.productName))
     .slice(0, limit);
 }
+
+/** Add days to a 'YYYY-MM-DD' key, returning a new 'YYYY-MM-DD' key (local calendar). */
+function addDaysKey(key: string, days: number): string {
+  const [y, m, d] = key.split('-').map(Number);
+  const dt = new Date(y, m - 1, d + days);
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+}
+
+/** Number of calendar days in [start, end] inclusive, or 0 if the range is invalid. */
+export function dayCountInclusive(start: string, end: string): number {
+  if (!start || !end || start > end) return 0;
+  let n = 1;
+  for (let k = start; k < end; k = addDaysKey(k, 1)) n++;
+  return n;
+}
+
+/** The earliest and latest local calendar dates among the orders, or null if there are none
+ *  (used for the All time chart span, which has no fixed date range). */
+export function ordersDateSpan(orders: OrderResponse[]): { start: string; end: string } | null {
+  let start: string | null = null;
+  let end: string | null = null;
+  for (const o of orders) {
+    const k = dayKey(o.createdAt);
+    if (k === null) continue;
+    if (start === null || k < start) start = k;
+    if (end === null || k > end) end = k;
+  }
+  return start !== null && end !== null ? { start, end } : null;
+}
+
+export interface DailyRevenuePoint { date: string; revenue: number; orders: number; }
+
+/**
+ * Fulfilled revenue and order count for every calendar day in [start, end] inclusive
+ * ('YYYY-MM-DD'). Revenue uses the same FULFILLED rule as {@link computeOrderStats} (same
+ * module, one rule), so the revenue summed over the range equals
+ * computeOrderStats(ordersInDateRange(orders, start, end)).totalRevenue, and the chart can
+ * never disagree with the Total Revenue stat card for the same range.
+ */
+export function dailyRevenueSeries(orders: OrderResponse[], start: string, end: string): DailyRevenuePoint[] {
+  if (!start || !end || start > end) return [];
+  const revenue = new Map<string, number>();
+  const counts = new Map<string, number>();
+  for (const o of orders) {
+    const k = dayKey(o.createdAt);
+    if (k === null || k < start || k > end) continue;
+    counts.set(k, (counts.get(k) ?? 0) + 1);
+    if (FULFILLED.has(o.status)) revenue.set(k, (revenue.get(k) ?? 0) + o.totalAmount);
+  }
+  const out: DailyRevenuePoint[] = [];
+  for (let k = start; k <= end; k = addDaysKey(k, 1)) {
+    out.push({ date: k, revenue: revenue.get(k) ?? 0, orders: counts.get(k) ?? 0 });
+  }
+  return out;
+}
+
+/** Order counts grouped by status, for the "Orders by status" card. */
+export function orderStatusCounts(orders: OrderResponse[]): { status: OrderResponse['status']; count: number }[] {
+  const counts = new Map<OrderResponse['status'], number>();
+  for (const o of orders) counts.set(o.status, (counts.get(o.status) ?? 0) + 1);
+  return [...counts.entries()].map(([status, count]) => ({ status, count })).sort((a, b) => b.count - a.count);
+}

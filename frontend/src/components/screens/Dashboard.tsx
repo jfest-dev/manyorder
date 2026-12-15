@@ -2,9 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { TrendingUp, ShoppingCart, DollarSign, RotateCcw, XCircle, Star, ChevronRight } from 'lucide-react';
 import { Card } from '../Card';
 import { StatCard } from '../StatCard';
+import { ChartCard } from '../ChartCard';
 import { ordersApi, adminApi, OrderResponse } from '../../lib/api';
 import { formatMoney } from '../../lib/currency';
-import { computeOrderStats, ordersInDateRange, topProductsByUnits } from '../../lib/orderStats';
+import { computeOrderStats, ordersInDateRange, topProductsByUnits, dailyRevenueSeries, ordersDateSpan, dayCountInclusive, orderStatusCounts } from '../../lib/orderStats';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { DateRangeControl } from '../DateRangeControl';
 import { resolveRange, formatRange, RANGE_PRESET_LABEL, type DateRangeValue, type RangePreset } from '../../lib/dateRange';
 import { ORDER_STATUS_STYLES } from '../StatusBadge';
@@ -34,6 +36,12 @@ function fmtDate(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
   return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+}
+
+/** Short label ("2 Sep") for a 'YYYY-MM-DD' chart day key. */
+function fmtDayKey(key: string): string {
+  const [y, m, d] = key.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 }
 
 export function Dashboard({ store, onNavigate, adminMerchantId }: DashboardProps) {
@@ -72,6 +80,25 @@ export function Dashboard({ store, onNavigate, adminMerchantId }: DashboardProps
     [orders, rangeValue.preset, rangeFrom, rangeTo],
   );
   const stats = useMemo(() => computeOrderStats(windowed), [windowed]);
+
+  // The "Sales over time" chart is built from the same windowed orders as the stat cards,
+  // using the same fulfilled-revenue rule, so its total can never disagree with the Total
+  // Revenue card. For All time the span comes from the orders themselves (there is no fixed
+  // date range); a span over 400 days shows a quiet note instead of a crowded chart.
+  const isPhone = useMediaQuery('(max-width: 767px)');
+  const chartSpan = useMemo(
+    () => (rangeValue.preset === 'all' ? ordersDateSpan(orders) : (rangeFrom && rangeTo ? { start: rangeFrom, end: rangeTo } : null)),
+    [orders, rangeValue.preset, rangeFrom, rangeTo],
+  );
+  const chartTooLong = chartSpan != null && dayCountInclusive(chartSpan.start, chartSpan.end) > 400;
+  const daily = useMemo(
+    () => (chartSpan && !chartTooLong ? dailyRevenueSeries(orders, chartSpan.start, chartSpan.end) : []),
+    [orders, chartSpan, chartTooLong],
+  );
+  const statusRows = useMemo(() => orderStatusCounts(windowed), [windowed]);
+  const chartPeriodLabel = rangeValue.preset === 'all' ? 'All time'
+    : rangeValue.preset === 'custom' ? formatRange(rangeFrom, rangeTo)
+    : RANGE_PRESET_LABEL[rangeValue.preset];
 
   // Top products uses its own date range (resolved to concrete calendar dates),
   // filtered in the browser like the tiles.
@@ -125,6 +152,39 @@ export function Dashboard({ store, onNavigate, adminMerchantId }: DashboardProps
               No orders in this period. Your totals appear here as orders come in.
             </p>
           )}
+
+          {/* Sales over time (two thirds) beside Orders by status (one third); stacks on phones. */}
+          <div style={{ display: 'grid', gridTemplateColumns: isPhone ? '1fr' : '2fr 1fr', gap: '16px', marginTop: '16px' }}>
+            <ChartCard
+              title="Sales over time"
+              periodLabel={chartPeriodLabel}
+              labels={daily.map((d) => fmtDayKey(d.date))}
+              series={[{ label: 'Sales', values: daily.map((d) => d.revenue) }]}
+              formatValue={(v) => formatMoney(v, c)}
+              ariaLabel={`Sales over time, ${chartPeriodLabel.toLowerCase()}. Daily revenue for each day in the period.`}
+              note={chartTooLong ? 'Pick a range of 400 days or fewer to see the daily chart.' : undefined}
+              emptyLabel="No sales in this period."
+            />
+            <Card>
+              <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 12 }}>Orders by status</div>
+              {statusRows.length === 0 ? (
+                <div style={{ color: 'var(--text-muted)', fontSize: 13 }}>No orders in this period.</div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {statusRows.map((r) => {
+                    const st = ORDER_STATUS_STYLES[r.status];
+                    return (
+                      <div key={r.status} style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <span style={{ width: 8, height: 8, borderRadius: '50%', background: st ? st.fg : 'var(--text-muted)', flexShrink: 0 }} />
+                        <span style={{ flex: 1, fontSize: 13 }}>{STATUS_LABEL[r.status] ?? r.status}</span>
+                        <span style={{ fontSize: 13, fontWeight: 600 }}>{r.count}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </Card>
+          </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '16px', marginTop: '16px' }}>
             {/* Top products (windowed) */}

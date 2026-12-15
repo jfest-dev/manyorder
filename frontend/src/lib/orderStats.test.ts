@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { OrderResponse, OrderItemResponse, OrderStatus, PaymentStatus } from './api';
-import { computeOrderStats, ordersInDateRange, topProductsByUnits } from './orderStats';
+import { computeOrderStats, ordersInDateRange, topProductsByUnits, dailyRevenueSeries, ordersDateSpan, dayCountInclusive, orderStatusCounts } from './orderStats';
 
 // --- fixtures --------------------------------------------------------------
 
@@ -154,5 +154,67 @@ describe('topProductsByUnits', () => {
 
   it('returns an empty list when there are no fulfilled sales', () => {
     expect(topProductsByUnits([order({ status: 'PENDING', items: [item()] })])).toEqual([]);
+  });
+});
+
+// --- dailyRevenueSeries (the Overview chart feed) --------------------------
+
+describe('dailyRevenueSeries', () => {
+  it('daily revenue sums to the Total Revenue stat card for the same range', () => {
+    const orders = [
+      order({ status: 'COMPLETED', totalAmount: 100, createdAt: '2026-09-10T06:00:00Z' }),
+      order({ status: 'DELIVERED', totalAmount: 50, createdAt: '2026-09-11T06:00:00Z' }),
+      order({ status: 'PENDING', totalAmount: 999, createdAt: '2026-09-11T06:00:00Z' }), // not fulfilled
+      order({ status: 'CANCELLED', totalAmount: 40, createdAt: '2026-09-12T06:00:00Z' }), // not fulfilled
+    ];
+    const from = '2026-01-01';
+    const to = '2026-12-31';
+    const statCard = computeOrderStats(ordersInDateRange(orders, from, to)).totalRevenue;
+    const chartTotal = dailyRevenueSeries(orders, from, to).reduce((s, d) => s + d.revenue, 0);
+    expect(chartTotal).toBe(statCard);
+    expect(chartTotal).toBe(150);
+  });
+
+  it('has one zero-filled point per calendar day in the inclusive range', () => {
+    const series = dailyRevenueSeries([], '2026-09-10', '2026-09-12');
+    expect(series.map((d) => d.date)).toEqual(['2026-09-10', '2026-09-11', '2026-09-12']);
+    expect(series.every((d) => d.revenue === 0 && d.orders === 0)).toBe(true);
+  });
+
+  it('returns [] for an invalid range', () => {
+    expect(dailyRevenueSeries([], '2026-09-12', '2026-09-10')).toEqual([]);
+  });
+});
+
+describe('dayCountInclusive', () => {
+  it('counts inclusive calendar days', () => {
+    expect(dayCountInclusive('2026-09-10', '2026-09-10')).toBe(1);
+    expect(dayCountInclusive('2026-09-10', '2026-09-12')).toBe(3);
+    expect(dayCountInclusive('2026-01-01', '2027-03-01')).toBeGreaterThan(400);
+    expect(dayCountInclusive('', 'x')).toBe(0);
+  });
+});
+
+describe('ordersDateSpan', () => {
+  it('returns the earliest and latest local day, or null when empty', () => {
+    expect(ordersDateSpan([])).toBeNull();
+    const span = ordersDateSpan([
+      order({ createdAt: '2026-09-11T06:00:00Z' }),
+      order({ createdAt: '2026-09-09T06:00:00Z' }),
+    ]);
+    expect(span).not.toBeNull();
+    expect((span as { start: string; end: string }).start <= (span as { start: string; end: string }).end).toBe(true);
+  });
+});
+
+describe('orderStatusCounts', () => {
+  it('groups orders by status, most common first', () => {
+    const rows = orderStatusCounts([
+      order({ status: 'COMPLETED' }),
+      order({ status: 'COMPLETED' }),
+      order({ status: 'PENDING' }),
+    ]);
+    expect(rows[0]).toEqual({ status: 'COMPLETED', count: 2 });
+    expect(rows.find((r) => r.status === 'PENDING')?.count).toBe(1);
   });
 });

@@ -1575,6 +1575,7 @@ export interface AdminFollowupSummary {
   top: AdminFollowupRow[];
 }
 export interface AdminDashboardSignedUpList { total: number; rows: AdminDashboardSignedUpRow[]; }
+export interface AdminDashboardDailyPoint { date: string; orders: number; signUps: number; }
 export interface AdminDashboard {
   window: { range: string; fromDate: string; toDate: string; fromUtc: string; toUtc: string; previousFromUtc: string | null; previousToUtc: string | null; };
   happened: {
@@ -1589,6 +1590,10 @@ export interface AdminDashboard {
   /** Owners who need help: stage counts and the oldest few, for the dashboard card. Optional
    *  so an older backend (or a cached frontend reading one) never crashes on its absence. */
   followups?: AdminFollowupSummary;
+  /** Daily chart series: one point per SGT day in the window, empty for windows over 400 days.
+   *  Optional so a frontend that goes live before the backend never crashes on its absence; a
+   *  default is applied in withDashboardDefaults. */
+  daily?: AdminDashboardDailyPoint[];
   rightNow: {
     activeStores: number; suspendedStores: number; protectedStores: number; ownersActive7Days: number; ownersActive30Days: number;
     activeStoreList: AdminDashboardEntity[]; suspendedStoreList: AdminDashboardEntity[]; protectedStoreList: AdminDashboardEntity[];
@@ -1605,7 +1610,7 @@ export interface AdminDashboard {
  */
 function withDashboardDefaults(d: AdminDashboard): AdminDashboard {
   const happened = d.happened ?? ({} as AdminDashboard['happened']);
-  return { ...d, happened: { ...happened, signedUpList: happened.signedUpList ?? { total: 0, rows: [] } } };
+  return { ...d, daily: d.daily ?? [], happened: { ...happened, signedUpList: happened.signedUpList ?? { total: 0, rows: [] } } };
 }
 function withMerchantDefaults(m: AdminMerchantSummary): AdminMerchantSummary {
   return { ...m, sales: m.sales ?? 0 };

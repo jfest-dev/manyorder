@@ -39,6 +39,12 @@ public interface UserRepository extends JpaRepository<User, Long> {
     /** Accounts of a role created within the range (the funnel cohort / "signed up"). */
     long countByRoleAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(UserRole role, LocalDateTime from, LocalDateTime to);
 
+    /** The createdAt instants of every account of a role created within the range, uncapped, so
+     *  the dashboard can bucket sign-ups by day. Same predicate as the count above, so the two
+     *  always agree for the same window. */
+    @Query("SELECT u.createdAt FROM User u WHERE u.role = :role AND u.createdAt >= :from AND u.createdAt < :to")
+    java.util.List<LocalDateTime> findCreatedAtByRoleInRange(UserRole role, LocalDateTime from, LocalDateTime to);
+
     /**
      * Every owner of a role with the aggregates the follow-up stages need, computed over their
      * non-deleted (not archived) shops only, so two shops read as one most-advanced state. The

@@ -550,6 +550,13 @@ p, body {
 .admin-console .text-small { font-size: 14px; }
 .admin-console .text-xs { font-size: 12px; }
 
+/* Overview chart line: a simple left-to-right draw-in on first paint, nothing else. The
+   path carries pathLength="1" so one dash spans the whole line regardless of its real
+   length. Respect reduced-motion. */
+@keyframes mo-chart-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.mo-chart-line { stroke-dasharray: 1; stroke-dashoffset: 0; animation: mo-chart-draw 0.5s ease-out; }
+@media (prefers-reduced-motion: reduce) { .mo-chart-line { animation: none; stroke-dasharray: none; } }
+
 * {
   box-sizing: border-box;
 }

@@ -110,6 +110,46 @@ class AdminDashboardServiceTest {
         assertEquals(a.getEmail(), list.rows().get(1).email());
     }
 
+    @Test
+    void dailySeriesSumsMatchTheOrdersAndSignedUpTiles() {
+        // A historical three-day window the shared test DB has no committed rows in.
+        LocalDateTime d10 = LocalDateTime.of(2026, 9, 10, 5, 0); // SGT 2026-09-10 13:00
+        LocalDateTime d11 = LocalDateTime.of(2026, 9, 11, 5, 0); // SGT 2026-09-11 13:00
+        // Two owners sign up inside the window (on two different days).
+        User o1 = owner(true, d10);
+        User o2 = owner(true, d11);
+        Merchant m1 = store(o1, LocalDateTime.of(2026, 1, 1, 0, 0)); // the shop predates the window
+        store(o2, LocalDateTime.of(2026, 1, 1, 0, 0));
+        // Three orders inside the window: two on the 10th, one on the 11th, mixed statuses.
+        order(m1, OrderStatus.DELIVERED, d10, "10.00");
+        order(m1, OrderStatus.PENDING, d10.plusHours(1), "5.00");
+        order(m1, OrderStatus.COMPLETED, d11, "20.00");
+
+        var r = service.dashboard(null, LocalDate.of(2026, 9, 10), LocalDate.of(2026, 9, 12));
+
+        // One point per SGT day in the inclusive window.
+        assertEquals(3, r.daily().size());
+        assertEquals("2026-09-10", r.daily().get(0).date());
+        assertEquals("2026-09-12", r.daily().get(2).date());
+
+        long orderSum = r.daily().stream().mapToLong(d -> d.orders()).sum();
+        long signUpSum = r.daily().stream().mapToLong(d -> d.signUps()).sum();
+        // The daily sums equal the two tiles exactly, for the same window.
+        assertEquals(r.happened().orders().current(), orderSum);
+        assertEquals(r.happened().signUps().current(), signUpSum);
+        assertEquals(3, orderSum);
+        assertEquals(2, signUpSum);
+    }
+
+    @Test
+    void dailySeriesIsEmptyForAWindowLongerThanFourHundredDays() {
+        // All time runs from 1970, far over the 400-day cap, so it carries no daily series
+        // (custom ranges are already capped at 366 days, so All time is the only window that
+        // can exceed the cap).
+        var r = service.dashboard("all", null, null);
+        assertTrue(r.daily().isEmpty());
+    }
+
     // --- seeding helpers ---
 
     private User owner(boolean verified, LocalDateTime createdAt) {

@@ -5,8 +5,10 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -15,6 +17,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
 import com.manyorder.api.domain.admin.AdminDashboardResponse.CurrencySales;
+import com.manyorder.api.domain.admin.AdminDashboardResponse.DailyPoint;
 import com.manyorder.api.domain.admin.AdminDashboardResponse.Entity;
 import com.manyorder.api.domain.admin.AdminDashboardResponse.Happened;
 import com.manyorder.api.domain.admin.AdminDashboardResponse.OrderRow;
@@ -41,6 +44,10 @@ import com.manyorder.api.domain.user.UserRole;
 public class AdminDashboardService {
 
     private static final List<OrderStatus> REVENUE_STATUSES = List.of(OrderStatus.COMPLETED, OrderStatus.DELIVERED);
+
+    /** The daily chart series is omitted (empty) for windows longer than this, matching the
+     *  analytics byDay cap, so the response never carries an unbounded list. */
+    private static final long MAX_DAILY_SERIES_DAYS = 400;
 
     private static final int LATEST_ORDERS_LIMIT = 10;
     private static final int LIST_LIMIT = 50;
@@ -79,8 +86,15 @@ public class AdminDashboardService {
         long t0 = System.nanoTime();
 
         long m0 = System.nanoTime();
-        Happened happened = buildHappened(window);
+        // Fetch the window's orders once and share them: the "what happened" figures and the
+        // daily chart series read the same rows, so the chart can never disagree with the tiles.
+        List<OrderFactRow> rows = orderRepository.findOrderFactsBetween(window.fromUtc(), window.toUtc());
+        Happened happened = buildHappened(window, rows);
         timings.put("whatHappened", millis(m0));
+
+        long mDaily = System.nanoTime();
+        List<DailyPoint> daily = buildDaily(window, rows);
+        timings.put("daily", millis(mDaily));
 
         long m1 = System.nanoTime();
         FollowupSummary followups = followupService.summary(window.fromUtc(), window.toUtc());
@@ -93,13 +107,12 @@ public class AdminDashboardService {
         timings.put("total", millis(t0));
         // needsAction and dropOff are gone; empty lists keep an old cached frontend from crashing.
         return new AdminDashboardResponse(describe(label, window), happened, List.of(), List.of(),
-                followups, rightNow, timings);
+                followups, rightNow, daily, timings);
     }
 
     // --- Section 1: what happened ---
 
-    private Happened buildHappened(Window w) {
-        List<OrderFactRow> rows = orderRepository.findOrderFactsBetween(w.fromUtc(), w.toUtc());
+    private Happened buildHappened(Window w, List<OrderFactRow> rows) {
         List<OrderFactRow> prevRows = w.hasPrevious()
                 ? orderRepository.findOrderFactsBetween(w.prevFromUtc(), w.prevToUtc()) : List.of();
 
@@ -113,6 +126,32 @@ public class AdminDashboardService {
 
         return new Happened(orders, sales, new Trend(signUpsCur, signUpsPrev), new Trend(signInsCur, signInsPrev),
                 allStores(rows), latestOrders(rows), signedUpList(w, signUpsCur));
+    }
+
+    /** One point per SGT calendar day in the window, counting orders from the same rows the
+     *  "Orders" tile uses and merchant sign-ups with the same predicate as the "Signed up" tile,
+     *  so the daily sums equal those two figures. Empty for windows over {@value
+     *  #MAX_DAILY_SERIES_DAYS} days, matching the analytics byDay cap. */
+    private List<DailyPoint> buildDaily(Window w, List<OrderFactRow> rows) {
+        LocalDate first = sgtDate(w.fromUtc());
+        LocalDate lastExclusive = sgtDate(w.toUtc());
+        long days = ChronoUnit.DAYS.between(first, lastExclusive);
+        if (days <= 0 || days > MAX_DAILY_SERIES_DAYS) return List.of();
+
+        Map<LocalDate, long[]> perDay = new HashMap<>();
+        for (OrderFactRow r : rows) {
+            perDay.computeIfAbsent(sgtDate(r.getCreatedAt()), d -> new long[2])[0]++;
+        }
+        for (LocalDateTime createdAt : userRepository.findCreatedAtByRoleInRange(UserRole.MERCHANT, w.fromUtc(), w.toUtc())) {
+            perDay.computeIfAbsent(sgtDate(createdAt), d -> new long[2])[1]++;
+        }
+
+        List<DailyPoint> out = new ArrayList<>((int) days);
+        for (LocalDate d = first; d.isBefore(lastExclusive); d = d.plusDays(1)) {
+            long[] v = perDay.get(d);
+            out.add(new DailyPoint(d.toString(), v == null ? 0L : v[0], v == null ? 0L : v[1]));
+        }
+        return out;
     }
 
     /** The newest merchant sign-ups in the window (capped), each with their earliest shop if

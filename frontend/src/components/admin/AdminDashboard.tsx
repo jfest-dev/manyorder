@@ -21,10 +21,18 @@ import { AdminCustomersList } from './AdminCustomersList';
 import { AdminOwnersList } from './AdminOwnersList';
 import { FollowupsCard } from './AdminFollowups';
 import { StatCard } from '../StatCard';
+import { ChartCard } from '../ChartCard';
 
 // The four stat-card colours, by meaning (guideline section 7): money and good green,
 // counts, orders and owners blue, warnings amber, cancelled and bad red.
 const TINT = { green: '#10B981', blue: '#3B82F6', amber: '#D97706', red: '#DC2626' } as const;
+
+/** Short label ("2 Sep") for a 'YYYY-MM-DD' chart day key (SGT dates from the backend). */
+function fmtDayKey(key: string): string {
+  const [y, m, d] = key.split('-').map(Number);
+  if (!y || !m || !d) return key;
+  return new Date(y, m - 1, d).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+}
 
 interface Props {
   onOpenStore: (id: number) => void;
@@ -133,6 +141,18 @@ export function AdminDashboard({ onOpenStore, onOpenActivity, onOpenMerchants, o
         : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 24, opacity: loading ? 0.6 : 1 }}>
             <WhatHappened data={data} onOpenStore={onOpenStore} onOpenMerchants={onOpenMerchants} open={open} onToggle={toggle} />
+            <ChartCard
+              title="Sign-ups and orders"
+              periodLabel={periodLabel}
+              labels={(data.daily ?? []).map((d) => fmtDayKey(d.date))}
+              series={[
+                { label: 'Orders', values: (data.daily ?? []).map((d) => d.orders) },
+                { label: 'Sign-ups', values: (data.daily ?? []).map((d) => d.signUps) },
+              ]}
+              ariaLabel={`Sign-ups and orders over time, ${periodLabel.toLowerCase()}. Two lines: orders and sign-ups per day.`}
+              note={(data.daily ?? []).length === 0 ? 'Pick a range of 400 days or fewer to see the daily chart.' : undefined}
+              emptyLabel="No activity in this period."
+            />
             <FollowupsCard summary={data.followups} onOpenStore={onOpenStore}
               onViewAll={(stage) => onViewFollowups?.(stage)}
               onChanged={() => setFollowupReload((n) => n + 1)} />

@@ -23,11 +23,20 @@ public record AdminDashboardResponse(
         List<DropStep> dropOff,
         FollowupSummary followups,
         RightNow rightNow,
+        // A read-only daily series for the Overview chart: one point per Singapore calendar day
+        // in the selected window, with the orders and merchant sign-ups counted exactly as the
+        // "Orders" and "Signed up" tiles count them. Empty when the window spans more than 400
+        // days (like the analytics byDay series), so the payload never grows without bound.
+        List<DailyPoint> daily,
         Map<String, Long> timingsMs) {
 
     /** The resolved date range, echoed back (dates are Singapore calendar days). */
     public record Window(String range, String fromDate, String toDate, String fromUtc, String toUtc,
                          String previousFromUtc, String previousToUtc) {}
+
+    /** One day of the Overview chart: the SGT calendar date (YYYY-MM-DD) and that day's order
+     *  and merchant sign-up counts. */
+    public record DailyPoint(String date, long orders, long signUps) {}
 
     /** A current value with the previous period's value for an up/down arrow (previous is
      *  null only when there is no comparable previous period). */
