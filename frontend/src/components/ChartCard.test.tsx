@@ -52,6 +52,20 @@ describe('ChartCard', () => {
     expect(screen.queryByRole('img')).toBeNull();
   });
 
+  it('shows a few evenly spaced x-axis labels (not all), always the first and last', () => {
+    const labels = Array.from({ length: 30 }, (_, i) => `d${i}`);
+    const { container } = render(
+      <ChartCard title="Sales" labels={labels} series={[{ label: 'Sales', values: labels.map((_, i) => i) }]}
+        ariaLabel="many points" />,
+    );
+    const axis = Array.from(container.querySelectorAll('svg text'));
+    // Desktop target is about 5 labels, far fewer than the 30 points.
+    expect(axis.length).toBeGreaterThan(2);
+    expect(axis.length).toBeLessThanOrEqual(5);
+    expect(axis[0].textContent).toBe('d0');
+    expect(axis[axis.length - 1].textContent).toBe('d29');
+  });
+
   it('reveals a readout with the date and value on pointer move', () => {
     render(
       <ChartCard title="Sales" labels={LABELS} series={[{ label: 'Sales', values: [10, 20, 15] }]}

@@ -109,6 +109,17 @@ export function ChartCard({ title, periodLabel, labels, series, formatValue = St
 
   const guides = [PLOT_TOP, PLOT_TOP + plotH / 2, plotBottom];
 
+  // Evenly spaced x-axis labels: about 5 on desktop and 3 on phones, always including the
+  // first and last. Drop labels when the width is too small for them to sit apart, so they
+  // never overlap. Each label is placed at its point, except the first and last, which are
+  // pinned to the edges (anchored start/end) so they do not clip.
+  const MIN_LABEL_SPACING = 56;
+  const maxLabelsByWidth = Math.max(1, Math.floor(plotW / MIN_LABEL_SPACING) + 1);
+  const labelCount = Math.min(isPhone ? 3 : 5, n, maxLabelsByWidth);
+  const labelIndices = labelCount <= 1
+    ? [0]
+    : [...new Set(Array.from({ length: labelCount }, (_, j) => Math.round((j * (n - 1)) / (labelCount - 1))))];
+
   const onMove = (clientX: number) => {
     const el = wrapRef.current;
     if (!el || n === 0) return;
@@ -157,9 +168,12 @@ export function ChartCard({ title, periodLabel, labels, series, formatValue = St
             <path className="mo-chart-line" pathLength={1} d={linePath(shown[1].values)} fill="none" stroke={GREY} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
           )}
 
-          {/* X-axis labels: first and last date. */}
-          <text x={plotLeft} y={height - 4} fontSize={12} fill={GREY} textAnchor="start">{labels[0]}</text>
-          {n > 1 && <text x={plotRight} y={height - 4} fontSize={12} fill={GREY} textAnchor="end">{labels[n - 1]}</text>}
+          {/* X-axis labels: evenly spaced, always including the first and last. */}
+          {labelIndices.map((i) => {
+            const anchor = i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle';
+            const tx = i === 0 ? plotLeft : i === n - 1 ? plotRight : x(i);
+            return <text key={i} x={tx} y={height - 4} fontSize={12} fill={GREY} textAnchor={anchor}>{labels[i]}</text>;
+          })}
 
           {/* Hover marker: a black dot on each line at the active point. */}
           {hover != null && shown.map((s, si) => (

@@ -22,6 +22,7 @@ import { AdminOwnersList } from './AdminOwnersList';
 import { FollowupsCard } from './AdminFollowups';
 import { StatCard } from '../StatCard';
 import { ChartCard } from '../ChartCard';
+import { StatCardSkeleton, ChartCardSkeleton, useSkeletonDelay } from '../Skeleton';
 
 // The four stat-card colours, by meaning (guideline section 7): money and good green,
 // counts, orders and owners blue, warnings amber, cancelled and bad red.
@@ -126,6 +127,10 @@ export function AdminDashboard({ onOpenStore, onOpenActivity, onOpenMerchants, o
     return p;
   }, { replace: true });
 
+  // First load only: no data yet and no error. A range change refetches but keeps `data`
+  // on screen (dimmed), so it shows no skeleton.
+  const showSkeleton = useSkeletonDelay(!data && !error);
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
       {data && (
@@ -137,7 +142,18 @@ export function AdminDashboard({ onOpenStore, onOpenActivity, onOpenMerchants, o
       )}
       <Dates value={rangeValue} onChange={setRangeValue} customMsg={customMsg} />
       {error ? <p className="text-small" style={{ color: 'var(--error-color)' }}>{error}</p>
-        : !data ? <p className="text-small" style={{ color: 'var(--text-secondary)' }}>{S.loading}</p>
+        : !data ? (
+          // Skeleton in the shape of the real content (stat cards, then the chart card).
+          // Nothing for the first 300ms, so a fast load never flashes grey.
+          showSkeleton ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+              <div style={TILE_GRID}>
+                {Array.from({ length: 4 }).map((_, i) => <StatCardSkeleton key={i} />)}
+              </div>
+              <ChartCardSkeleton />
+            </div>
+          ) : null
+        )
         : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 24, opacity: loading ? 0.6 : 1 }}>
             <WhatHappened data={data} onOpenStore={onOpenStore} onOpenMerchants={onOpenMerchants} open={open} onToggle={toggle} />

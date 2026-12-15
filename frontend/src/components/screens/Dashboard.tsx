@@ -3,6 +3,7 @@ import { TrendingUp, ShoppingCart, DollarSign, RotateCcw, XCircle, Star, Chevron
 import { Card } from '../Card';
 import { StatCard } from '../StatCard';
 import { ChartCard } from '../ChartCard';
+import { StatCardSkeleton, ChartCardSkeleton, ListCardSkeleton, useSkeletonDelay } from '../Skeleton';
 import { ordersApi, adminApi, OrderResponse } from '../../lib/api';
 import { formatMoney } from '../../lib/currency';
 import { computeOrderStats, ordersInDateRange, topProductsByUnits, dailyRevenueSeries, ordersDateSpan, dayCountInclusive, orderStatusCounts } from '../../lib/orderStats';
@@ -86,6 +87,9 @@ export function Dashboard({ store, onNavigate, adminMerchantId }: DashboardProps
   // Revenue card. For All time the span comes from the orders themselves (there is no fixed
   // date range); a span over 400 days shows a quiet note instead of a crowded chart.
   const isPhone = useMediaQuery('(max-width: 767px)');
+  // First load only (loading with nothing on screen yet). A range change filters orders
+  // already loaded and never refetches, so it keeps the content and shows no skeleton.
+  const showSkeleton = useSkeletonDelay(loading && orders.length === 0);
   const chartSpan = useMemo(
     () => (rangeValue.preset === 'all' ? ordersDateSpan(orders) : (rangeFrom && rangeTo ? { start: rangeFrom, end: rangeTo } : null)),
     [orders, rangeValue.preset, rangeFrom, rangeTo],
@@ -135,8 +139,20 @@ export function Dashboard({ store, onNavigate, adminMerchantId }: DashboardProps
 
       {error ? (
         <Card><div style={{ padding: '32px', textAlign: 'center', color: 'var(--error-color)' }} className="text-small">{error}</div></Card>
-      ) : loading ? (
-        <Card><div style={{ padding: '48px', textAlign: 'center', color: 'var(--text-secondary)' }} className="text-small">Loading your dashboard…</div></Card>
+      ) : loading && orders.length === 0 ? (
+        // Skeleton in the shape of the real content (stat cards, then the chart card beside
+        // the small card). Nothing for the first 300ms, so a fast load never flashes grey.
+        showSkeleton ? (
+          <>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '16px' }}>
+              {Array.from({ length: 4 }).map((_, i) => <StatCardSkeleton key={i} />)}
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: isPhone ? '1fr' : '2fr 1fr', gap: '16px', marginTop: '16px' }}>
+              <ChartCardSkeleton />
+              <ListCardSkeleton />
+            </div>
+          </>
+        ) : null
       ) : (
         <>
           {/* Stat tiles (windowed) */}

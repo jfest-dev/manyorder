@@ -557,6 +557,12 @@ p, body {
 .mo-chart-line { stroke-dasharray: 1; stroke-dashoffset: 0; animation: mo-chart-draw 0.5s ease-out; }
 @media (prefers-reduced-motion: reduce) { .mo-chart-line { animation: none; stroke-dasharray: none; } }
 
+/* Loading skeleton blocks: a subtle grey fill that pulses softly (opacity 1 to 0.6 and back
+   over 1.4s). No animation under reduced motion, where the blocks stay still. */
+.mo-skeleton { background: var(--bg-card-subtle); animation: mo-skeleton-pulse 1.4s ease-in-out infinite; }
+@keyframes mo-skeleton-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+@media (prefers-reduced-motion: reduce) { .mo-skeleton { animation: none; } }
+
 * {
   box-sizing: border-box;
 }
