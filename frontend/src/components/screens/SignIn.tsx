@@ -117,7 +117,7 @@ export function SignIn() {
       <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
         {notice && (
           <p role="status" className="text-small"
-            style={{ background: '#FEF3C7', border: '1px solid #FCD34D', color: '#92400E', borderRadius: '10px', padding: '10px 12px', margin: 0 }}>
+            style={{ background: '#FEF3C7', border: '1px solid #FCD34D', color: '#92400E', borderRadius: 'var(--card-radius)', padding: '10px 12px', margin: 0 }}>
             {notice}
           </p>
         )}

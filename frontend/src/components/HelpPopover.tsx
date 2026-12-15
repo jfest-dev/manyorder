@@ -79,7 +79,7 @@ export function HelpPopover({ text, showLabel = 'Show help', hideLabel = 'Hide h
         <span className="text-xs" role="note" style={{
           position: 'absolute', top: 20, left: pos.left, zIndex: 5,
           width: PANEL_WIDTH, maxWidth: pos.maxWidth,
-          background: 'var(--bg-card)', border: '1px solid var(--border-subtle)', borderRadius: 6,
+          background: 'var(--bg-card)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-field)',
           padding: '6px 8px', color: 'var(--text-secondary)', boxShadow: '0 2px 8px rgba(0,0,0,0.12)',
         }}>{text}</span>
       )}

@@ -126,7 +126,7 @@ export function BottomNav({ activeItem, onNavigate, unseenCount = 0 }: Props) {
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'center', padding: '6px 0 10px' }}>
-              <span style={{ width: '36px', height: '4px', borderRadius: '2px', background: 'var(--border-strong)' }} />
+              <span style={{ width: '36px', height: '4px', borderRadius: 'var(--radius-pill)', background: 'var(--border-strong)' }} />
             </div>
             {/* Company logo header, the ManyOrder mark + wordmark exactly as the app
                 shows them, presented as a brand lockup, not a menu row: a plain div
@@ -137,7 +137,7 @@ export function BottomNav({ activeItem, onNavigate, unseenCount = 0 }: Props) {
               padding: '4px 12px 14px', marginBottom: '6px',
               borderBottom: '1px solid var(--border-subtle)',
             }}>
-              <img src={logoImage} alt="ManyOrder" style={{ width: '32px', height: '32px', borderRadius: '6px', flexShrink: 0 }} />
+              <img src={logoImage} alt="ManyOrder" style={{ width: '32px', height: '32px', borderRadius: 'var(--radius-field)', flexShrink: 0 }} />
               <span style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-primary)' }}>ManyOrder</span>
             </div>
             {MORE_ITEMS.map((m) => {

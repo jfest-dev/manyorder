@@ -87,7 +87,7 @@ export function AllStores({ stores, activeStoreId, onStoreChange, onNavigate, st
                       padding: '2px 8px',
                       background: '#ECFDF5',
                       color: '#059669',
-                      borderRadius: '4px',
+                      borderRadius: 'var(--radius-pill)',
                       fontSize: '11px',
                       fontWeight: 600,
                     }}
@@ -116,7 +116,7 @@ export function AllStores({ stores, activeStoreId, onStoreChange, onNavigate, st
                   gap: '8px',
                   background: 'transparent',
                   border: '1px solid var(--border-subtle)',
-                  borderRadius: '6px',
+                  borderRadius: 'var(--radius-field)',
                   cursor: 'pointer',
                   color: 'var(--text-secondary)',
                   transition: 'all 0.15s ease',

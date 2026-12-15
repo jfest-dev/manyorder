@@ -24,7 +24,7 @@ export function AuthLayout({ title, subtitle, children, footer }: AuthLayoutProp
         <div
           style={{
             background: 'var(--bg-card)',
-            borderRadius: 'var(--radius-card)',
+            borderRadius: 'var(--card-radius)',
             border: '1px solid var(--border-subtle)',
             padding: '40px 32px',
           }}

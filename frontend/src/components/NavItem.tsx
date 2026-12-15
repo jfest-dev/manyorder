@@ -84,7 +84,7 @@ export function NavItem({
           <span
             aria-label={`${badge} new`}
             style={{
-              minWidth: '18px', height: '18px', padding: '0 5px', borderRadius: '9px',
+              minWidth: '18px', height: '18px', padding: '0 5px', borderRadius: 'var(--radius-pill)',
               background: '#DC2626', color: '#FFFFFF', fontSize: '11px', fontWeight: 700,
               display: 'inline-flex', alignItems: 'center', justifyContent: 'center', lineHeight: 1,
             }}

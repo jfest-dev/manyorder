@@ -47,7 +47,7 @@ const ACCENT = 'var(--sf-accent, var(--primary-solid))';
 
 /** The round brand "+" on a product row (add, or open the PDP to choose options). */
 const plusButtonStyle = (enabled: boolean): React.CSSProperties => ({
-  width: '36px', height: '36px', borderRadius: '10px', border: 'none',
+  width: '36px', height: '36px', borderRadius: 'var(--radius-field)', border: 'none',
   background: enabled ? ACCENT : '#E5E7EB', color: 'white',
   cursor: enabled ? 'pointer' : 'not-allowed',
   display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -509,10 +509,10 @@ export function StorefrontView({
                     ) : (
                       <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)' }}>{formatMoney(p.price, currency)}</span>
                     )}
-                    {bestsellerIds.has(p.id) && <span style={{ fontSize: '9px', fontWeight: 600, color: '#1D4ED8', background: '#EFF6FF', padding: '2px 6px', borderRadius: '4px' }}>Bestseller</span>}
-                    {p.preOrder && <span style={{ fontSize: '9px', fontWeight: 600, color: '#92400E', background: '#FEF3C7', padding: '2px 6px', borderRadius: '4px' }}>Pre-order</span>}
-                    {!orderable && <span style={{ fontSize: '9px', fontWeight: 600, color: '#6B7280', background: '#F3F4F6', padding: '2px 6px', borderRadius: '4px' }}>Sold Out</span>}
-                    {lowStockRemaining(p) !== null && <span style={{ fontSize: '9px', fontWeight: 600, color: '#C2410C', background: '#FFEDD5', padding: '2px 6px', borderRadius: '4px' }}>Only {lowStockRemaining(p)} left</span>}
+                    {bestsellerIds.has(p.id) && <span style={{ fontSize: '9px', fontWeight: 600, color: '#1D4ED8', background: '#EFF6FF', padding: '2px 6px', borderRadius: 'var(--radius-pill)' }}>Bestseller</span>}
+                    {p.preOrder && <span style={{ fontSize: '9px', fontWeight: 600, color: '#92400E', background: '#FEF3C7', padding: '2px 6px', borderRadius: 'var(--radius-pill)' }}>Pre-order</span>}
+                    {!orderable && <span style={{ fontSize: '9px', fontWeight: 600, color: '#6B7280', background: '#F3F4F6', padding: '2px 6px', borderRadius: 'var(--radius-pill)' }}>Sold Out</span>}
+                    {lowStockRemaining(p) !== null && <span style={{ fontSize: '9px', fontWeight: 600, color: '#C2410C', background: '#FFEDD5', padding: '2px 6px', borderRadius: 'var(--radius-pill)' }}>Only {lowStockRemaining(p)} left</span>}
                   </div>
                   {readyLine && (
                     <div style={{ fontSize: '10px', color: '#92400E', marginTop: '3px' }}>Ready {readyLine}</div>

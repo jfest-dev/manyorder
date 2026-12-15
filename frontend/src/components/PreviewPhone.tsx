@@ -39,7 +39,9 @@ export function PreviewPhone({
       style={{
         width: '320px',
         height: '640px',
-        borderRadius: 'var(--radius-card)',
+        // Simulated phone device frame, not a guideline surface (card/dialog/sheet), so it
+        // keeps its own 24px bezel radius. Listed in the radius guard allow-list.
+        borderRadius: '24px',
         border: '1px solid var(--border-strong)',
         background: 'var(--bg-card)',
         overflow: 'hidden',

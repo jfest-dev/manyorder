@@ -68,7 +68,7 @@ function StatusFilter({ selected, counts, onChange, isMobile }: {
           style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', zIndex: 1200, display: 'flex', alignItems: 'flex-end' }}>
           <div onClick={(e) => e.stopPropagation()}
             style={{ width: '100%', maxHeight: '85vh', overflowY: 'auto', background: 'var(--bg-card)',
-              borderTopLeftRadius: 'var(--radius-card)', borderTopRightRadius: 'var(--radius-card)', padding: '16px 16px 20px', boxShadow: 'var(--shadow-overlay)' }}>
+              borderTopLeftRadius: 'var(--radius-medium)', borderTopRightRadius: 'var(--radius-medium)', padding: '16px 16px 20px', boxShadow: 'var(--shadow-overlay)' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
               <h3 style={{ ...adminText.heading, margin: 0 }}>{S.ordersList.statusLabel}</h3>
               <button type="button" onClick={() => setOpen(false)} aria-label="Close status filter"
@@ -84,7 +84,7 @@ function StatusFilter({ selected, counts, onChange, isMobile }: {
           <div onClick={() => setOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 40 }} />
           <div role="dialog" aria-label={S.ordersList.statusLabel}
             style={{ position: 'absolute', zIndex: 41, top: 'calc(100% + 6px)', left: 0, minWidth: 260, maxWidth: 340,
-              background: 'var(--bg-card)', border: '1px solid var(--border-strong)', borderRadius: 'var(--radius-card)', boxShadow: 'var(--shadow-overlay)', padding: 14 }}>
+              background: 'var(--bg-card)', border: '1px solid var(--border-strong)', borderRadius: 'var(--radius-medium)', boxShadow: 'var(--shadow-overlay)', padding: 14 }}>
             {body}
           </div>
         </>

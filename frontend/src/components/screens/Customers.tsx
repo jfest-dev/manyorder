@@ -45,7 +45,7 @@ function StatusTag({ active }: { active: boolean }) {
   const color = active ? '#10B981' : '#6B7280';
   return (
     <span className="text-tag" style={{
-      padding: '4px 8px', borderRadius: '4px', background: `${color}20`, color,
+      padding: '4px 8px', borderRadius: 'var(--radius-pill)', background: `${color}20`, color,
       fontSize: '12px', fontWeight: 500, whiteSpace: 'nowrap',
     }}>
       {active ? 'Active' : 'Inactive'}

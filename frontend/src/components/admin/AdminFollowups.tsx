@@ -445,7 +445,7 @@ function FollowupDetail({ row, onClose, onChanged, onToast, onOpenStore }: {
       style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', zIndex: 1200, display: 'flex', alignItems: 'flex-end' }}>
       <div onClick={(e) => e.stopPropagation()}
         style={{ width: '100%', maxHeight: '85vh', overflowY: 'auto', background: 'var(--bg-card)',
-          borderTopLeftRadius: 'var(--radius-card)', borderTopRightRadius: 'var(--radius-card)', padding: '10px 16px 20px', boxShadow: 'var(--shadow-overlay)' }}>
+          borderTopLeftRadius: 'var(--radius-medium)', borderTopRightRadius: 'var(--radius-medium)', padding: '10px 16px 20px', boxShadow: 'var(--shadow-overlay)' }}>
         {/* Grab handle: a bottom sheet dismisses on backdrop tap or the close button. */}
         <div aria-hidden style={{ width: 36, height: 4, borderRadius: 999, background: 'var(--border-strong)', margin: '2px auto 12px' }} />
         {content}

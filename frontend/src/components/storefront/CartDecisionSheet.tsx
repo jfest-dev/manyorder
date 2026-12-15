@@ -42,7 +42,7 @@ export function CartDecisionSheet({ productName, currency, lines, onAddOne, onAd
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '14px' }}>
           {lines.map((l) => (
-            <div key={l.signature} style={{ display: 'flex', alignItems: 'center', gap: '10px', border: '1px solid var(--border-subtle)', borderRadius: '10px', padding: '10px 12px' }}>
+            <div key={l.signature} style={{ display: 'flex', alignItems: 'center', gap: '10px', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-field)', padding: '10px 12px' }}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: '13px', color: 'var(--text-primary)' }}>
                   {l.selectedOptions.length > 0 ? l.selectedOptions.map((o) => o.optionName).join(', ') : 'No options'}
@@ -54,7 +54,7 @@ export function CartDecisionSheet({ productName, currency, lines, onAddOne, onAd
               </div>
               <button
                 onClick={() => onAddOne(l.signature)}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', height: '34px', padding: '0 12px', borderRadius: '9px', border: `1px solid ${BRAND}`, background: 'white', color: BRAND, fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', height: '34px', padding: '0 12px', borderRadius: 'var(--radius-field)', border: `1px solid ${BRAND}`, background: 'white', color: BRAND, fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
               >
                 <Plus size={15} /> Add one
               </button>

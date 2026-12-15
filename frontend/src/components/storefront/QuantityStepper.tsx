@@ -40,7 +40,7 @@ export function QuantityStepper({ quantity, onChange, min = 0, max, maxHint = fa
     <div
       style={{
         display: 'inline-flex', alignItems: 'center',
-        border: '1px solid var(--border-subtle)', borderRadius: '10px',
+        border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-field)',
         background: 'white', overflow: 'hidden', height: dim,
       }}
     >

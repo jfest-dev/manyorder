@@ -231,7 +231,7 @@ function FilterPanel(p: FilterPanelProps) {
         style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', zIndex: 1200, display: 'flex', alignItems: 'flex-end' }}>
         <div onClick={(e) => e.stopPropagation()} className="orders-filter-sheet"
           style={{ width: '100%', maxHeight: '85vh', overflowY: 'auto', background: 'var(--bg-card)',
-            borderTopLeftRadius: 'var(--radius-card)', borderTopRightRadius: 'var(--radius-card)', padding: '16px 16px 20px', boxShadow: 'var(--shadow-overlay)' }}>
+            borderTopLeftRadius: 'var(--radius-medium)', borderTopRightRadius: 'var(--radius-medium)', padding: '16px 16px 20px', boxShadow: 'var(--shadow-overlay)' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
             <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700 }}>Filters</h3>
             <button type="button" onClick={p.onClose} aria-label="Close filters"

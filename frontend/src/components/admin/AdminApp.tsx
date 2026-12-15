@@ -257,7 +257,7 @@ export function AdminApp() {
                   <Menu size={22} />
                 </button>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flexShrink: 0 }}>
-                  <img src={logoImage} alt="ManyOrder" style={{ width: 32, height: 32, borderRadius: 6, flexShrink: 0 }} />
+                  <img src={logoImage} alt="ManyOrder" style={{ width: 32, height: 32, borderRadius: 'var(--radius-field)', flexShrink: 0 }} />
                 </div>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
@@ -273,7 +273,7 @@ export function AdminApp() {
         {!isMobile && (
           <div style={{ position: 'sticky', top: 0, zIndex: 10, height: 56, background: 'var(--bg-card)', borderBottom: '1px solid var(--border-subtle)', display: 'flex', alignItems: 'center', padding: '0 16px', gap: 12 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flexShrink: 0 }}>
-              <img src={logoImage} alt="ManyOrder" style={{ width: 32, height: 32, borderRadius: 6, flexShrink: 0 }} />
+              <img src={logoImage} alt="ManyOrder" style={{ width: 32, height: 32, borderRadius: 'var(--radius-field)', flexShrink: 0 }} />
               <span style={{ fontSize: 16, fontWeight: 600, color: 'var(--text-primary)' }}>ManyOrder</span>
             </div>
             <div style={{ flex: 1 }} />

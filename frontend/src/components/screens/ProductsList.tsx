@@ -78,7 +78,7 @@ function StockText({ p }: { p: ProductResponse }) {
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
       <span style={{ color }}>{p.stock} in stock</span>
       {tone === 'low' && (
-        <span style={{ fontSize: '9px', fontWeight: 600, color: LOW_STOCK_FG, background: LOW_STOCK_BG, padding: '2px 6px', borderRadius: '4px' }}>Low</span>
+        <span style={{ fontSize: '9px', fontWeight: 600, color: LOW_STOCK_FG, background: LOW_STOCK_BG, padding: '2px 6px', borderRadius: 'var(--radius-pill)' }}>Low</span>
       )}
     </span>
   );
@@ -282,7 +282,7 @@ export function ProductsList({ storeId, currency, onNavigate, onEditProduct, adm
       <span
         className="text-tag"
         style={{
-          padding: '4px 8px', borderRadius: '4px',
+          padding: '4px 8px', borderRadius: 'var(--radius-pill)',
           background: `${STATUS_COLOR[s]}20`, color: STATUS_COLOR[s],
           fontSize: '12px', fontWeight: 500,
         }}

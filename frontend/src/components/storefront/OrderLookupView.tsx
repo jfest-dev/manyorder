@@ -46,7 +46,7 @@ export function OrderLookupView({ store, onBack, onBackToShop }: OrderLookupView
 
   if (result) return <OrderConfirmationView result={result} store={store} onBackToShop={onBackToShop} />;
 
-  const inputStyle = { width: '100%', height: '44px', padding: '0 12px', border: '1px solid var(--border-subtle)', borderRadius: '10px', background: 'white', fontSize: '14px', outline: 'none' } as const;
+  const inputStyle = { width: '100%', height: '44px', padding: '0 12px', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-field)', background: 'white', fontSize: '14px', outline: 'none' } as const;
   const labelStyle = { fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: '6px' } as const;
 
   return (
@@ -68,7 +68,7 @@ export function OrderLookupView({ store, onBack, onBackToShop }: OrderLookupView
               Check your order number and phone number, or use the tracking link from your confirmation page.
             </p>
             <button onClick={onBackToShop}
-              style={{ height: '40px', padding: '0 16px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'white', cursor: 'pointer', fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)' }}>
+              style={{ height: '40px', padding: '0 16px', borderRadius: 'var(--radius-field)', border: '1px solid var(--border-subtle)', background: 'white', cursor: 'pointer', fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)' }}>
               Shop now
             </button>
           </div>

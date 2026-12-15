@@ -294,7 +294,7 @@ export function CheckoutView({ store, items, onBack, onPlaced, offers = [] }: Ch
   };
 
   const labelStyle = { fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: '6px' } as const;
-  const inputStyle = { width: '100%', height: '42px', padding: '0 12px', border: '1px solid var(--border-subtle)', borderRadius: '10px', background: 'white', fontSize: '14px', outline: 'none' } as const;
+  const inputStyle = { width: '100%', height: '42px', padding: '0 12px', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-field)', background: 'white', fontSize: '14px', outline: 'none' } as const;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100%', background: 'var(--bg-app)' }}>
@@ -323,7 +323,7 @@ export function CheckoutView({ store, items, onBack, onPlaced, offers = [] }: Ch
                 const on = fulfilment === m;
                 return (
                   <button key={m} onClick={() => setFulfilment(m)}
-                    style={{ flex: 1, height: '42px', borderRadius: '10px', cursor: 'pointer', fontSize: '13px', fontWeight: on ? 600 : 500,
+                    style={{ flex: 1, height: '42px', borderRadius: 'var(--radius-field)', cursor: 'pointer', fontSize: '13px', fontWeight: on ? 600 : 500,
                       border: on ? `1px solid ${accent}` : '1px solid var(--border-subtle)', background: on ? accent : 'white', color: on ? 'white' : 'var(--text-secondary)' }}>
                     {m === 'PICKUP' ? 'Pickup' : 'Delivery'}
                   </button>
@@ -331,7 +331,7 @@ export function CheckoutView({ store, items, onBack, onPlaced, offers = [] }: Ch
               })}
             </div>
           ) : (
-            <div style={{ height: '42px', borderRadius: '10px', border: `1px solid ${accent}`, background: accent, color: 'white', fontSize: '13px', fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div style={{ height: '42px', borderRadius: 'var(--radius-field)', border: `1px solid ${accent}`, background: accent, color: 'white', fontSize: '13px', fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               {fulfilment === 'PICKUP' ? 'Pickup only' : 'Delivery only'}
             </div>
           )}
@@ -357,7 +357,7 @@ export function CheckoutView({ store, items, onBack, onPlaced, offers = [] }: Ch
               const on = paymentMethod === m;
               return (
                 <button key={m} onClick={() => setPaymentMethod(m)}
-                  style={{ flex: '1 1 30%', height: '40px', borderRadius: '10px', cursor: 'pointer', fontSize: '12.5px', fontWeight: on ? 600 : 500,
+                  style={{ flex: '1 1 30%', height: '40px', borderRadius: 'var(--radius-field)', cursor: 'pointer', fontSize: '12.5px', fontWeight: on ? 600 : 500,
                     border: on ? `1px solid ${accent}` : '1px solid var(--border-subtle)', background: on ? accent : 'white', color: on ? 'white' : 'var(--text-secondary)' }}>
                   {m}
                 </button>
@@ -365,7 +365,7 @@ export function CheckoutView({ store, items, onBack, onPlaced, offers = [] }: Ch
             })}
           </div>
           {store.paymentInstruction && (
-            <div style={{ background: 'white', border: '1px solid var(--border-subtle)', borderRadius: '10px', padding: '12px', marginTop: '10px' }}>
+            <div style={{ background: 'white', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-field)', padding: '12px', marginTop: '10px' }}>
               <NoteBlock label="How to pay">{store.paymentInstruction}</NoteBlock>
             </div>
           )}
@@ -375,7 +375,7 @@ export function CheckoutView({ store, items, onBack, onPlaced, offers = [] }: Ch
         <section>
           <label style={labelStyle}>Promo code</label>
           {applied ? (
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#ECFDF5', border: '1px solid #A7F3D0', borderRadius: '10px', padding: '10px 12px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#ECFDF5', border: '1px solid #A7F3D0', borderRadius: 'var(--radius-field)', padding: '10px 12px' }}>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: '#065F46', fontWeight: 600 }}>
                 <Tag size={14} /> {applied.code} applied
               </span>
@@ -385,7 +385,7 @@ export function CheckoutView({ store, items, onBack, onPlaced, offers = [] }: Ch
             <div style={{ display: 'flex', gap: '8px' }}>
               <input style={inputStyle} value={code} onChange={(e) => setCode(e.target.value)} placeholder="Enter code" onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); applyCode(); } }} />
               <button onClick={() => applyCode()} disabled={checkingCode || !code.trim()}
-                style={{ flexShrink: 0, padding: '0 16px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'white', cursor: checkingCode || !code.trim() ? 'not-allowed' : 'pointer', fontSize: '13px', fontWeight: 600 }}>
+                style={{ flexShrink: 0, padding: '0 16px', borderRadius: 'var(--radius-field)', border: '1px solid var(--border-subtle)', background: 'white', cursor: checkingCode || !code.trim() ? 'not-allowed' : 'pointer', fontSize: '13px', fontWeight: 600 }}>
                 {checkingCode ? '…' : 'Apply'}
               </button>
             </div>
@@ -423,7 +423,7 @@ export function CheckoutView({ store, items, onBack, onPlaced, offers = [] }: Ch
                   const unmet = isApplied ? [] : offerUnmetReasons(o, { subtotal, delivery: isDelivery, productIds: cartProductIds });
                   const blocked = unmet.length > 0;
                   return (
-                    <div key={o.code} style={{ border: '1px solid var(--border-subtle)', borderRadius: '10px', padding: '10px' }}>
+                    <div key={o.code} style={{ border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-field)', padding: '10px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                         <button
                           type="button"

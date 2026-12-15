@@ -193,7 +193,7 @@ export function AppShell({
                 <img
                   src={logoImage}
                   alt="ManyOrder"
-                  style={{ width: '32px', height: '32px', borderRadius: '6px', flexShrink: 0 }}
+                  style={{ width: '32px', height: '32px', borderRadius: 'var(--radius-field)', flexShrink: 0 }}
                 />
                 <span style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-primary)' }}>ManyOrder</span>
               </div>
@@ -231,7 +231,7 @@ export function AppShell({
                   justifyContent: 'center',
                   gap: '6px',
                   border: '1px solid var(--border-subtle)',
-                  borderRadius: '6px',
+                  borderRadius: 'var(--radius-field)',
                   background: 'transparent',
                   cursor: 'pointer',
                   transition: 'all 0.15s ease',
@@ -266,7 +266,7 @@ export function AppShell({
                   background: '#000000',
                   color: 'white',
                   border: '1px solid #000000',
-                  borderRadius: '6px',
+                  borderRadius: 'var(--radius-field)',
                   cursor: 'pointer',
                   transition: 'all 0.15s ease',
                   whiteSpace: 'nowrap',
@@ -310,7 +310,7 @@ export function AppShell({
                   background: '#FEF3C7',
                   border: '1px solid #FCD34D',
                   color: '#92400E',
-                  borderRadius: '10px',
+                  borderRadius: 'var(--card-radius)',
                   padding: '12px 16px',
                   marginBottom: '20px',
                   fontSize: '13.5px',

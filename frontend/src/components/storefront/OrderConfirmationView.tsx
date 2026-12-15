@@ -141,11 +141,11 @@ export function OrderConfirmationView({ result, store, onBackToShop, heading = '
           <div style={{ marginTop: '16px', maxWidth: '340px', marginInline: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
             <div style={{ width: '100%', display: 'flex', alignItems: 'center', gap: '8px' }}>
               <a href={trackingUrl} target="_blank" rel="noopener noreferrer"
-                style={{ flex: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px', height: '44px', borderRadius: '10px', background: 'var(--primary-solid)', color: 'white', fontSize: '14px', fontWeight: 700, textDecoration: 'none' }}>
+                style={{ flex: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px', height: '44px', borderRadius: 'var(--radius-field)', background: 'var(--primary-solid)', color: 'white', fontSize: '14px', fontWeight: 700, textDecoration: 'none' }}>
                 <ExternalLink size={16} /> Track my order
               </a>
               <button onClick={copyTrackingLink} aria-label="Copy link"
-                style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '4px', height: '44px', padding: '0 12px', borderRadius: '10px', border: '1px solid var(--border-subtle)', background: 'white', color: linkCopied ? '#047857' : 'var(--text-secondary)', fontSize: '12px', fontWeight: 600, cursor: 'pointer', flexShrink: 0 }}>
+                style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '4px', height: '44px', padding: '0 12px', borderRadius: 'var(--radius-field)', border: '1px solid var(--border-subtle)', background: 'white', color: linkCopied ? '#047857' : 'var(--text-secondary)', fontSize: '12px', fontWeight: 600, cursor: 'pointer', flexShrink: 0 }}>
                 {linkCopied ? <><Check size={15} /> Copied</> : <><Copy size={15} /> Copy link</>}
               </button>
             </div>

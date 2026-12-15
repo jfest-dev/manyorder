@@ -210,7 +210,7 @@ export function ProductDetailView({
                       onClick={() => toggleOption(group, opt.id)}
                       style={{
                         display: 'flex', alignItems: 'center', gap: '10px', width: '100%', textAlign: 'left',
-                        padding: '10px 12px', borderRadius: '10px', cursor: disabled ? 'default' : 'pointer',
+                        padding: '10px 12px', borderRadius: 'var(--radius-field)', cursor: disabled ? 'default' : 'pointer',
                         border: on ? '1px solid var(--primary-solid)' : '1px solid var(--border-subtle)',
                         boxShadow: on ? '0 0 0 1px var(--primary-solid)' : 'none',
                         background: on ? 'var(--bg-card-subtle)' : 'white',
@@ -254,7 +254,7 @@ export function ProductDetailView({
               placeholder="Any special requests for this item?"
               rows={2}
               style={{
-                width: '100%', resize: 'vertical', padding: '10px 12px', borderRadius: '10px',
+                width: '100%', resize: 'vertical', padding: '10px 12px', borderRadius: 'var(--radius-field)',
                 border: '1px solid var(--border-subtle)', fontSize: '14px', fontFamily: 'inherit',
                 color: 'var(--text-primary)', boxSizing: 'border-box',
               }}

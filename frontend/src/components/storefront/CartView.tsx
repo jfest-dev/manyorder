@@ -51,7 +51,7 @@ export function CartView({ items, currency, onQtyChange, onRemove, onEditLine, o
 
       <div style={{ flex: 1, overflowY: 'auto', padding: '12px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
         {stockAdjustments.length > 0 && (
-          <div role="status" style={{ padding: '10px 12px', borderRadius: '10px', background: '#FFEDD5', border: '1px solid #FED7AA' }}>
+          <div role="status" style={{ padding: '10px 12px', borderRadius: 'var(--radius-field)', background: '#FFEDD5', border: '1px solid #FED7AA' }}>
             <div style={{ fontSize: '12px', fontWeight: 700, color: '#9A3412', marginBottom: '4px' }}>Your cart was updated</div>
             {stockAdjustments.map((a) => (
               <div key={a.productId} style={{ fontSize: '12px', color: '#9A3412', lineHeight: 1.45 }}>{adjustmentMessage(a)}</div>

@@ -122,7 +122,7 @@ function CountryCodeSelect({ value, onChange }: { value: string; onChange: (code
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'center', padding: '6px 0 10px' }}>
-              <span style={{ width: '36px', height: '4px', borderRadius: '2px', background: 'var(--border-strong)' }} />
+              <span style={{ width: '36px', height: '4px', borderRadius: 'var(--radius-pill)', background: 'var(--border-strong)' }} />
             </div>
             <div role="listbox" aria-label="Select country">{rows}</div>
           </div>

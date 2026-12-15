@@ -273,7 +273,7 @@ export function Dashboard({ store, onNavigate, adminMerchantId }: DashboardProps
                             <div style={{ fontSize: 13, fontWeight: 600 }}>#{o.id}{o.customerName ? ` · ${o.customerName}` : ''}</div>
                             <div className="text-xs" style={{ color: 'var(--text-muted)' }}>{fmtDate(o.createdAt)}</div>
                           </div>
-                          <span className="text-xs" style={{ padding: '3px 8px', borderRadius: 6, background: st.bg, color: st.fg, fontWeight: 600, whiteSpace: 'nowrap' }}>
+                          <span className="text-xs" style={{ padding: '3px 8px', borderRadius: 'var(--radius-pill)', background: st.bg, color: st.fg, fontWeight: 600, whiteSpace: 'nowrap' }}>
                             {STATUS_LABEL[o.status] ?? o.status}
                           </span>
                           <span style={{ fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap' }}>{formatMoney(o.totalAmount, c)}</span>

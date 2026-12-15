@@ -260,7 +260,7 @@ export function Sidebar({
                         <span
                           aria-label={`${unseenCounts[store.id]} new orders`}
                           style={{
-                            minWidth: '18px', height: '18px', padding: '0 5px', borderRadius: '9px',
+                            minWidth: '18px', height: '18px', padding: '0 5px', borderRadius: 'var(--radius-pill)',
                             background: '#DC2626', color: '#FFFFFF', fontSize: '11px', fontWeight: 700,
                             display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                             lineHeight: 1, flexShrink: 0,
@@ -405,7 +405,7 @@ export function Sidebar({
                 padding: '10px 12px',
                 background: '#000',
                 border: 'none',
-                borderRadius: '6px',
+                borderRadius: 'var(--radius-field)',
                 cursor: 'pointer',
                 fontSize: '13px',
                 fontWeight: 600,
