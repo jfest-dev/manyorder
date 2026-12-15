@@ -218,7 +218,7 @@ export function StorefrontView({
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100%', background: '#F3F4F6' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100%', background: 'var(--bg-app)' }}>
       <style>{`@media (max-width: 360px) { .shop-card-desc { display: none; } }`}</style>
       {shareToast && <Toast message={shareToast} />}
       {/* Theme-colour band - the store's brand colour across the top; the card

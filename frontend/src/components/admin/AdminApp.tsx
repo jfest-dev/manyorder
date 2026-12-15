@@ -212,13 +212,6 @@ export function AdminApp() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [storeId]);
 
-  // Paint the page grey on the body too, so the console's #FAFAFA fills the whole canvas
-  // (short pages, overscroll, safe area) with no #F5F5F5 strip. Removed on unmount.
-  useEffect(() => {
-    document.body.classList.add('mo-console-bg');
-    return () => document.body.classList.remove('mo-console-bg');
-  }, []);
-
   const toggleSuspend = async (m: AdminMerchantSummary) => {
     const suspend = m.status !== 'SUSPENDED';
     const result = await confirmReason({
@@ -250,7 +243,7 @@ export function AdminApp() {
   };
 
   return (
-    <div className="admin-console mo-console" style={{ minHeight: '100vh', background: 'var(--bg-app)' }}>
+    <div className="admin-console" style={{ minHeight: '100vh', background: 'var(--bg-app)' }}>
       <header style={{ borderBottom: '1px solid var(--border-subtle)', background: 'var(--bg-card)' }}>
        <div style={{ width: '100%', maxWidth: 1200, margin: '0 auto', padding: `14px ${pad}px`,
          display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>

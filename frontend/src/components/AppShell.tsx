@@ -54,13 +54,6 @@ function PhoneBottomBar({ activeItem, onNavigate, unseenCount }: {
     return () => vv.removeEventListener('resize', onResize);
   }, []);
 
-  // Paint the page grey on the body too, so the console's #FAFAFA fills the whole canvas
-  // (short pages, overscroll, safe area) with no #F5F5F5 strip. Removed on unmount.
-  useEffect(() => {
-    document.body.classList.add('mo-console-bg');
-    return () => document.body.classList.remove('mo-console-bg');
-  }, []);
-
   const visible = !(BAR_HIDDEN_SCREENS.has(activeItem) || forcedHidden || keyboardOpen);
   // Report the bar's real on-screen state so a toast can lift above it only here.
   useReportBottomBarVisible(visible);
@@ -163,7 +156,7 @@ export function AppShell({
   // Dynamic viewport height (100dvh) so the shell matches the visible area as the
   // Safari toolbar shows/hides, instead of 100vh cutting off the edges.
   return (
-      <div className="mo-console" style={{ display: 'flex', height: '100dvh', overflow: 'hidden', position: 'relative' }}>
+      <div style={{ display: 'flex', height: '100dvh', overflow: 'hidden', position: 'relative' }}>
         {/* Desktop Sidebar (unchanged). On phones the bottom bar replaces it. */}
         {isDesktop && (
           <Sidebar

@@ -113,7 +113,7 @@ export function OrderConfirmationView({ result, store, onBackToShop, heading = '
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100%', background: '#F3F4F6' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100%', background: 'var(--bg-app)' }}>
       <div style={{ padding: '32px 16px 20px', textAlign: 'center', background: 'white', borderBottom: '1px solid var(--border-subtle)' }}>
         <CheckCircle2 size={48} style={{ color: '#059669', marginBottom: '10px' }} />
         <h1 style={{ fontSize: '20px', fontWeight: 700, margin: 0 }}>{heading}</h1>

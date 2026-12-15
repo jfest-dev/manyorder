@@ -62,7 +62,7 @@ export function TrackOrderView() {
   }, [load]);
 
   const wrap = (children: React.ReactNode) => (
-    <div style={{ minHeight: '100%', background: '#F3F4F6', padding: '24px 16px' }}>
+    <div style={{ minHeight: '100%', background: 'var(--bg-app)', padding: '24px 16px' }}>
       <div style={{ maxWidth: 520, margin: '0 auto' }}>{children}</div>
     </div>
   );

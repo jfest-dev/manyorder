@@ -465,7 +465,7 @@
 :root {
   /* Neutral palette: black, white and three greys. Old token names are kept so no
      screen breaks; only their values change. Blue-tinted (slate) greys are gone. */
-  --bg-app: #f5f5f5;
+  --bg-app: #fafafa;
   --bg-card: #ffffff;
   --bg-card-subtle: #f5f5f5;
   --border-subtle: #dddddd;
@@ -482,34 +482,21 @@
   --radius-medium: 16px;
   --radius-field: 8px;
   --radius-pill: 999px;
-  /* Plain card radius and padding, shared by Card, the table container and the merchant
-     and admin card surfaces. The :root defaults keep today's look everywhere outside the
-     console; the scoped .mo-console class below sets the fintech-minimal values. */
-  --card-radius: 16px;
-  --card-padding: 16px;
+  /* Plain card radius and padding, shared by Card, the table container and every card
+     surface. The fintech-minimal look (decided 11 Dec 2026) is the product-wide default:
+     storefront, merchant and admin share one guideline. Card padding is 20 on desktop and
+     16 below 768 (and the storefront column pins its cards to 16, see Card usage there). */
+  --card-radius: 12px;
+  --card-padding: 20px;
   --error-color: #dc2626;
   /* Elevation: a soft resting shadow for cards, and one stronger shadow for
      floating overlays (dialogs, dropdown panels, toasts) only. */
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04);
   --shadow-overlay: 0 8px 24px rgba(0, 0, 0, 0.12);
 }
-
-/* Fintech minimal restyle (decided 11 Dec 2026), merchant and admin only. The class sits
-   on the merchant shell root and the admin console root. Everything outside it (the
-   storefront, the auth pages and the storefront preview) keeps the :root values. */
-.mo-console {
-  --bg-app: #fafafa;
-  --card-radius: 12px;
-  --card-padding: 20px;
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04);
-}
 @media (max-width: 767px) {
-  .mo-console { --card-padding: 16px; }
+  :root { --card-padding: 16px; }
 }
-/* The body sits above the console root, so on short pages, overscroll and the safe area
-   the page grey would otherwise show as the old #F5F5F5. The two console roots add this
-   class to the body while mounted and remove it on unmount, so #FAFAFA fills the canvas. */
-body.mo-console-bg { background: #fafafa; }
 
 body {
   -webkit-font-smoothing: antialiased;
