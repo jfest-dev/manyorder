@@ -335,7 +335,7 @@ export function StorefrontView({
                   aria-label="Search products"
                   style={{
                     width: '100%', padding: '9px 12px 9px 36px', borderRadius: '999px',
-                    border: '1px solid var(--border-subtle)', background: '#F3F4F6',
+                    border: '1px solid var(--border-subtle)', background: 'var(--bg-card-subtle)',
                     fontSize: '14px', outline: 'none', color: 'var(--text-primary)',
                   }}
                 />
@@ -453,7 +453,7 @@ export function StorefrontView({
                 }}
               >
                 {/* Square photo with the floating add / options control at its corner. */}
-                <div style={{ position: 'relative', width: '100%', aspectRatio: '1', background: '#E5E7EB', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+                <div style={{ position: 'relative', width: '100%', aspectRatio: '1', background: 'var(--bg-card-subtle)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
                   {p.photoUrl
                     ? <img src={cloudinaryImage(p.photoUrl, 400)} srcSet={cloudinarySrcSet(p.photoUrl, 400)} width={400} height={400} alt={p.name} loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                     : <Package size={28} style={{ color: '#9CA3AF' }} />}
@@ -511,7 +511,7 @@ export function StorefrontView({
                     )}
                     {bestsellerIds.has(p.id) && <span style={{ fontSize: '9px', fontWeight: 600, color: '#1D4ED8', background: '#EFF6FF', padding: '2px 6px', borderRadius: 'var(--radius-pill)' }}>Bestseller</span>}
                     {p.preOrder && <span style={{ fontSize: '9px', fontWeight: 600, color: '#92400E', background: '#FEF3C7', padding: '2px 6px', borderRadius: 'var(--radius-pill)' }}>Pre-order</span>}
-                    {!orderable && <span style={{ fontSize: '9px', fontWeight: 600, color: '#6B7280', background: '#F3F4F6', padding: '2px 6px', borderRadius: 'var(--radius-pill)' }}>Sold Out</span>}
+                    {!orderable && <span style={{ fontSize: '9px', fontWeight: 600, color: '#6B7280', background: 'var(--bg-card-subtle)', padding: '2px 6px', borderRadius: 'var(--radius-pill)' }}>Sold Out</span>}
                     {lowStockRemaining(p) !== null && <span style={{ fontSize: '9px', fontWeight: 600, color: '#C2410C', background: '#FFEDD5', padding: '2px 6px', borderRadius: 'var(--radius-pill)' }}>Only {lowStockRemaining(p)} left</span>}
                   </div>
                   {readyLine && (

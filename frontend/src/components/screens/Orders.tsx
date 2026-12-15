@@ -524,7 +524,7 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
   );
   const fulfilmentCell = (o: OrderResponse) => (
     <span style={{ display: 'inline-block', fontSize: '11px', fontWeight: 600, padding: '2px 9px', borderRadius: '999px',
-      background: o.orderType === 'DELIVERY' ? '#EFF6FF' : '#F3F4F6', color: o.orderType === 'DELIVERY' ? '#1D4ED8' : '#4B5563' }}>
+      background: o.orderType === 'DELIVERY' ? '#EFF6FF' : 'var(--bg-card-subtle)', color: o.orderType === 'DELIVERY' ? '#1D4ED8' : '#4B5563' }}>
       {fulfilmentLabel(o.orderType)}
     </span>
   );

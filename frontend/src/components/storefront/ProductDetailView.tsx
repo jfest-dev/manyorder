@@ -134,7 +134,7 @@ export function ProductDetailView({
       )}
 
       {/* Photo */}
-      <div style={{ width: '100%', aspectRatio: '1 / 1', maxHeight: '360px', background: '#E5E7EB', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+      <div style={{ width: '100%', aspectRatio: '1 / 1', maxHeight: '360px', background: 'var(--bg-card-subtle)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
         {product.photoUrl
           ? <img src={cloudinaryImage(product.photoUrl, 800)} srcSet={cloudinarySrcSet(product.photoUrl, 800)} width={800} height={800} alt={product.name} decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
           : <Package size={40} style={{ color: '#9CA3AF' }} />}
