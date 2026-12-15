@@ -19,12 +19,14 @@ export const ADMIN_FONT = {
 export const ADMIN_SPACE = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24 } as const;
 
 export const ADMIN_SIZE = {
-  cardPadding: 16,
+  /** The shared card padding token: 20 on desktop, 16 on phones. */
+  cardPadding: 'var(--card-padding)',
   /** Inputs, selects and buttons on desktop. */
   controlHeight: 40,
   /** Minimum interactive size on phones. */
   tapTarget: 44,
-  radiusCard: 'var(--radius-medium)',
+  /** The shared card radius token (12), so admin cards match merchant cards. */
+  radiusCard: 'var(--card-radius)',
   radiusField: 'var(--radius-field)',
 } as const;
 

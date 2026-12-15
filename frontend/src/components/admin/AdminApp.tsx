@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useSearchParams, useLocation, useNavigationType } from 'react-router-dom';
-import { Menu, X } from 'lucide-react';
+import { Menu, X, LayoutDashboard, HeartHandshake, Store, Activity, type LucideIcon } from 'lucide-react';
 import { adminApi, AdminMetrics, AdminMerchantSummary, ApiError } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
@@ -19,38 +19,26 @@ import { AdminActivity } from './AdminActivity';
 import { AdminOverview } from './AdminOverview';
 import { AdminFollowups } from './AdminFollowups';
 import { MerchantsList } from './MerchantsList';
+import { NavItem } from '../NavItem';
 import { ADMIN_FONT, ADMIN_SIZE, adminText } from './adminTokens';
 import logoImage from '../../assets/manyorder-logo.png';
 
 type Section = 'overview' | 'followups' | 'merchants' | 'activity';
 const SECTIONS: Section[] = ['overview', 'followups', 'merchants', 'activity'];
-const NAV: { key: Section; label: string }[] = [
-  { key: 'overview', label: 'Overview' },
-  { key: 'followups', label: 'Follow-ups' },
-  { key: 'merchants', label: 'Merchants' },
-  { key: 'activity', label: 'Activity' },
+const NAV: { key: Section; label: string; icon: LucideIcon }[] = [
+  { key: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { key: 'followups', label: 'Follow-ups', icon: HeartHandshake },
+  { key: 'merchants', label: 'Merchants', icon: Store },
+  { key: 'activity', label: 'Activity', icon: Activity },
 ];
 
 /** The sidebar/drawer brand block: "Platform Admin" at the top, mirroring where the
  *  merchant sidebar shows its store switcher. */
 function SidebarBrand() {
   return (
-    <div style={{ padding: '4px 8px 12px', marginBottom: 8, borderBottom: '1px solid var(--border-subtle)' }}>
+    <div style={{ padding: '4px 8px 12px', marginBottom: 8 }}>
       <div style={{ ...adminText.heading, color: 'var(--text-primary)' }}>Platform Admin</div>
     </div>
-  );
-}
-
-/** One left-nav / drawer entry. Shared so the sidebar and the mobile drawer match. */
-function navButton(n: { key: Section; label: string }, active: boolean, onClick: () => void) {
-  return (
-    <button key={n.key} type="button" onClick={onClick} aria-current={active ? 'page' : undefined}
-      style={{ textAlign: 'left', padding: '10px 12px', minHeight: ADMIN_SIZE.tapTarget, borderRadius: ADMIN_SIZE.radiusField, border: 'none', cursor: 'pointer',
-        fontSize: ADMIN_FONT.body, fontWeight: active ? 700 : 500,
-        background: active ? 'var(--bg-card-subtle)' : 'transparent',
-        color: active ? 'var(--text-primary)' : 'var(--text-secondary)' }}>
-      {n.label}
-    </button>
   );
 }
 
@@ -272,9 +260,11 @@ export function AdminApp() {
       <div style={{ display: 'flex', alignItems: 'flex-start', width: '100%', maxWidth: 1200, margin: '0 auto',
         padding: `0 ${pad}px`, gap: isMobile ? 0 : 24 }}>
         {!isMobile && (
-          <nav aria-label="Admin sections" style={{ width: 180, flexShrink: 0, padding: `${pad}px 0`, display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <nav aria-label="Admin sections" style={{ width: 256, flexShrink: 0, background: 'var(--bg-card)', borderRight: '1px solid var(--border-subtle)', padding: `${pad}px 0`, display: 'flex', flexDirection: 'column', gap: 4 }}>
             <SidebarBrand />
-            {NAV.map((n) => navButton(n, !selected && section === n.key, () => goSection(n.key)))}
+            {NAV.map((n) => (
+              <NavItem key={n.key} icon={n.icon} label={n.label} active={!selected && section === n.key} onClick={() => goSection(n.key)} />
+            ))}
           </nav>
         )}
 
@@ -379,7 +369,9 @@ export function AdminApp() {
               </button>
             </div>
             <SidebarBrand />
-            {NAV.map((n) => navButton(n, !selected && section === n.key, () => { goSection(n.key); setDrawerOpen(false); }))}
+            {NAV.map((n) => (
+              <NavItem key={n.key} icon={n.icon} label={n.label} active={!selected && section === n.key} onClick={() => { goSection(n.key); setDrawerOpen(false); }} />
+            ))}
           </div>
         </div>
       )}

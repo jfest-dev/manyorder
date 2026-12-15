@@ -60,7 +60,7 @@ export function FollowupsCard({ summary, onViewAll, onOpenStore, onChanged }: {
   const top = summary?.top ?? [];
 
   return (
-    <section style={{ border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-medium)', background: 'var(--bg-card)', boxShadow: 'var(--shadow-card)', padding: 16 }}>
+    <section style={{ border: '1px solid var(--border-subtle)', borderRadius: 'var(--card-radius)', background: 'var(--bg-card)', boxShadow: 'var(--shadow-card)', padding: 'var(--card-padding)' }}>
       <h3 style={{ ...adminText.heading, margin: '0 0 16px', display: 'flex', alignItems: 'center', gap: 6 }}>
         {S.followups.title}<HelpPopover text={S.followups.help} />
       </h3>

@@ -1,12 +1,12 @@
 import { Plus, Download, Edit, Package, AlertTriangle, TrendingUp } from 'lucide-react';
 import { SearchField } from '../SearchField';
-import { Card } from '../Card';
+import { StatCard } from '../StatCard';
 import { Button } from '../Button';
 import { Chip } from '../Chip';
 import { ToggleSwitch } from '../ToggleSwitch';
 import { Table, type TableColumn } from '../Table';
 import { EmptyState } from '../EmptyState';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { productsApi, adminApi, storesApi, ProductResponse, ApiError } from '../../lib/api';
 import { cloudinaryImage, cloudinarySrcSet } from '../../lib/cloudinary';
 import { formatMoney } from '../../lib/currency';
@@ -81,25 +81,6 @@ function StockText({ p }: { p: ProductResponse }) {
         <span style={{ fontSize: '9px', fontWeight: 600, color: LOW_STOCK_FG, background: LOW_STOCK_BG, padding: '2px 6px', borderRadius: '4px' }}>Low</span>
       )}
     </span>
-  );
-}
-
-function StatCard({ icon, tint, label, value }: { icon: ReactNode; tint: string; label: string; value: string }) {
-  return (
-    <Card>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-        <div style={{
-          width: '40px', height: '40px', borderRadius: '8px', background: `${tint}20`,
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-        }}>
-          {icon}
-        </div>
-        <div style={{ minWidth: 0 }}>
-          <p className="text-xs" style={{ color: 'var(--text-secondary)', marginBottom: '4px' }}>{label}</p>
-          <p style={{ fontSize: '20px', fontWeight: 600 }}>{value}</p>
-        </div>
-      </div>
-    </Card>
   );
 }
 

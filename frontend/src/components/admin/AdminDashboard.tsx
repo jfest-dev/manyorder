@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { Store, PauseCircle, ShieldCheck, Trash2, ShoppingBag, Users, UserRound, UserPlus, LogIn, DollarSign } from 'lucide-react';
 import {
   adminApi, ApiError, AdminDashboard as DashboardData, AdminDashboardRange,
   AdminDashboardTrend, AdminMetrics, AdminAuditLogEntry, AdminMerchantSummary,
@@ -19,6 +20,11 @@ import { AdminOrdersList } from './AdminOrdersList';
 import { AdminCustomersList } from './AdminCustomersList';
 import { AdminOwnersList } from './AdminOwnersList';
 import { FollowupsCard } from './AdminFollowups';
+import { StatCard } from '../StatCard';
+
+// The four stat-card colours, by meaning (guideline section 7): money and good green,
+// counts, orders and owners blue, warnings amber, cancelled and bad red.
+const TINT = { green: '#10B981', blue: '#3B82F6', amber: '#D97706', red: '#DC2626' } as const;
 
 interface Props {
   onOpenStore: (id: number) => void;
@@ -139,7 +145,7 @@ export function AdminDashboard({ onOpenStore, onOpenActivity, onOpenMerchants, o
 
 function Panel({ title, help, children }: { title: string; help?: string; children: React.ReactNode }) {
   return (
-    <section style={{ border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-medium)', background: 'var(--bg-card)', boxShadow: 'var(--shadow-card)', padding: 16 }}>
+    <section style={{ border: '1px solid var(--border-subtle)', borderRadius: 'var(--card-radius)', background: 'var(--bg-card)', boxShadow: 'var(--shadow-card)', padding: 'var(--card-padding)' }}>
       <h3 style={{ ...adminText.heading, margin: '0 0 16px', display: 'flex', alignItems: 'center', gap: 6 }}>{title}{help && <HelpPopover text={help} />}</h3>
       {children}
     </section>
@@ -168,40 +174,18 @@ function Arrow({ t }: { t: AdminDashboardTrend }) {
   return <span className="text-xs" style={{ color: up ? 'var(--success-color, #12805c)' : 'var(--error-color)' }}> · {up ? '▲' : '▼'} {Math.abs(diff)} {S.happened.vsBefore}</span>;
 }
 
-// One tile look for every tile, static or clickable: 1px line, radius 16, padding 16.
-const tileBox = (selected: boolean): React.CSSProperties => ({
-  border: selected ? '1px solid var(--primary-solid)' : '1px solid var(--border-subtle)',
-  borderRadius: 'var(--radius-medium)', background: 'var(--bg-card)', padding: 16,
-});
 // Every tile row is an equal-width grid with a 16 gap, so tiles line up across rows.
 const TILE_GRID: React.CSSProperties = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 16 };
 
-function TileLabel({ label, help }: { label: string; help?: string }) {
-  return (
-    <div className="text-xs" style={{ color: 'var(--text-secondary)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6 }}>{label}{help && <HelpPopover text={help} />}</div>
-  );
-}
-
-/** A static tile: label on top, then its value. */
-function Tile({ label, help, children }: { label: string; help?: string; children: React.ReactNode }) {
-  return (
-    <div style={tileBox(false)}>
-      <TileLabel label={label} help={help} />
-      <div style={{ marginTop: 8 }}>{children}</div>
-    </div>
-  );
-}
-
-/** The same tile as a clickable button: label on top, then the value, opening a drill-down.
- *  Selected (open) shows the selected border; the look is otherwise identical to a static tile. */
-function OpenTile({ k, label, n, open, onToggle }: { k: string; label: string; n: number; open: string | null; onToggle: (k: string) => void }) {
+/** A clickable stat card that opens a drill-down. The shared StatCard gives it the coloured
+ *  icon tile and the merchant look; selected (open) shows the black border. */
+function OpenTile({ k, label, n, icon, tint, open, onToggle }: {
+  k: string; label: string; n: number; icon: ReactNode; tint: string; open: string | null; onToggle: (k: string) => void;
+}) {
   const on = open === k;
   return (
-    <button type="button" aria-expanded={on} aria-label={`${label}: ${n}`} onClick={() => onToggle(k)}
-      style={{ ...tileBox(on), textAlign: 'left', cursor: 'pointer', font: 'inherit', width: '100%' }}>
-      <TileLabel label={label} />
-      <div style={{ ...adminText.metric, marginTop: 8 }}>{n}</div>
-    </button>
+    <StatCard icon={icon} tint={tint} label={label} value={n}
+      onClick={() => onToggle(k)} selected={on} ariaExpanded={on} ariaLabel={`${label}: ${n}`} />
   );
 }
 
@@ -210,17 +194,17 @@ function TilesRow({ r, metrics, open, onToggle }: { r: DashboardData['rightNow']
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div style={TILE_GRID}>
-        <OpenTile k="active" label={S.rightNow.activeStores} n={r.activeStores} open={open} onToggle={onToggle} />
-        <OpenTile k="suspended" label={S.rightNow.suspendedStores} n={r.suspendedStores} open={open} onToggle={onToggle} />
-        <OpenTile k="protected" label={S.rightNow.protectedStores} n={r.protectedStores} open={open} onToggle={onToggle} />
+        <OpenTile k="active" label={S.rightNow.activeStores} n={r.activeStores} icon={<Store size={20} style={{ color: TINT.green }} />} tint={TINT.green} open={open} onToggle={onToggle} />
+        <OpenTile k="suspended" label={S.rightNow.suspendedStores} n={r.suspendedStores} icon={<PauseCircle size={20} style={{ color: TINT.amber }} />} tint={TINT.amber} open={open} onToggle={onToggle} />
+        <OpenTile k="protected" label={S.rightNow.protectedStores} n={r.protectedStores} icon={<ShieldCheck size={20} style={{ color: TINT.blue }} />} tint={TINT.blue} open={open} onToggle={onToggle} />
       </div>
       {metrics && (
         <div style={TILE_GRID}>
-          <OpenTile k="shops" label={S.totals.merchants} n={metrics.totalMerchants} open={open} onToggle={onToggle} />
-          <OpenTile k="deleted" label={S.totals.archived} n={metrics.archivedMerchants} open={open} onToggle={onToggle} />
-          <OpenTile k="ordersAll" label={S.totals.orders} n={metrics.totalOrders} open={open} onToggle={onToggle} />
-          <OpenTile k="customers" label={S.totals.customers} n={metrics.totalCustomers} open={open} onToggle={onToggle} />
-          <OpenTile k="owners" label={S.totals.owners} n={metrics.owners} open={open} onToggle={onToggle} />
+          <OpenTile k="shops" label={S.totals.merchants} n={metrics.totalMerchants} icon={<Store size={20} style={{ color: TINT.blue }} />} tint={TINT.blue} open={open} onToggle={onToggle} />
+          <OpenTile k="deleted" label={S.totals.archived} n={metrics.archivedMerchants} icon={<Trash2 size={20} style={{ color: TINT.red }} />} tint={TINT.red} open={open} onToggle={onToggle} />
+          <OpenTile k="ordersAll" label={S.totals.orders} n={metrics.totalOrders} icon={<ShoppingBag size={20} style={{ color: TINT.blue }} />} tint={TINT.blue} open={open} onToggle={onToggle} />
+          <OpenTile k="customers" label={S.totals.customers} n={metrics.totalCustomers} icon={<Users size={20} style={{ color: TINT.blue }} />} tint={TINT.blue} open={open} onToggle={onToggle} />
+          <OpenTile k="owners" label={S.totals.owners} n={metrics.owners} icon={<UserRound size={20} style={{ color: TINT.blue }} />} tint={TINT.blue} open={open} onToggle={onToggle} />
         </div>
       )}
     </div>
@@ -279,33 +263,25 @@ function WhatHappened({ data, onOpenStore, onOpenMerchants, open, onToggle }: { 
   return (
     <Panel title={S.happened.title}>
       <div style={TILE_GRID}>
-        {onToggle ? (
-          <button type="button" aria-expanded={open === 'orders'} aria-label={`${S.happened.orders}: ${h.orders.current}`}
-            onClick={() => onToggle('orders')}
-            style={{ ...tileBox(open === 'orders'), textAlign: 'left', cursor: 'pointer', font: 'inherit', width: '100%' }}>
-            <TileLabel label={S.happened.orders} />
-            <div style={{ marginTop: 8 }}><span style={{ ...adminText.metric }}>{h.orders.current}</span><Arrow t={h.orders} /></div>
-          </button>
-        ) : (
-          <Tile label={S.happened.orders}><span style={{ ...adminText.metric }}>{h.orders.current}</span><Arrow t={h.orders} /></Tile>
-        )}
-        <Tile label={S.happened.sales} help={S.happened.salesHelp}>
-          {/* No sales in the range: a plain 0 in the metric style, like the other tiles,
-              rather than a dash. With sales, the amount per currency is shown. */}
-          {h.sales.length === 0 ? <span style={{ ...adminText.metric }}>0</span>
-            : h.sales.map((s) => <div key={s.currency} style={{ fontSize: ADMIN_FONT.body, fontWeight: 700 }}>{formatMoney(s.value, s.currency)}</div>)}
-        </Tile>
-        {onToggle ? (
-          <button type="button" aria-expanded={open === 'signups'} aria-label={`${S.happened.signUps}: ${h.signUps.current}`}
-            onClick={() => onToggle('signups')}
-            style={{ ...tileBox(open === 'signups'), textAlign: 'left', cursor: 'pointer', font: 'inherit', width: '100%' }}>
-            <TileLabel label={S.happened.signUps} />
-            <div style={{ marginTop: 8 }}><span style={{ ...adminText.metric }}>{h.signUps.current}</span><Arrow t={h.signUps} /></div>
-          </button>
-        ) : (
-          <Tile label={S.happened.signUps}><span style={{ ...adminText.metric }}>{h.signUps.current}</span><Arrow t={h.signUps} /></Tile>
-        )}
-        <Tile label={S.happened.signIns} help={S.happened.signInsHelp}><span style={{ ...adminText.metric }}>{h.signIns.current}</span><Arrow t={h.signIns} /></Tile>
+        <StatCard icon={<ShoppingBag size={20} style={{ color: TINT.blue }} />} tint={TINT.blue}
+          label={S.happened.orders} value={h.orders.current}
+          {...(onToggle ? { onClick: () => onToggle('orders'), selected: open === 'orders', ariaExpanded: open === 'orders', ariaLabel: `${S.happened.orders}: ${h.orders.current}` } : {})}>
+          <Arrow t={h.orders} />
+        </StatCard>
+        {/* No sales in the range: a plain 0 in the value style, like the other tiles, rather
+            than a dash. With sales, the amount per currency is shown, one line each. */}
+        <StatCard icon={<DollarSign size={20} style={{ color: TINT.green }} />} tint={TINT.green}
+          label={S.happened.sales} help={S.happened.salesHelp}
+          value={h.sales.length === 0 ? '0' : h.sales.map((s) => <span key={s.currency} style={{ display: 'block' }}>{formatMoney(s.value, s.currency)}</span>)} />
+        <StatCard icon={<UserPlus size={20} style={{ color: TINT.blue }} />} tint={TINT.blue}
+          label={S.happened.signUps} value={h.signUps.current}
+          {...(onToggle ? { onClick: () => onToggle('signups'), selected: open === 'signups', ariaExpanded: open === 'signups', ariaLabel: `${S.happened.signUps}: ${h.signUps.current}` } : {})}>
+          <Arrow t={h.signUps} />
+        </StatCard>
+        <StatCard icon={<LogIn size={20} style={{ color: TINT.blue }} />} tint={TINT.blue}
+          label={S.happened.signIns} help={S.happened.signInsHelp} value={h.signIns.current}>
+          <Arrow t={h.signIns} />
+        </StatCard>
       </div>
       {open === 'signups' && (
         <div style={{ border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-medium)', background: 'var(--bg-card)', padding: 16, marginTop: 12 }}>

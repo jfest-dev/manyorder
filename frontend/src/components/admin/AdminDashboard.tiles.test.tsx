@@ -30,13 +30,13 @@ beforeEach(() => {
 });
 
 describe('AdminDashboard tiles share one look and lay out as a grid', () => {
-  it('a clickable tile uses the shared box (padding 16, radius token) in a 16-gap equal-width grid', async () => {
+  it('a clickable tile uses the shared card box (card padding and radius tokens) in a 16-gap equal-width grid', async () => {
     render(<MemoryRouter><AdminDashboard onOpenStore={vi.fn()} metrics={METRICS} /></MemoryRouter>);
     const activeBtn = await screen.findByRole('button', { name: new RegExp(`${S.rightNow.activeStores}: 2`) });
 
-    // The tile box.
-    expect(activeBtn.style.padding).toBe('16px');
-    expect(activeBtn.style.borderRadius).toBe('var(--radius-medium)');
+    // The tile now uses the shared stat-card tokens (merchant and admin match).
+    expect(activeBtn.style.padding).toBe('var(--card-padding)');
+    expect(activeBtn.style.borderRadius).toBe('var(--card-radius)');
 
     // The row is an equal-width grid with a 16 gap.
     const grid = activeBtn.parentElement as HTMLElement;
@@ -59,6 +59,6 @@ describe('AdminDashboard tiles share one look and lay out as a grid', () => {
     expect(grid.style.gap).toBe('16px');
     expect(grid.style.gridTemplateColumns).toContain('minmax(160px');
     const firstTile = grid.firstElementChild as HTMLElement;
-    expect(firstTile.style.padding).toBe('16px');
+    expect(firstTile.style.padding).toBe('var(--card-padding)');
   });
 });

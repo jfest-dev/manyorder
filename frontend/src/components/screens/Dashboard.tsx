@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { TrendingUp, ShoppingCart, DollarSign, RotateCcw, XCircle, Star, ChevronRight } from 'lucide-react';
 import { Card } from '../Card';
+import { StatCard } from '../StatCard';
 import { ordersApi, adminApi, OrderResponse } from '../../lib/api';
 import { formatMoney } from '../../lib/currency';
 import { computeOrderStats, ordersInDateRange, topProductsByUnits } from '../../lib/orderStats';
@@ -28,25 +29,6 @@ const STATUS_LABEL: Record<string, string> = {
 
 const RECENT_LIMIT = 5;
 const TOP_LIMIT = 5;
-
-function StatCard({ icon, tint, label, value }: { icon: ReactNode; tint: string; label: string; value: string }) {
-  return (
-    <Card>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-        <div style={{
-          width: '40px', height: '40px', borderRadius: '8px', background: `${tint}20`,
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-        }}>
-          {icon}
-        </div>
-        <div style={{ minWidth: 0 }}>
-          <p className="text-xs" style={{ color: 'var(--text-secondary)', marginBottom: '4px' }}>{label}</p>
-          <p style={{ fontSize: '20px', fontWeight: 600, overflowWrap: 'anywhere' }}>{value}</p>
-        </div>
-      </div>
-    </Card>
-  );
-}
 
 function fmtDate(iso: string): string {
   const d = new Date(iso);

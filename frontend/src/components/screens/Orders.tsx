@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Download, Plus, MessageCircle, Copy, Check, DollarSign, ShoppingBag, RotateCcw, XCircle, SlidersHorizontal, X } from 'lucide-react';
 import { Button } from '../Button';
-import { Card } from '../Card';
+import { StatCard } from '../StatCard';
 import { Table, type TableColumn } from '../Table';
 import { SearchField } from '../SearchField';
 import { ORDER_STATUS_STYLES, PAYMENT_STATUS_STYLES } from '../StatusBadge';
@@ -123,25 +123,6 @@ function CopyValue({ text, muted = false }: { text: string; muted?: boolean }) {
 // Time-range scope for the whole screen: the guideline seven presets plus All time
 // (the Orders list defaults to all time).
 const ORDERS_RANGE_OPTIONS: RangePreset[] = ['today', 'yesterday', '7d', '30d', 'month', 'last_month', 'custom', 'all'];
-
-function StatCard({ icon, tint, label, value }: { icon: ReactNode; tint: string; label: string; value: string }) {
-  return (
-    <Card>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-        <div style={{
-          width: '40px', height: '40px', borderRadius: '8px', background: `${tint}20`,
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-        }}>
-          {icon}
-        </div>
-        <div style={{ minWidth: 0 }}>
-          <p className="text-xs" style={{ color: 'var(--text-secondary)', marginBottom: '4px' }}>{label}</p>
-          <p style={{ fontSize: '20px', fontWeight: 600, overflowWrap: 'anywhere' }}>{value}</p>
-        </div>
-      </div>
-    </Card>
-  );
-}
 
 /** The label for the small channel tag on an order row, keyed by the order's source so
  *  that another channel (for example Instagram) is a one-line addition here. Only the

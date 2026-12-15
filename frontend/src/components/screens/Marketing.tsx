@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Plus, Tag, Percent, X, Edit2, Trash2, TrendingUp, Award, Search, Truck } from 'lucide-react';
-import { Card } from '../Card';
+import { StatCard } from '../StatCard';
 import { Table, type TableColumn } from '../Table';
 import { Button } from '../Button';
 import { FieldInput } from '../Field';
@@ -51,25 +51,6 @@ function scopeLabel(d: DiscountResponse, names: Map<number, string>): string {
   if (d.productIds.length === 0) return 'All products';
   if (d.productIds.length === 1) return names.get(d.productIds[0]) ?? '1 product';
   return `${d.productIds.length} products`;
-}
-
-function StatCard({ icon, tint, label, value }: { icon: ReactNode; tint: string; label: string; value: string }) {
-  return (
-    <Card>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-        <div style={{
-          width: '40px', height: '40px', borderRadius: '8px', background: `${tint}20`,
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-        }}>
-          {icon}
-        </div>
-        <div style={{ minWidth: 0 }}>
-          <p className="text-xs" style={{ color: 'var(--text-secondary)', marginBottom: '4px' }}>{label}</p>
-          <p style={{ fontSize: '20px', fontWeight: 600, overflowWrap: 'anywhere' }}>{value}</p>
-        </div>
-      </div>
-    </Card>
-  );
 }
 
 // The form groups the saved fields into four plain-language choices. These map

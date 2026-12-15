@@ -30,11 +30,11 @@ beforeEach(() => {
 });
 
 describe('AdminDashboard panel layout', () => {
-  it('a panel has padding 16 and 16 from its title to the content', async () => {
+  it('a panel uses the shared card padding and keeps 16 from its title to the content', async () => {
     render(<MemoryRouter><AdminDashboard onOpenStore={vi.fn()} metrics={METRICS} /></MemoryRouter>);
     const title = await screen.findByRole('heading', { name: S.happened.title });
     const panel = title.closest('section') as HTMLElement;
-    expect(panel.style.padding).toBe('16px');
+    expect(panel.style.padding).toBe('var(--card-padding)');
     expect(title.style.marginBottom).toBe('16px'); // title to content 16
     expect(title.style.marginTop).toBe('0px');
   });
