@@ -254,8 +254,9 @@ export function StorefrontView({
       {/* Store card - white, left-aligned, overlapping the band. */}
       <div
         style={{
-          background: 'white', borderRadius: '16px', margin: '-40px 12px 12px', padding: '16px',
-          boxShadow: '0 2px 12px rgba(0, 0, 0, 0.08)', position: 'relative',
+          background: 'white', borderRadius: 'var(--card-radius)', border: '1px solid var(--border-subtle)',
+          margin: '-40px 12px 12px', padding: '16px',
+          boxShadow: 'var(--shadow-card)', position: 'relative',
           display: 'flex', flexDirection: 'column', gap: '12px',
         }}
       >
@@ -392,7 +393,7 @@ export function StorefrontView({
                   type="button"
                   onClick={() => toggleOffer(o.code)}
                   aria-expanded={expanded}
-                  style={{ flexShrink: 0, width: '210px', textAlign: 'left', border: '1px solid var(--border-subtle)', borderRadius: '12px', padding: '12px', background: 'white', cursor: 'pointer', alignSelf: 'flex-start' }}
+                  style={{ flexShrink: 0, width: '210px', textAlign: 'left', border: '1px solid var(--border-subtle)', borderRadius: 'var(--card-radius)', boxShadow: 'var(--shadow-card)', padding: '12px', background: 'white', cursor: 'pointer', alignSelf: 'flex-start' }}
                 >
                   <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '8px' }}>
                     <div style={{ minWidth: 0 }}>
@@ -445,8 +446,8 @@ export function StorefrontView({
                 key={p.id}
                 onClick={() => onProductClick?.(p.id)}
                 style={{
-                  background: 'white', borderRadius: '12px', border: '1px solid var(--border-subtle)',
-                  boxShadow: '0 1px 4px rgba(0,0,0,0.06)', overflow: 'hidden', minWidth: 0,
+                  background: 'white', borderRadius: 'var(--card-radius)', border: '1px solid var(--border-subtle)',
+                  boxShadow: 'var(--shadow-card)', overflow: 'hidden', minWidth: 0,
                   cursor: onProductClick ? 'pointer' : 'default',
                   display: 'flex', flexDirection: 'column',
                 }}

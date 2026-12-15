@@ -167,7 +167,7 @@ export function OrderConfirmationView({ result, store, onBackToShop, heading = '
         {orders.map((o) => {
           const label = kindLabel(o.kind);
           return (
-            <section key={o.orderId} style={{ background: 'white', border: '1px solid var(--border-subtle)', borderRadius: '12px', padding: '14px' }}>
+            <section key={o.orderId} style={{ background: 'white', border: '1px solid var(--border-subtle)', borderRadius: 'var(--card-radius)', boxShadow: 'var(--shadow-card)', padding: '14px' }}>
               {split && (
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '8px' }}>
                   <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-primary)' }}>Order #{o.orderId}{label ? ` · ${label}` : ''}</span>
@@ -204,7 +204,7 @@ export function OrderConfirmationView({ result, store, onBackToShop, heading = '
         })}
 
         {/* Combined breakdown */}
-        <section style={{ background: 'white', border: '1px solid var(--border-subtle)', borderRadius: '12px', padding: '14px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+        <section style={{ background: 'white', border: '1px solid var(--border-subtle)', borderRadius: 'var(--card-radius)', boxShadow: 'var(--shadow-card)', padding: '14px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
           <Row label="Subtotal" value={formatMoney(result.subtotal, currency)} />
           {result.deliveryFeePending
             ? <Row label="Delivery fee" value="To be confirmed" accent="#92400E" />
@@ -223,7 +223,7 @@ export function OrderConfirmationView({ result, store, onBackToShop, heading = '
 
         {/* Payment */}
         {(result.paymentMethod || result.paymentInstruction) && (
-          <section style={{ background: 'white', border: '1px solid var(--border-subtle)', borderRadius: '12px', padding: '14px' }}>
+          <section style={{ background: 'white', border: '1px solid var(--border-subtle)', borderRadius: 'var(--card-radius)', boxShadow: 'var(--shadow-card)', padding: '14px' }}>
             <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '6px' }}>Payment</div>
             {result.paymentMethod && <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)' }}>{result.paymentMethod}</div>}
             {result.paymentInstruction && (

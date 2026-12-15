@@ -62,7 +62,7 @@ export function OrderLookupView({ store, onBack, onBackToShop }: OrderLookupView
         </p>
 
         {notFound && (
-          <div style={{ background: 'white', border: '1px solid var(--border-subtle)', borderRadius: '12px', padding: '16px' }}>
+          <div style={{ background: 'white', border: '1px solid var(--border-subtle)', borderRadius: 'var(--card-radius)', boxShadow: 'var(--shadow-card)', padding: '16px' }}>
             <h2 style={{ fontSize: '15px', fontWeight: 700, margin: '0 0 6px' }}>We couldn't find that order</h2>
             <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: '0 0 12px' }}>
               Check your order number and phone number, or use the tracking link from your confirmation page.

@@ -72,7 +72,7 @@ export function TrackOrderView() {
   }
   if (state === 'notfound') {
     return wrap(
-      <div style={{ background: 'white', border: '1px solid var(--border-subtle)', borderRadius: 12, padding: 24, textAlign: 'center' }}>
+      <div style={{ background: 'white', border: '1px solid var(--border-subtle)', borderRadius: 'var(--card-radius)', boxShadow: 'var(--shadow-card)', padding: 24, textAlign: 'center' }}>
         <h1 style={{ fontSize: 18, fontWeight: 700, margin: '0 0 8px' }}>Order not found</h1>
         <p className="text-small" style={{ color: 'var(--text-secondary)', margin: 0 }}>
           This tracking link is not valid. You can still find your order with your order number and phone number using Find my order.
@@ -100,7 +100,7 @@ export function TrackOrderView() {
       {data.orders.map((o) => {
         const label = kindLabel(o.kind);
         return (
-          <section key={o.orderNumber} style={{ background: 'white', border: '1px solid var(--border-subtle)', borderRadius: 12, padding: 14, marginBottom: 12 }}>
+          <section key={o.orderNumber} style={{ background: 'white', border: '1px solid var(--border-subtle)', borderRadius: 'var(--card-radius)', boxShadow: 'var(--shadow-card)', padding: 14, marginBottom: 12 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 10 }}>
               <span style={{ fontSize: 13, fontWeight: 700 }}>Order #{o.orderNumber}{label ? ` · ${label}` : ''}</span>
               <OrderStatusBadge status={toOrderStatus(o.status)} />
@@ -123,7 +123,7 @@ export function TrackOrderView() {
         );
       })}
 
-      <section style={{ background: 'white', border: '1px solid var(--border-subtle)', borderRadius: 12, padding: 14, marginBottom: 12 }}>
+      <section style={{ background: 'white', border: '1px solid var(--border-subtle)', borderRadius: 'var(--card-radius)', boxShadow: 'var(--shadow-card)', padding: 14, marginBottom: 12 }}>
         <Row label="Fulfilment" value={data.orderType === 'DELIVERY' ? 'Delivery' : 'Pickup'} />
         <Row label="Subtotal" value={money(data.subtotal)} />
         {data.deliveryFeePending

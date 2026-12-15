@@ -70,7 +70,7 @@ export function CartView({ items, currency, onQtyChange, onRemove, onEditLine, o
             const editable = !!onEditLine && (l.selectedOptions.length > 0 || !!l.notes);
             const editLine = editable ? () => onEditLine!(l) : undefined;
             return (
-            <div key={l.signature} style={{ display: 'flex', gap: '12px', alignItems: 'flex-start', background: 'white', border: '1px solid var(--border-subtle)', borderRadius: '12px', padding: '10px' }}>
+            <div key={l.signature} style={{ display: 'flex', gap: '12px', alignItems: 'flex-start', background: 'white', border: '1px solid var(--border-subtle)', borderRadius: 'var(--card-radius)', boxShadow: 'var(--shadow-card)', padding: '10px' }}>
               <div onClick={editLine} style={{ width: '56px', height: '56px', borderRadius: '8px', overflow: 'hidden', background: '#E5E7EB', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: editLine ? 'pointer' : 'default' }}>
                 {l.product.photoUrl
                   ? <img src={cloudinaryImage(l.product.photoUrl, 120)} srcSet={cloudinarySrcSet(l.product.photoUrl, 120)} width={120} height={120} alt={l.product.name} loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />

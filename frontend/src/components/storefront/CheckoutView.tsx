@@ -469,7 +469,7 @@ export function CheckoutView({ store, items, onBack, onPlaced, offers = [] }: Ch
 
         {/* Split preview - a mixed cart becomes two orders. */}
         {willSplit && (
-          <section style={{ background: 'white', border: '1px solid var(--border-subtle)', borderRadius: '12px', padding: '14px' }}>
+          <section style={{ background: 'white', border: '1px solid var(--border-subtle)', borderRadius: 'var(--card-radius)', boxShadow: 'var(--shadow-card)', padding: '14px' }}>
             <div style={{ display: 'flex', gap: '8px', alignItems: 'flex-start', fontSize: '12px', color: '#92400E', background: '#FEF3C7', borderRadius: '8px', padding: '8px 10px', marginBottom: '12px' }}>
               <Clock size={14} style={{ flexShrink: 0, marginTop: '1px' }} />
               <span>This checkout will be placed as <strong>2 separate orders</strong>. Your ready items and your pre-order items are fulfilled at different times.</span>
@@ -481,7 +481,7 @@ export function CheckoutView({ store, items, onBack, onPlaced, offers = [] }: Ch
         )}
 
         {/* Summary */}
-        <section style={{ background: 'white', border: '1px solid var(--border-subtle)', borderRadius: '12px', padding: '14px' }}>
+        <section style={{ background: 'white', border: '1px solid var(--border-subtle)', borderRadius: 'var(--card-radius)', boxShadow: 'var(--shadow-card)', padding: '14px' }}>
           <Row label="Subtotal" value={formatMoney(subtotal, currency)} />
           {isDelivery && (
             freeDelivery
