@@ -321,7 +321,7 @@ export function StorefrontView({
           into a full-width search field (chips hidden while it's open). One compact
           row either way, pinned so the customer can filter while scrolling. */}
       {products.length > 0 && (
-        <div style={{ position: 'sticky', top: 0, zIndex: 15, background: 'white', borderBottom: '1px solid var(--border-subtle)', padding: '10px 12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <div style={{ position: 'sticky', top: 0, zIndex: 15, background: 'white', padding: '10px 12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
           {searchOpen ? (
             <>
               <div style={{ flex: 1, minWidth: 0, position: 'relative' }}>
