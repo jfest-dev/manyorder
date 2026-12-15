@@ -142,10 +142,6 @@ public class DataSeeder implements CommandLineRunner {
                 "Small-batch specialty coffee roasted in-house every morning. Pour-overs, espresso, cold brew and seasonal pastries; brewed with a lot of care and a little obsession, right here in the neighbourhood.",
                 "PayNow to +65 8123 4567 and upload the receipt, or pay cash on pickup.");
 
-        User staff = new User("Demo Staff", "staff@manyorder.com", hash, UserRole.STAFF);
-        staff.setStaffStore(kiri);
-        userRepository.save(staff);
-
         Category coffee = cat(kiri, "Coffee", 0);
         Category nonCoffee = cat(kiri, "Non-Coffee", 1);
         Category pastry = cat(kiri, "Pastry", 2);

@@ -21,9 +21,9 @@ import com.manyorder.api.domain.user.UserRole;
  *   <li>If ADMIN_EMAIL + ADMIN_PASSWORD are set, upsert the platform admin at
  *       startup (create one if none exists, else reconcile its email + password
  *       hash). Idempotent.</li>
- *   <li>If DEMO_PASSWORD is set, rotate the hash of the existing demo merchant and
- *       demo staff accounts (independent of SEED_DEMO), so a previously-seeded
- *       environment stops using the public password.</li>
+ *   <li>If DEMO_PASSWORD is set, rotate the hash of the existing demo merchant
+ *       account (independent of SEED_DEMO), so a previously-seeded environment
+ *       stops using the public password.</li>
  *   <li>A set-but-invalid ADMIN_PASSWORD or DEMO_PASSWORD (under 12 chars or
  *       containing whitespace) fails startup with a clear, value-free message.</li>
  *   <li>Unset values do nothing. No password or hash is ever logged.</li>
@@ -35,9 +35,8 @@ public class SecurityBootstrap implements CommandLineRunner {
 
     private static final Logger log = LoggerFactory.getLogger(SecurityBootstrap.class);
 
-    // The seeded demo accounts, rotated when DEMO_PASSWORD is provided.
+    // The seeded demo account, rotated when DEMO_PASSWORD is provided.
     private static final String DEMO_MERCHANT_EMAIL = "manyorder.app@gmail.com";
-    private static final String DEMO_STAFF_EMAIL = "staff@manyorder.com";
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -112,7 +111,6 @@ public class SecurityBootstrap implements CommandLineRunner {
             return;
         }
         rotate(DEMO_MERCHANT_EMAIL);
-        rotate(DEMO_STAFF_EMAIL);
         // Also rotate the configured demo account, so rotation still reaches it after
         // the startup rename moved it off the historical merchant email.
         if (demoAccount.isEnabled()) {
