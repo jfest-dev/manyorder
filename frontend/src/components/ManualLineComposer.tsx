@@ -148,7 +148,7 @@ export const ManualLineComposer = forwardRef<ManualLineComposerHandle, ManualLin
                         }}>
                         <span style={{
                           width: '14px', height: '14px', flexShrink: 0,
-                          borderRadius: group.maxSelect === 1 ? '50%' : 'var(--radius-field)',
+                          borderRadius: group.maxSelect === 1 ? '50%' : 'var(--radius-check)',
                           border: `1px solid ${on ? 'var(--primary-solid)' : 'var(--border-strong)'}`,
                           background: on && group.maxSelect !== 1 ? 'var(--primary-solid)' : 'transparent',
                           display: 'flex', alignItems: 'center', justifyContent: 'center',

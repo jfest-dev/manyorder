@@ -6,8 +6,10 @@ import { ALLOWLIST, type GuardException } from './designGuardrails.allowlist';
 
 // This file lives in frontend/src. The guard scans every source file under it (tsx, ts and
 // css) and fails when a corner radius, a box shadow or a page grey drifts off the guideline.
-// Guideline radius scale: field or button 8, card 12, dropdown or dialog or sheet or shop
-// picture 16, pill 999. Shadows: only var(--shadow-card) and var(--shadow-overlay) (plus
+// Guideline radius scale: checkbox square under 24 wide 4, field or button 8, card 12,
+// dropdown or dialog or sheet or shop picture 16, pill 999. It also flags a radius of 8 or
+// more (field, card or medium) on an element 24px or smaller, which rounds a small square
+// into a circle or a pill. Shadows: only var(--shadow-card) and var(--shadow-overlay) (plus
 // none). The old greys E5E7EB and F3F4F6 may not be used as fills.
 //
 // Two escape hatches:
@@ -58,7 +60,7 @@ function stripComments(src: string): string {
 const RADIUS_OK = new Set(['8', '12', '16', '999', '0']);
 function literalRadiusOk(v: string): boolean {
   v = v.trim();
-  if (/var\(--(card-radius|radius-field|radius-medium|radius-pill)\)/.test(v)) return true;
+  if (/var\(--(card-radius|radius-field|radius-medium|radius-pill|radius-check)\)/.test(v)) return true;
   if (v === '50%') return true;
   const nums = v.match(/-?\d+(\.\d+)?/g);
   if (!nums) return false;
@@ -77,6 +79,12 @@ function shadowOk(raw: string): boolean {
 
 const RADIUS_RE = /border(?:Top|Bottom)?(?:Left|Right)?-?[Rr]adius\s*:\s*('[^']*'|"[^"]*"|`[^`]*`|[^,;}\n]+)/g;
 const SHADOW_RE = /box-?[Ss]hadow\s*:\s*('[^']*'|"[^"]*"|`[^`]*`|[^,;}\n]+(?:,[^;}\n]+)*)/g;
+// Flags a circle or pill by accident: a field, card or medium radius on something small.
+// We detect only same line width or height in px (or a bare number), which covers inline
+// style objects; a dimension set elsewhere on a multi line rule is not caught.
+const BIG_RADIUS_RE = /border(?:-top|-bottom)?(?:-left|-right)?-?[Rr]adius\s*:\s*[^;,}\n]*var\(--(?:radius-field|card-radius|radius-medium)\)/;
+const DIM_RE = /(?:min-?)?(?:width|height)\s*:\s*(['"`]?)(\d+)(?:px)?\1(?!%)/gi;
+const SMALL_PX = 24;
 
 interface Deviation { category: GuardException['category']; rel: string; line: number; text: string; }
 
@@ -89,8 +97,15 @@ function scan(): Deviation[] {
     code.split('\n').forEach((line, i) => {
       const text = line.trim();
       let m: RegExpExecArray | null;
+      let radiusFlagged = false;
       RADIUS_RE.lastIndex = 0;
-      while ((m = RADIUS_RE.exec(line))) { if (!radiusOk(m[1])) { devs.push({ category: 'radius', rel: base, line: i + 1, text }); break; } }
+      while ((m = RADIUS_RE.exec(line))) { if (!radiusOk(m[1])) { devs.push({ category: 'radius', rel: base, line: i + 1, text }); radiusFlagged = true; break; } }
+      if (!radiusFlagged && BIG_RADIUS_RE.test(line)) {
+        let min = Infinity;
+        DIM_RE.lastIndex = 0;
+        while ((m = DIM_RE.exec(line))) { const n = Number(m[2]); if (n < min) min = n; }
+        if (min <= SMALL_PX) devs.push({ category: 'radius', rel: base, line: i + 1, text });
+      }
       if (!/transition/.test(line)) {
         SHADOW_RE.lastIndex = 0;
         while ((m = SHADOW_RE.exec(line))) { if (!shadowOk(m[1])) { devs.push({ category: 'shadow', rel: base, line: i + 1, text }); break; } }

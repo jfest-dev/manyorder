@@ -22,6 +22,7 @@ export const ALLOWLIST: GuardException[] = [
   { category: 'radius', file: 'components/Skeleton.tsx', match: 'borderRadius: radius', reason: 'Skeleton block radius is a prop, callers pass guideline values' },
   { category: 'radius', file: 'components/admin/AdminAnalytics.tsx', match: "borderRadius: '2px 2px 0 0'", reason: 'Analytics chart bar top corners, a data visualisation not a surface' },
   { category: 'radius', file: 'components/admin/AdminAnalytics.tsx', match: 'borderRadius: 4, overflow', reason: 'Analytics progress bar track, a data visualisation not a surface' },
+  { category: 'radius', file: 'components/DatePicker.tsx', match: "width: 20, height: 20, padding: 0, border: 'none', borderRadius: 'var(--radius-field)'", reason: 'Clear date icon button, transparent with no fill or border so the radius never shows' },
 
   // Shadow: a hairline on an image, focus and autofill helpers, and controls that float over
   // a photo or the shop colour band and so need a shadow to read on any background.

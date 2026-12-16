@@ -480,6 +480,7 @@
   --theme-store-color: #000;
   --radius-medium: 16px;
   --radius-field: 8px;
+  --radius-check: 4px;
   --radius-pill: 999px;
   /* Plain card radius and padding, shared by Card, the table container and every card
      surface. The fintech-minimal look (decided 11 Dec 2026) is the product-wide default:
@@ -748,7 +749,7 @@ body {
 /* Custom checkbox */
 .mo-checkbox {
   width: 18px; height: 18px; flex-shrink: 0; border: 1px solid var(--border-strong);
-  border-radius: var(--radius-field); background: var(--bg-card); display: inline-flex; align-items: center;
+  border-radius: var(--radius-check); background: var(--bg-card); display: inline-flex; align-items: center;
   justify-content: center; cursor: pointer; outline: none; transition: background 0.12s, border-color 0.12s;
 }
 .mo-checkbox[data-state="checked"] { background: var(--primary-solid); border-color: var(--primary-solid); color: var(--text-on-dark); }
