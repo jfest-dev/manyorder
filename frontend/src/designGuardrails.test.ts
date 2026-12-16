@@ -79,10 +79,24 @@ function shadowOk(raw: string): boolean {
 
 const RADIUS_RE = /border(?:Top|Bottom)?(?:Left|Right)?-?[Rr]adius\s*:\s*('[^']*'|"[^"]*"|`[^`]*`|[^,;}\n]+)/g;
 const SHADOW_RE = /box-?[Ss]hadow\s*:\s*('[^']*'|"[^"]*"|`[^`]*`|[^,;}\n]+(?:,[^;}\n]+)*)/g;
-// Flags a circle or pill by accident: a field, card or medium radius on something small.
-// We detect only same line width or height in px (or a bare number), which covers inline
+// A radius value has a "large" branch when any branch resolves to 8 or more and is not a
+// real pill (999 or 50%): the field, card and medium tokens, or a literal number 8 or more.
+// Used to flag a small square accidentally rounded into a circle or a pill.
+function radiusHasLargeBranch(raw: string): boolean {
+  const v = raw.trim();
+  if (/var\(--(radius-field|card-radius|radius-medium)\)/.test(v)) return true;
+  const noVars = v.replace(/var\([^)]*\)/g, ' '); // so --radius-pill etc. carry no number
+  let m: RegExpExecArray | null;
+  const numRe = /(\d+)(px|%)?/g;
+  while ((m = numRe.exec(noVars))) {
+    if (m[2] === '%') continue; // a percentage such as 50% is a pill, not a large square
+    const n = Number(m[1]);
+    if (n >= 8 && n !== 999) return true;
+  }
+  return false;
+}
+// We detect only a same line width or height in px (or a bare number), which covers inline
 // style objects; a dimension set elsewhere on a multi line rule is not caught.
-const BIG_RADIUS_RE = /border(?:-top|-bottom)?(?:-left|-right)?-?[Rr]adius\s*:\s*[^;,}\n]*var\(--(?:radius-field|card-radius|radius-medium)\)/;
 const DIM_RE = /(?:min-?)?(?:width|height)\s*:\s*(['"`]?)(\d+)(?:px)?\1(?!%)/gi;
 const SMALL_PX = 24;
 
@@ -98,9 +112,13 @@ function scan(): Deviation[] {
       const text = line.trim();
       let m: RegExpExecArray | null;
       let radiusFlagged = false;
+      let hasLargeRadius = false;
       RADIUS_RE.lastIndex = 0;
-      while ((m = RADIUS_RE.exec(line))) { if (!radiusOk(m[1])) { devs.push({ category: 'radius', rel: base, line: i + 1, text }); radiusFlagged = true; break; } }
-      if (!radiusFlagged && BIG_RADIUS_RE.test(line)) {
+      while ((m = RADIUS_RE.exec(line))) {
+        if (!radiusOk(m[1])) { devs.push({ category: 'radius', rel: base, line: i + 1, text }); radiusFlagged = true; break; }
+        if (radiusHasLargeBranch(m[1])) hasLargeRadius = true;
+      }
+      if (!radiusFlagged && hasLargeRadius) {
         let min = Infinity;
         DIM_RE.lastIndex = 0;
         while ((m = DIM_RE.exec(line))) { const n = Number(m[2]); if (n < min) min = n; }
