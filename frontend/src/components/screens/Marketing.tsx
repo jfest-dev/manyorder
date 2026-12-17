@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Plus, Tag, X, Edit2, Trash2, TrendingUp, Award, Search, Globe } from 'lucide-react';
+import { Plus, Tag, X, Edit2, Trash2, TrendingUp, Award, Search } from 'lucide-react';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { StatCard } from '../StatCard';
 import { Table, type TableColumn } from '../Table';
@@ -26,11 +26,10 @@ interface MarketingProps {
   readOnly?: boolean;
 }
 
-// A discount is "active" (normal, no tag) or in one of four states that earn a small tag.
-// Draft and Off are both switched off (active false); they are told apart by isPublic: a
-// draft was never shown in shop offers, an Off one was shown and then switched off.
+// Every discount is in exactly one state, and every row shows its tag. Draft and Off are both
+// switched off (active false); they are told apart by isPublic: a draft was never shown in shop
+// offers, an Off one was shown and then switched off.
 type Status = 'active' | 'scheduled' | 'expired' | 'draft' | 'off';
-type TaggedStatus = Exclude<Status, 'active'>;
 
 function statusOf(d: DiscountResponse): Status {
   if (!d.active) return d.isPublic ? 'off' : 'draft';
@@ -39,9 +38,10 @@ function statusOf(d: DiscountResponse): Status {
   if (d.startsAt && new Date(d.startsAt).getTime() > now) return 'scheduled';
   return 'active';
 }
-// Only the non-normal states get a tag. Expired is danger, Scheduled is info, Draft and Off
-// use the neutral grey tag (grey text on soft grey with a line).
-const STATUS_META: Record<TaggedStatus, { label: string; bg: string; fg: string; border: string }> = {
+// Active uses the stat card green (text on a soft green tint), Expired is danger, Scheduled is
+// info, Draft and Off use the neutral grey tag (grey text on soft grey with a line).
+const STATUS_META: Record<Status, { label: string; bg: string; fg: string; border: string }> = {
+  active: { label: 'Active', bg: '#10B98120', fg: '#10B981', border: '#10B98120' },
   scheduled: { label: 'Scheduled', bg: '#EFF6FF', fg: '#1D4ED8', border: '#EFF6FF' },
   expired: { label: 'Expired', bg: '#FEE2E2', fg: '#B91C1C', border: '#FEE2E2' },
   draft: { label: 'Draft', bg: 'var(--bg-card-subtle)', fg: 'var(--text-secondary)', border: 'var(--border-subtle)' },
@@ -407,8 +407,10 @@ export function Marketing({ storeId, currency = 'sgd', adminMerchantId, readOnly
 
   const discountCell = (d: DiscountResponse) => {
     const status = statusOf(d);
-    const tag = status === 'active' ? null : STATUS_META[status];
-    const line2 = [effectText(d), scopeShort(d), d.minSpend != null ? `min ${formatMoney(d.minSpend, currency)}` : null]
+    const tag = STATUS_META[status];
+    // "Code only" is added when the code is running but not shown in shop offers.
+    const codeOnly = status === 'active' && !d.isPublic ? 'Code only' : null;
+    const line2 = [effectText(d), scopeShort(d), d.minSpend != null ? `min ${formatMoney(d.minSpend, currency)}` : null, codeOnly]
       .filter(Boolean).join(' · ');
     const used = d.usageLimit != null ? `Used ${d.usedCount} of ${d.usageLimit}` : `Used ${d.usedCount}`;
     const start = fmtShort(d.startsAt);
@@ -420,14 +422,7 @@ export function Marketing({ storeId, currency = 'sgd', adminMerchantId, readOnly
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
             <span style={{ fontWeight: 600 }}>{d.code}</span>
             {d.name && <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>{d.name}</span>}
-            {tag && (
-              <span className="text-tag" style={{ padding: '2px 8px', borderRadius: 'var(--radius-pill)', background: tag.bg, color: tag.fg, border: `1px solid ${tag.border}`, fontSize: '11px', fontWeight: 600 }}>{tag.label}</span>
-            )}
-            {d.isPublic && d.active && (
-              <span role="img" aria-label="Shown in shop offers" title="Shown in shop offers" style={{ display: 'inline-flex', color: 'var(--text-secondary)' }}>
-                <Globe size={14} aria-hidden="true" />
-              </span>
-            )}
+            <span className="text-tag" style={{ padding: '2px 8px', borderRadius: 'var(--radius-pill)', background: tag.bg, color: tag.fg, border: `1px solid ${tag.border}`, fontSize: '11px', fontWeight: 600 }}>{tag.label}</span>
           </div>
           <div className="text-xs" style={{ color: 'var(--text-secondary)', marginTop: '4px' }}>{line2}</div>
         </div>
