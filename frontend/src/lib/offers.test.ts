@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { PublicOffer } from './api';
-import { offerValueLabel, offerConditions, offerExpiry, offerScopeLabel } from './offers';
+import { offerValueLabel, offerScopeWord, offerMinSpendLine, offerExpiry } from './offers';
 
 function offer(overrides: Partial<PublicOffer> = {}): PublicOffer {
   return {
@@ -25,34 +25,22 @@ describe('offerValueLabel', () => {
   });
 });
 
-describe('offerScopeLabel', () => {
-  it('is "Delivery" for any delivery discount, else the product scope', () => {
-    expect(offerScopeLabel(offer({ type: 'FREE_DELIVERY' }))).toBe('Delivery');
-    expect(offerScopeLabel(offer({ appliesToDelivery: true }))).toBe('Delivery');
-    expect(offerScopeLabel(offer({ scopeLabel: 'Coffee' }))).toBe('Coffee');
+describe('offerScopeWord', () => {
+  it('is one of the three short words, never a product name or count', () => {
+    expect(offerScopeWord(offer({ type: 'FREE_DELIVERY' }))).toBe('Delivery');
+    expect(offerScopeWord(offer({ appliesToDelivery: true }))).toBe('Delivery');
+    expect(offerScopeWord(offer({ storeWide: true }))).toBe('Whole order');
+    // A product-scoped offer never leaks its product names into the word.
+    expect(offerScopeWord(offer({ storeWide: false, scopeLabel: 'Coffee', productIds: [1] }))).toBe('Selected items');
   });
 });
 
-describe('offerConditions', () => {
-  it('is empty when there are no conditions', () => {
-    expect(offerConditions(offer(), 'SGD')).toBe('');
-  });
-
-  it('lists min spend and first-order-only (scope handled separately)', () => {
-    const s = offerConditions(offer({ minSpend: 20, firstOrderOnly: true }), 'SGD');
-    expect(s).toContain('Min spend');
-    expect(s).toContain('First order only');
-    expect(s.split(' · ')).toHaveLength(2);
-    // scope is NOT part of conditions
-    expect(s).not.toContain('products');
-  });
-
-  it('ignores a zero/absent min spend', () => {
-    expect(offerConditions(offer({ minSpend: 0 }), 'SGD')).toBe('');
-  });
-
-  it('shows only first-order-only when that is the sole condition', () => {
-    expect(offerConditions(offer({ firstOrderOnly: true }), 'SGD')).toBe('First order only');
+describe('offerMinSpendLine', () => {
+  it('shows the minimum when one is set, else "No min. spend"', () => {
+    expect(offerMinSpendLine(offer({ minSpend: null }), 'SGD')).toBe('No min. spend');
+    expect(offerMinSpendLine(offer({ minSpend: 0 }), 'SGD')).toBe('No min. spend');
+    expect(offerMinSpendLine(offer({ minSpend: 20 }), 'SGD')).toMatch(/^Min\. spend /);
+    expect(offerMinSpendLine(offer({ minSpend: 20 }), 'SGD')).toMatch(/20/);
   });
 });
 
@@ -62,9 +50,16 @@ describe('offerExpiry', () => {
   });
 
   it('formats an end date as "Valid until …"', () => {
-    const s = offerExpiry(offer({ endsAt: '2026-09-30T23:59:59' }));
+    const s = offerExpiry(offer({ endsAt: '2020-09-30T23:59:59' }));
     expect(s.startsWith('Valid until')).toBe(true);
-    expect(s).toContain('2026');
+  });
+
+  it('adds the year only when it is not the current year', () => {
+    const thisYear = new Date().getFullYear();
+    const withinThisYear = offerExpiry(offer({ endsAt: `${thisYear}-06-15T12:00:00` }));
+    expect(withinThisYear).not.toContain(String(thisYear));
+    const otherYear = offerExpiry(offer({ endsAt: '2020-09-30T23:59:59' }));
+    expect(otherYear).toContain('2020');
   });
 
   it('ignores an unparseable end date', () => {

@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Tag, Clock, ChevronDown } from 'lucide-react';
+import { ArrowLeft, Tag, Clock } from 'lucide-react';
 import { formatMoney } from '../../lib/currency';
 import { formatPreorderReady } from '../../lib/datetime';
 import { DEFAULT_DELIVERY_TBC_MESSAGE } from '../../lib/delivery';
-import { offerValueLabel, offerConditions, offerExpiry, offerScopeLabel } from '../../lib/offers';
+import { offerValueLabel, offerScopeWord, offerMinSpendLine, offerExpiry } from '../../lib/offers';
 import { reasonText, offerUnmetReasons } from '../../lib/discountReasons';
 import { useDebounced } from '../../lib/useDebounced';
 import { NoteBlock } from '../NoteBlock';
@@ -28,6 +28,15 @@ interface CheckoutViewProps {
 }
 
 const PAYMENT_METHODS = ['PayNow', 'Cash', 'Bank Transfer'];
+
+// Each offer-card line stays on one line and ends in an ellipsis when too long.
+const OFFER_LINE = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const;
+// The small grey "First order only" pill at the top right of an offer card.
+const FIRST_ORDER_PILL = {
+  flexShrink: 0, background: 'var(--bg-card-subtle)', color: 'var(--text-secondary)',
+  border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-pill)',
+  fontSize: '11px', fontWeight: 600, padding: '2px 8px', whiteSpace: 'nowrap',
+} as const;
 
 export function CheckoutView({ store, items, onBack, onPlaced, offers = [] }: CheckoutViewProps) {
   // Buttons/selection controls use the fixed brand colour, not the store theme.
@@ -211,13 +220,6 @@ export function CheckoutView({ store, items, onBack, onPlaced, offers = [] }: Ch
     applyCode(o.code);
   };
 
-  // Which offer rows are expanded (accordion). Collapsed shows just value + name.
-  const [expandedOffers, setExpandedOffers] = useState<Set<string>>(new Set());
-  const toggleOffer = (code: string) => setExpandedOffers((prev) => {
-    const next = new Set(prev);
-    next.has(code) ? next.delete(code) : next.add(code);
-    return next;
-  });
 
   const submit = async () => {
     setError(null);
@@ -410,12 +412,9 @@ export function CheckoutView({ store, items, onBack, onPlaced, offers = [] }: Ch
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 {offers.map((o) => {
-                  // Minimal by default (value + name); tap the row to expand inline
-                  // (accordion) for scope, conditions and expiry. Apply stays a
-                  // separate action (it doesn't toggle the row).
-                  const expanded = expandedOffers.has(o.code);
-                  const conditions = offerConditions(o, currency) || 'No conditions';
-                  const expiry = offerExpiry(o) || 'No expiry';
+                  // Fixed four-line template (value, name or scope word, minimum, expiry)
+                  // with Apply on the right. No tap to open.
+                  const line2 = o.name && o.name.trim() ? o.name : offerScopeWord(o);
                   const isApplied = applied?.code?.toUpperCase() === o.code.toUpperCase();
                   // Why this offer doesn't apply to the current cart (min spend,
                   // pickup vs delivery-only, missing product). Re-computed every
@@ -425,17 +424,15 @@ export function CheckoutView({ store, items, onBack, onPlaced, offers = [] }: Ch
                   return (
                     <div key={o.code} style={{ border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-field)', padding: '10px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                        <button
-                          type="button"
-                          onClick={() => toggleOffer(o.code)}
-                          aria-expanded={expanded}
-                          style={{ minWidth: 0, flex: 1, display: 'flex', alignItems: 'center', gap: '8px', background: 'none', border: 'none', padding: 0, cursor: 'pointer', textAlign: 'left' }}
-                        >
-                          <span style={{ minWidth: 0, flex: 1, fontSize: '13px', fontWeight: 600 }}>
-                            {offerValueLabel(o, currency)}{o.name ? ` · ${o.name}` : ''}
-                          </span>
-                          <ChevronDown size={15} style={{ flexShrink: 0, color: 'var(--text-muted)', transform: expanded ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }} />
-                        </button>
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <span style={{ ...OFFER_LINE, minWidth: 0, flex: 1, fontSize: '13px', fontWeight: 700 }}>{offerValueLabel(o, currency)}</span>
+                            {o.firstOrderOnly && <span style={FIRST_ORDER_PILL}>First order only</span>}
+                          </div>
+                          <div style={{ ...OFFER_LINE, fontSize: '12px', fontWeight: 600, marginTop: '2px' }}>{line2}</div>
+                          <div style={{ ...OFFER_LINE, fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>{offerMinSpendLine(o, currency)}</div>
+                          <div style={{ ...OFFER_LINE, fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>{offerExpiry(o) || 'No expiry'}</div>
+                        </div>
                         <button
                           onClick={() => applyOffer(o)}
                           disabled={checkingCode || isApplied || blocked}
@@ -444,19 +441,12 @@ export function CheckoutView({ store, items, onBack, onPlaced, offers = [] }: Ch
                           {isApplied ? 'Applied' : 'Apply'}
                         </button>
                       </div>
-                      {/* Why it can't be applied yet, under the row (greyed, always
-                          visible, not hidden behind the accordion). */}
+                      {/* Why it can't be applied yet, under the card (greyed, always visible). */}
                       {blocked && (
                         <div style={{ marginTop: '6px', display: 'flex', flexDirection: 'column', gap: '1px' }}>
                           {unmet.map((r, i) => (
                             <span key={`${r.code}-${i}`} className="text-xs" style={{ color: 'var(--text-muted)' }}>{reasonText(r, currency)}</span>
                           ))}
-                        </div>
-                      )}
-                      {expanded && (
-                        <div className="text-xs" style={{ color: 'var(--text-muted)', marginTop: '8px', display: 'flex', flexDirection: 'column', gap: '1px' }}>
-                          <span>{offerScopeLabel(o)} · {conditions}</span>
-                          <span>{expiry}</span>
                         </div>
                       )}
                     </div>

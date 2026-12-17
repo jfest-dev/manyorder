@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Package, ShoppingBag, Plus, MapPin, Clock, Search, X, Share2, Check, Tag, ChevronDown } from 'lucide-react';
+import { Package, ShoppingBag, Plus, MapPin, Clock, Search, X, Share2, Check, Tag } from 'lucide-react';
 import { WhatsAppIcon } from '../icons/WhatsAppIcon';
 import { formatMoney } from '../../lib/currency';
 import { cloudinaryImage, cloudinarySrcSet } from '../../lib/cloudinary';
 import { formatPreorderReady } from '../../lib/datetime';
 import { bestsellerProductIds } from '../../lib/bestsellers';
-import { offerValueLabel, offerConditions, offerExpiry, offerScopeLabel } from '../../lib/offers';
+import { offerValueLabel, offerScopeWord, offerMinSpendLine, offerExpiry } from '../../lib/offers';
 import type { ProductResponse, PublicOffer } from '../../lib/api';
 import { StorefrontStore, isOrderable, maxOrderQuantity, lowStockRemaining } from './storefrontTypes';
 import { ShopPicture } from '../ShopPicture';
@@ -40,6 +40,15 @@ interface StorefrontViewProps {
 const ALL = '__all__';
 // Buttons/selection controls use a fixed brand colour, never the store theme.
 const BRAND = 'var(--primary-solid)';
+
+// Each offer-card line stays on one line and ends in an ellipsis when too long.
+const OFFER_LINE = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const;
+// The small grey "First order only" pill at the top right of an offer card.
+const FIRST_ORDER_PILL = {
+  flexShrink: 0, background: 'var(--bg-card-subtle)', color: 'var(--text-secondary)',
+  border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-pill)',
+  fontSize: '11px', fontWeight: 600, padding: '2px 8px', whiteSpace: 'nowrap',
+} as const;
 // Store accent for the primary actions and the selected category bubble. Gated on
 // the storefront root (see storefrontTheme): it is the saved colour when white text
 // is readable on it, otherwise var(--primary-solid), i.e. the no-theme look.
@@ -119,12 +128,6 @@ export function StorefrontView({
   const [search, setSearch] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   // Which offer cards are expanded (accordion). Collapsed shows just value + name.
-  const [expandedOffers, setExpandedOffers] = useState<Set<string>>(new Set());
-  const toggleOffer = (code: string) => setExpandedOffers((prev) => {
-    const next = new Set(prev);
-    next.has(code) ? next.delete(code) : next.add(code);
-    return next;
-  });
   const searchInputRef = useRef<HTMLInputElement>(null);
   // Focus the field the moment the search input expands.
   useEffect(() => { if (searchOpen) searchInputRef.current?.focus(); }, [searchOpen]);
@@ -382,34 +385,22 @@ export function StorefrontView({
           </div>
           <div className="no-scrollbar" style={{ display: 'flex', gap: '10px', overflowX: 'auto' }}>
             {offers.map((o) => {
-              // Minimal by default (value + name); tap to expand inline (accordion)
-              // to reveal scope, conditions and expiry.
-              const expanded = expandedOffers.has(o.code);
-              const conditions = offerConditions(o, store.currency) || 'No conditions';
-              const expiry = offerExpiry(o) || 'No expiry';
+              // Fixed four-line template, same for every card: value, name or scope word,
+              // minimum spend, expiry. No tap to open.
+              const line2 = o.name && o.name.trim() ? o.name : offerScopeWord(o);
               return (
-                <button
+                <div
                   key={o.code}
-                  type="button"
-                  onClick={() => toggleOffer(o.code)}
-                  aria-expanded={expanded}
-                  style={{ flexShrink: 0, width: '210px', textAlign: 'left', border: '1px solid var(--border-subtle)', borderRadius: 'var(--card-radius)', boxShadow: 'var(--shadow-card)', padding: '12px', background: 'white', cursor: 'pointer', alignSelf: 'flex-start' }}
+                  style={{ flexShrink: 0, width: '210px', textAlign: 'left', border: '1px solid var(--border-subtle)', borderRadius: 'var(--card-radius)', boxShadow: 'var(--shadow-card)', padding: '12px', background: 'white', alignSelf: 'flex-start' }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '8px' }}>
-                    <div style={{ minWidth: 0 }}>
-                      <div style={{ fontSize: '15px', fontWeight: 700, color: BRAND }}>{offerValueLabel(o, store.currency)}</div>
-                      {o.name && <div style={{ fontSize: '12px', fontWeight: 600, marginTop: '2px' }}>{o.name}</div>}
-                    </div>
-                    <ChevronDown size={16} style={{ flexShrink: 0, color: 'var(--text-muted)', transform: expanded ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }} />
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <span style={{ ...OFFER_LINE, flex: 1, minWidth: 0, fontSize: '15px', fontWeight: 700, color: BRAND }}>{offerValueLabel(o, store.currency)}</span>
+                    {o.firstOrderOnly && <span style={FIRST_ORDER_PILL}>First order only</span>}
                   </div>
-                  {expanded && (
-                    <div className="text-xs" style={{ color: 'var(--text-muted)', marginTop: '8px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                      <span>{offerScopeLabel(o)}</span>
-                      <span>{conditions}</span>
-                      <span>{expiry}</span>
-                    </div>
-                  )}
-                </button>
+                  <div style={{ ...OFFER_LINE, fontSize: '12px', fontWeight: 600, marginTop: '4px' }}>{line2}</div>
+                  <div style={{ ...OFFER_LINE, fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>{offerMinSpendLine(o, store.currency)}</div>
+                  <div style={{ ...OFFER_LINE, fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>{offerExpiry(o) || 'No expiry'}</div>
+                </div>
               );
             })}
           </div>

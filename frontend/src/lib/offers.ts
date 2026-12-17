@@ -9,28 +9,30 @@ export function offerValueLabel(o: PublicOffer, currency: string): string {
   return o.appliesToDelivery ? `${base} delivery` : base;
 }
 
-/** What the offer applies to, for the card's scope line: "Delivery" for any
- *  delivery discount, otherwise the server-provided product scope. */
-export function offerScopeLabel(o: PublicOffer): string {
-  return (o.type === 'FREE_DELIVERY' || o.appliesToDelivery) ? 'Delivery' : o.scopeLabel;
+/** One short word for what the offer applies to: "Delivery" for any delivery
+ *  discount, "Whole order" for a store-wide one, otherwise "Selected items".
+ *  Never a product name or a product count. */
+export function offerScopeWord(o: PublicOffer): string {
+  if (o.type === 'FREE_DELIVERY' || o.appliesToDelivery) return 'Delivery';
+  return o.storeWide ? 'Whole order' : 'Selected items';
 }
 
-/**
- * Short, dot-separated conditions for an offer, e.g. "Min spend $20 · First order
- * only". Scope is handled separately (o.scopeLabel), so it's not repeated here.
- * Empty string when the offer has no conditions to note.
- */
-export function offerConditions(o: PublicOffer, currency: string): string {
-  const parts: string[] = [];
-  if (o.minSpend != null && o.minSpend > 0) parts.push(`Min spend ${formatMoney(o.minSpend, currency)}`);
-  if (o.firstOrderOnly) parts.push('First order only');
-  return parts.join(' · ');
+/** The minimum-spend line for an offer card: "Min. spend S$20.00" when one is
+ *  set, otherwise "No min. spend". */
+export function offerMinSpendLine(o: PublicOffer, currency: string): string {
+  return o.minSpend != null && o.minSpend > 0
+    ? `Min. spend ${formatMoney(o.minSpend, currency)}`
+    : 'No min. spend';
 }
 
-/** "Valid until 30 Sep 2026" from the offer's end date, or '' when there's none. */
+/** "Valid until 31 Dec" from the offer's end date (day and short month; the year
+ *  is added only when it is not the current year), or '' when there's no end date.
+ *  A card shows "No expiry" in place of the empty string. */
 export function offerExpiry(o: PublicOffer): string {
   if (!o.endsAt) return '';
   const d = new Date(o.endsAt);
   if (Number.isNaN(d.getTime())) return '';
-  return `Valid until ${d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}`;
+  const opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' };
+  if (d.getFullYear() !== new Date().getFullYear()) opts.year = 'numeric';
+  return `Valid until ${d.toLocaleDateString(undefined, opts)}`;
 }
