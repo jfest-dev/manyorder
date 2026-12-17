@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Plus, Tag, Percent, X, Edit2, Trash2, TrendingUp, Award, Search, Truck } from 'lucide-react';
+import { Plus, Tag, X, Edit2, Trash2, TrendingUp, Award, Search, Globe } from 'lucide-react';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { StatCard } from '../StatCard';
 import { Table, type TableColumn } from '../Table';
@@ -26,32 +26,31 @@ interface MarketingProps {
   readOnly?: boolean;
 }
 
-type Status = 'active' | 'scheduled' | 'expired' | 'inactive';
+// A discount is "active" (normal, no tag) or in one of four states that earn a small tag.
+// Draft and Off are both switched off (active false); they are told apart by isPublic: a
+// draft was never shown in shop offers, an Off one was shown and then switched off.
+type Status = 'active' | 'scheduled' | 'expired' | 'draft' | 'off';
+type TaggedStatus = Exclude<Status, 'active'>;
 
 function statusOf(d: DiscountResponse): Status {
-  if (!d.active) return 'inactive';
+  if (!d.active) return d.isPublic ? 'off' : 'draft';
   const now = Date.now();
   if (d.endsAt && new Date(d.endsAt).getTime() < now) return 'expired';
   if (d.startsAt && new Date(d.startsAt).getTime() > now) return 'scheduled';
   return 'active';
 }
-const STATUS_META: Record<Status, { label: string; color: string }> = {
-  active: { label: 'Active', color: '#10B981' },
-  scheduled: { label: 'Scheduled', color: '#2563EB' },
-  expired: { label: 'Expired', color: '#DC2626' },
-  inactive: { label: 'Inactive', color: '#6B7280' },
+// Only the non-normal states get a tag. Expired is danger, Scheduled is info, Draft and Off
+// use the neutral grey tag (grey text on soft grey with a line).
+const STATUS_META: Record<TaggedStatus, { label: string; bg: string; fg: string; border: string }> = {
+  scheduled: { label: 'Scheduled', bg: '#EFF6FF', fg: '#1D4ED8', border: '#EFF6FF' },
+  expired: { label: 'Expired', bg: '#FEE2E2', fg: '#B91C1C', border: '#FEE2E2' },
+  draft: { label: 'Draft', bg: 'var(--bg-card-subtle)', fg: 'var(--text-secondary)', border: 'var(--border-subtle)' },
+  off: { label: 'Off', bg: 'var(--bg-card-subtle)', fg: 'var(--text-secondary)', border: 'var(--border-subtle)' },
 };
 
-function fmtDate(iso: string | null): string {
-  return iso ? new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
-}
-
-/** Short scope description for a discount row: store-wide, the single product's
- *  name, or an N-products count. */
-function scopeLabel(d: DiscountResponse, names: Map<number, string>): string {
-  if (d.productIds.length === 0) return 'All products';
-  if (d.productIds.length === 1) return names.get(d.productIds[0]) ?? '1 product';
-  return `${d.productIds.length} products`;
+/** Day and short month, no year, for the compact date line in a row (for example "31 Dec"). */
+function fmtShort(iso: string | null): string {
+  return iso ? new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '';
 }
 
 // The form groups the saved fields into four plain-language choices. These map
@@ -169,12 +168,6 @@ export function Marketing({ storeId, currency = 'sgd', adminMerchantId, readOnly
       .catch(() => { /* non-fatal: picker simply has no options */ });
     return () => { cancelled = true; };
   }, [storeId]);
-
-  const productName = useMemo(() => {
-    const m = new Map<number, string>();
-    for (const p of products) m.set(p.id, p.name);
-    return m;
-  }, [products]);
 
   // Summary stats, all derived from the fetched list (no extra backend call).
   const activeCount = useMemo(() => discounts.filter((d) => statusOf(d) === 'active').length, [discounts]);
@@ -398,35 +391,49 @@ export function Marketing({ storeId, currency = 'sgd', adminMerchantId, readOnly
     }
   };
 
-  const valueLabel = (d: DiscountResponse) =>
+  // What the code does, for line 2 of a row: the benefit, then the scope in short words
+  // (none for free delivery), then the minimum only when one is set. The code is never
+  // repeated here.
+  const effectText = (d: DiscountResponse) =>
     d.type === 'FREE_DELIVERY' ? 'Free delivery'
       : d.type === 'PERCENTAGE' ? `${d.value}% off`
         : `${formatMoney(d.value, currency)} off`;
+  const scopeShort = (d: DiscountResponse): string | null => {
+    if (d.type === 'FREE_DELIVERY') return null;
+    if (d.productIds.length > 0) return 'selected products';
+    if (d.appliesToDelivery) return 'delivery fee';
+    return 'whole order';
+  };
 
   const discountCell = (d: DiscountResponse) => {
-    const meta = STATUS_META[statusOf(d)];
+    const status = statusOf(d);
+    const tag = status === 'active' ? null : STATUS_META[status];
+    const line2 = [effectText(d), scopeShort(d), d.minSpend != null ? `min ${formatMoney(d.minSpend, currency)}` : null]
+      .filter(Boolean).join(' · ');
+    const used = d.usageLimit != null ? `Used ${d.usedCount} of ${d.usageLimit}` : `Used ${d.usedCount}`;
+    const start = fmtShort(d.startsAt);
+    const end = fmtShort(d.endsAt);
+    const dates = start && end ? `${start} to ${end}` : end ? `Until ${end}` : start ? `From ${start}` : '';
     return (
-      <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start', minWidth: 0 }}>
-        <div style={{ width: '40px', height: '40px', borderRadius: '8px', background: `${meta.color}20`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-          {d.type === 'PERCENTAGE' ? <Percent size={18} style={{ color: meta.color }} />
-            : d.type === 'FREE_DELIVERY' ? <Truck size={18} style={{ color: meta.color }} />
-              : <Tag size={18} style={{ color: meta.color }} />}
-        </div>
+      <div style={{ display: 'flex', gap: '16px', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', minWidth: 0 }}>
         <div style={{ minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-            <span style={{ fontWeight: 600 }}>{d.name || d.code}</span>
-            <span className="text-tag" style={{ padding: '2px 8px', borderRadius: 'var(--radius-pill)', background: `${meta.color}20`, color: meta.color, fontSize: '12px', fontWeight: 500 }}>{meta.label}</span>
+            <span style={{ fontWeight: 600 }}>{d.code}</span>
+            {d.name && <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>{d.name}</span>}
+            {tag && (
+              <span className="text-tag" style={{ padding: '2px 8px', borderRadius: 'var(--radius-pill)', background: tag.bg, color: tag.fg, border: `1px solid ${tag.border}`, fontSize: '11px', fontWeight: 600 }}>{tag.label}</span>
+            )}
             {d.isPublic && (
-              <span className="text-tag" style={{ padding: '2px 8px', borderRadius: 'var(--radius-pill)', background: '#EFF6FF', color: '#1D4ED8', fontSize: '12px', fontWeight: 500 }}>Public</span>
+              <span role="img" aria-label="Shown in shop offers" title="Shown in shop offers" style={{ display: 'inline-flex', color: 'var(--text-secondary)' }}>
+                <Globe size={14} aria-hidden="true" />
+              </span>
             )}
           </div>
-          <div className="text-xs" style={{ color: 'var(--text-secondary)', marginTop: '4px' }}>
-            Code <strong style={{ color: 'var(--text-primary)' }}>{d.code}</strong> · {valueLabel(d)}{d.type !== 'FREE_DELIVERY' ? ` · ${scopeLabel(d, productName)}` : ''}{d.minSpend != null ? ` · min ${formatMoney(d.minSpend, currency)}` : ''}{d.firstOrderOnly ? ' · first order only' : ''}
-          </div>
-          <div className="text-xs" style={{ color: 'var(--text-muted)', marginTop: '2px' }}>
-            Used {d.usedCount}{d.usageLimit != null ? ` / ${d.usageLimit}` : ' · unlimited'}
-            {(d.startsAt || d.endsAt) ? ` · ${fmtDate(d.startsAt) || 'now'} to ${fmtDate(d.endsAt) || 'no end'}` : ' · no date limit'}
-          </div>
+          <div className="text-xs" style={{ color: 'var(--text-secondary)', marginTop: '4px' }}>{line2}</div>
+        </div>
+        <div className="text-xs" style={{ color: 'var(--text-secondary)', textAlign: 'right', whiteSpace: 'nowrap', flexShrink: 0 }}>
+          <div>{used}</div>
+          {dates && <div style={{ marginTop: '2px' }}>{dates}</div>}
         </div>
       </div>
     );
