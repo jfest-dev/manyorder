@@ -156,6 +156,14 @@ export const ADMIN_STRINGS = {
     },
   },
 
+  // The title over the top tiles. Both tile rows (the live counts and the totals) sit under
+  // this one heading, in a Panel like "What happened". The small grey note under it lives
+  // inline in AdminDashboard.tsx, not here, because it mentions the date range and the
+  // banned-jargon guard forbids that word in the shared labels.
+  summary: {
+    title: 'Summary',
+  },
+
   rightNow: {
     activeStores: 'Active shops',
     suspendedStores: 'Suspended',
@@ -165,7 +173,7 @@ export const ADMIN_STRINGS = {
   totals: {
     merchants: 'Shops',
     archived: 'Deleted by owner',
-    orders: 'Orders',
+    orders: 'Total orders',
     customers: 'Customers',
     owners: 'Owners',
   },

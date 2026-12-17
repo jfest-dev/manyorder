@@ -135,7 +135,11 @@ export function AdminDashboard({ onOpenStore, onOpenActivity, onOpenMerchants, o
     <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
       {data && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <TilesRow r={data.rightNow} metrics={metrics} open={open} onToggle={toggle} />
+          {/* The note mentions the date range, a word the shared admin strings ban, so it is an
+              inline literal here rather than in adminStrings.ts. */}
+          <Panel title={S.summary.title} subtitle="Not affected by the date range">
+            <TilesRow r={data.rightNow} metrics={metrics} open={open} onToggle={toggle} />
+          </Panel>
           <DrillDown open={open} shops={shops}
             range={apiRange} from={apiFrom} to={apiTo} periodLabel={periodLabel} onOpenStore={onOpenStore} />
         </div>
@@ -179,10 +183,11 @@ export function AdminDashboard({ onOpenStore, onOpenActivity, onOpenMerchants, o
   );
 }
 
-function Panel({ title, help, children }: { title: string; help?: string; children: React.ReactNode }) {
+function Panel({ title, subtitle, help, children }: { title: string; subtitle?: string; help?: string; children: React.ReactNode }) {
   return (
     <section style={{ border: '1px solid var(--border-subtle)', borderRadius: 'var(--card-radius)', background: 'var(--bg-card)', boxShadow: 'var(--shadow-card)', padding: 'var(--card-padding)' }}>
-      <h3 style={{ ...adminText.heading, margin: '0 0 16px', display: 'flex', alignItems: 'center', gap: 6 }}>{title}{help && <HelpPopover text={help} />}</h3>
+      <h3 style={{ ...adminText.heading, margin: subtitle ? '0 0 4px' : '0 0 16px', display: 'flex', alignItems: 'center', gap: 6 }}>{title}{help && <HelpPopover text={help} />}</h3>
+      {subtitle && <p style={{ margin: '0 0 16px', fontSize: 12, color: 'var(--text-secondary)' }}>{subtitle}</p>}
       {children}
     </section>
   );

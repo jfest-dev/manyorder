@@ -62,3 +62,33 @@ describe('AdminDashboard tiles share one look and lay out as a grid', () => {
     expect(firstTile.style.padding).toBe('var(--card-padding)');
   });
 });
+
+describe('AdminDashboard groups the top tiles under a Summary title', () => {
+  it('shows the Summary heading and its date-range note in a panel like What happened', async () => {
+    render(<MemoryRouter><AdminDashboard onOpenStore={vi.fn()} metrics={METRICS} /></MemoryRouter>);
+    const summary = await screen.findByRole('heading', { name: S.summary.title });
+    const panel = summary.closest('section') as HTMLElement;
+    // Same panel look as What happened: the shared card padding.
+    expect(panel.style.padding).toBe('var(--card-padding)');
+    // One small grey line under the title.
+    const note = within(panel).getByText('Not affected by the date range');
+    expect(note.style.fontSize).toBe('12px');
+    expect(note.style.color).toBe('var(--text-secondary)');
+    // Both tile rows live inside this panel: a live count and a totals tile.
+    expect(within(panel).getByRole('button', { name: new RegExp(`^${S.rightNow.activeStores}: 2$`) })).toBeTruthy();
+    expect(within(panel).getByRole('button', { name: new RegExp(`^${S.totals.merchants}: 2$`) })).toBeTruthy();
+  });
+
+  it('labels the totals Orders tile "Total orders" while What happened keeps "Orders"', async () => {
+    expect(S.totals.orders).toBe('Total orders');
+    expect(S.happened.orders).toBe('Orders');
+    render(<MemoryRouter><AdminDashboard onOpenStore={vi.fn()} metrics={METRICS} /></MemoryRouter>);
+    // Totals tile: new visible label and matching aria-label.
+    const totalOrders = await screen.findByRole('button', { name: new RegExp(`^${S.totals.orders}: 0$`) });
+    expect(within(totalOrders).getByText('Total orders')).toBeTruthy();
+    // What happened Orders tile keeps the plain "Orders" label, a distinct tile.
+    const happenedOrders = screen.getByRole('button', { name: new RegExp(`^${S.happened.orders}: 0$`) });
+    expect(happenedOrders).not.toBe(totalOrders);
+    expect(within(happenedOrders).getByText('Orders')).toBeTruthy();
+  });
+});
