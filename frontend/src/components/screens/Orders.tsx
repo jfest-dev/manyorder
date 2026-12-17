@@ -14,10 +14,13 @@ import { orderSummaryLines, waLink, type WaOrderSection } from '../../lib/whatsa
 import { computeOrderStats, ordersInDateRange } from '../../lib/orderStats';
 import { DateRangeControl } from '../DateRangeControl';
 import { resolveRange, RANGE_PRESET_LABEL, type DateRangeValue, type RangePreset } from '../../lib/dateRange';
-import { TagChip } from '../TagChip';
+import { TagChip, tagColor, DEFAULT_TAG_COLOR } from '../TagChip';
 import type { Store } from '../../App';
 import { useConfirm, useAlert } from '../ConfirmDialog';
 import { FilterGroup } from '../orders/FilterControls';
+import { RemovableChip } from '../RemovableChip';
+import { TagFilterDropdown } from '../TagFilterDropdown';
+import { tagTally, tagKey, type TagTallyEntry } from '../../lib/tags';
 import {
   type OrderFilters, type StatusKey, type PaymentKey, type SourceKey, type FilterChip,
   STATUS_KEYS, PAYMENT_KEYS, TYPE_KEYS, SOURCE_KEYS,
@@ -153,24 +156,6 @@ function OrderSourceTag({ source }: { source: SourceKey }) {
   );
 }
 
-/** A removable active-filter chip shown under the search box. */
-function RemovableChip({ label, onRemove }: { label: string; onRemove: () => void }) {
-  return (
-    <span className="text-xs" style={{
-      display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '4px 6px 4px 10px',
-      borderRadius: '999px', background: 'var(--bg-card)', border: '1px solid var(--border-strong)',
-      color: 'var(--text-primary)', fontWeight: 600,
-    }}>
-      {label}
-      <button type="button" onClick={onRemove} aria-label={`Remove ${label}`}
-        style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '18px', height: '18px',
-          borderRadius: '999px', border: 'none', background: 'var(--bg-card-subtle)', color: 'var(--text-secondary)', cursor: 'pointer', padding: 0 }}>
-        <X size={12} />
-      </button>
-    </span>
-  );
-}
-
 interface FilterPanelProps {
   isMobile: boolean;
   onClose: () => void;
@@ -180,6 +165,8 @@ interface FilterPanelProps {
   onTogglePayment: (p: PaymentKey) => void;
   onToggleType: (t: OrderType) => void;
   onToggleSource: (s: SourceKey) => void;
+  tagOptions: TagTallyEntry[];
+  onToggleTag: (key: string) => void;
   rangeValue: DateRangeValue;
   onRangeChange: (v: DateRangeValue) => void;
   rangeOptions: RangePreset[];
@@ -208,6 +195,12 @@ function FilterPanel(p: FilterPanelProps) {
         key: s, label: SOURCE_LABEL[s], count: countForSource(p.orders, p.filters, s),
         active: p.filters.sources.includes(s), onToggle: () => p.onToggleSource(s),
       }))} />
+      {p.tagOptions.length > 0 && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          <p className="text-xs" style={{ fontWeight: 700, color: 'var(--text-secondary)', letterSpacing: '0.03em', margin: 0 }}>TAG</p>
+          <TagFilterDropdown tags={p.tagOptions} selectedKeys={p.filters.tags} onToggle={p.onToggleTag} ariaLabel="Tags filter" />
+        </div>
+      )}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
         <p className="text-xs" style={{ fontWeight: 700, color: 'var(--text-secondary)', letterSpacing: '0.03em', margin: 0 }}>DATE</p>
         <DateRangeControl value={p.rangeValue} onChange={p.onRangeChange} options={p.rangeOptions} ariaLabel="Date range" />
@@ -292,6 +285,9 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
     payments: getList<PaymentKey>('opay', PAYMENT_KEYS),
     types: getList<OrderType>('otype', TYPE_KEYS),
     sources: getList<SourceKey>('osrc', SOURCE_KEYS),
+    // Tags are open ended (any customer tag), so they are not checked against a fixed set;
+    // they are kept lower-cased so casing never splits a tag.
+    tags: (searchParams.get('otag') ?? '').split(',').map((s) => tagKey(s)).filter(Boolean),
   };
   const range = (searchParams.get('orange') as RangePreset) || 'all';
   const customStart = searchParams.get('ofrom') ?? '';
@@ -309,12 +305,13 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
   const togglePayment = (p: PaymentKey) => setListParam('opay', toggle(filters.payments, p));
   const toggleType = (t: OrderType) => setListParam('otype', toggle(filters.types, t));
   const toggleSource = (s: SourceKey) => setListParam('osrc', toggle(filters.sources, s));
+  const toggleTag = (key: string) => setListParam('otag', toggle(filters.tags, key));
   const removeChip = (chip: FilterChip) => {
     const key = { statuses: 'ostatus', payments: 'opay', types: 'otype', sources: 'osrc' }[chip.group];
     setListParam(key, filters[chip.group].filter((v) => v !== chip.value));
   };
   const dateActive = range !== 'all';
-  const clearAll = () => patchParams((p) => { ['oq', 'ostatus', 'opay', 'otype', 'osrc', 'orange', 'ofrom', 'oto'].forEach((k) => p.delete(k)); });
+  const clearAll = () => patchParams((p) => { ['oq', 'ostatus', 'opay', 'otype', 'osrc', 'otag', 'orange', 'ofrom', 'oto'].forEach((k) => p.delete(k)); });
   const chips = filterChips(filters);
   // The number on the Filters button: one per active status/payment/type/source option,
   // plus one when the date range is narrowed from "all time".
@@ -372,6 +369,16 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
     () => (range === 'all' ? orders : ordersInDateRange(orders, rangeFrom, rangeTo)),
     [orders, range, rangeFrom, rangeTo],
   );
+
+  // Tag options for the filter dropdown, tallied over the orders in the selected date range,
+  // so each count matches what the date range shows (not the whole store).
+  const tagOptions = useMemo(() => tagTally(rangedOrders.map((o) => o.customerTags)), [rangedOrders]);
+  // The selected tags as removable chips, with the display name and colour from the tally
+  // (falling back to the raw key if a tag has since left the ranged set).
+  const tagChips = filters.tags.map((key) => {
+    const opt = tagOptions.find((o) => tagKey(o.name) === key);
+    return { key, name: opt?.name ?? key, color: opt?.color ?? DEFAULT_TAG_COLOR };
+  });
 
   // The merchant list is filtered in the browser (no round-trip per filter). The filter
   // and search pass itself is cheap, measured at about 1 ms over 5,000 generated orders
@@ -765,13 +772,19 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
       </div>
 
       {/* Active filter chips (removable) + Clear all + the result count. */}
-      {(chips.length > 0 || dateActive || query) && (
+      {(chips.length > 0 || tagChips.length > 0 || dateActive || query) && (
         <div style={{ display: 'flex', gap: '8px', marginBottom: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
           {dateActive && (
             <RemovableChip label={`Date: ${RANGE_PRESET_LABEL[range]}`} onRemove={clearDate} />
           )}
           {chips.map((c) => (
             <RemovableChip key={`${c.group}:${c.value}`} label={c.label} onRemove={() => removeChip(c)} />
+          ))}
+          {tagChips.map((t) => (
+            <RemovableChip key={`tag:${t.key}`} removeLabel={`Remove ${t.name} tag`} onRemove={() => toggleTag(t.key)}
+              label={<span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 'var(--radius-pill)', background: tagColor(t.color).dot }} />{t.name}
+              </span>} />
           ))}
           {query && <RemovableChip label={`“${query}”`} onRemove={() => setQuery('')} />}
           <button type="button" onClick={clearAll} className="text-xs"
@@ -791,6 +804,8 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
           onTogglePayment={togglePayment}
           onToggleType={toggleType}
           onToggleSource={toggleSource}
+          tagOptions={tagOptions}
+          onToggleTag={toggleTag}
           rangeValue={rangeValue}
           onRangeChange={setRangeValue}
           rangeOptions={ORDERS_RANGE_OPTIONS}

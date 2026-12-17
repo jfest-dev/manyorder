@@ -103,3 +103,54 @@ describe('Orders: filter panel', () => {
     expect(screen.queryByRole('button', { name: /Filters, / })).toBeNull();
   });
 });
+
+describe('Orders: tag filter group', () => {
+  const TAGGED = [
+    { ...ORDERS[0], customerTags: [{ name: 'VIP', color: 'blue' }] },          // Ann
+    { ...ORDERS[1], customerTags: [{ name: 'vip', color: 'blue' }] },          // Bob (same tag, other casing)
+    { ...ORDERS[2], customerTags: [{ name: 'Wholesale', color: 'orange' }] },  // Cat
+    { ...ORDERS[3], customerTags: [] },                                        // Dee
+  ] as unknown as OrderResponse[];
+
+  // Use the desktop inline panel so the dropdown's portalled popover is reachable.
+  const desktop = () => {
+    window.matchMedia = ((q: string) => ({
+      matches: /min-width/.test(q), media: q, onchange: null,
+      addEventListener: () => {}, removeEventListener: () => {},
+      addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false,
+    } as unknown as MediaQueryList));
+  };
+
+  it('filters by ANY ticked tag, counts rows (merging casings), and adds a removable chip', async () => {
+    desktop();
+    listMock.mockReset().mockResolvedValue(TAGGED);
+    const user = userEvent.setup();
+    renderOrders();
+    await screen.findByText('Ann');
+
+    await user.click(screen.getByRole('button', { name: /Filters/ }));
+    expect(screen.getByText('TAG')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Tags filter' }));
+    const group = await screen.findByRole('group', { name: 'Tags filter' });
+
+    // VIP merges 'VIP' and 'vip' into one option counting 2 rows.
+    const vipRow = within(group).getByText('VIP').closest('label') as HTMLElement;
+    expect(within(vipRow).getByText('2')).toBeTruthy();
+    await user.click(within(group).getByRole('checkbox', { name: 'VIP' }));
+
+    // Only the two VIP-tagged orders remain (live, inline panel).
+    expect(screen.getByText('Ann')).toBeTruthy();
+    expect(screen.getByText('Bob')).toBeTruthy();
+    expect(screen.queryByText('Cat')).toBeNull();
+    expect(screen.queryByText('Dee')).toBeNull();
+
+    // A removable tag chip appears and the Filters button is badged.
+    expect(screen.getByRole('button', { name: 'Remove VIP tag' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Filters, 1 active/ })).toBeTruthy();
+
+    // Removing the chip restores every order.
+    await user.click(screen.getByRole('button', { name: 'Remove VIP tag' }));
+    expect(screen.getByText('Cat')).toBeTruthy();
+    expect(screen.getByText('Dee')).toBeTruthy();
+  });
+});

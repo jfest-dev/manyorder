@@ -1,4 +1,5 @@
 import type { OrderResponse, OrderStatus, OrderType } from './api';
+import { matchesAnyTag } from './tags';
 
 /** The status options shown in the Order status filter group. 'NEW' is synthetic
  *  (a storefront order not yet acted on), not a real order status, so it is kept
@@ -33,9 +34,11 @@ export interface OrderFilters {
   payments: PaymentKey[];
   types: OrderType[];
   sources: SourceKey[];
+  /** Selected customer-tag keys (lower-cased), matching orders with ANY ticked tag. */
+  tags: string[];
 }
 
-export const EMPTY_FILTERS: OrderFilters = { statuses: [], payments: [], types: [], sources: [] };
+export const EMPTY_FILTERS: OrderFilters = { statuses: [], payments: [], types: [], sources: [], tags: [] };
 
 /** Whether an order matches a single filter group, an empty group means "no
  *  restriction", so it matches everything. Groups combine with AND; options within
@@ -60,12 +63,13 @@ function matchesSource(o: OrderResponse, sources: SourceKey[]): boolean {
 /** All the filter groups together (text search is applied separately). */
 export function matchesFilters(o: OrderResponse, f: OrderFilters): boolean {
   return matchesStatus(o, f.statuses) && matchesPayment(o, f.payments)
-    && matchesType(o, f.types) && matchesSource(o, f.sources);
+    && matchesType(o, f.types) && matchesSource(o, f.sources)
+    && matchesAnyTag(o.customerTags, f.tags);
 }
 
 /** How many filter options are active across all groups: the number on the Filters button. */
 export function activeFilterCount(f: OrderFilters): number {
-  return f.statuses.length + f.payments.length + f.types.length + f.sources.length;
+  return f.statuses.length + f.payments.length + f.types.length + f.sources.length + f.tags.length;
 }
 
 export function hasAnyFilter(f: OrderFilters): boolean {
