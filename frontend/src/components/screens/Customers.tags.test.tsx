@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, cleanup, waitFor } from '@testing-library/react';
+import { render, screen, cleanup, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TAG_COLOR_KEYS } from '../TagChip';
 
@@ -99,34 +99,62 @@ describe('Customer tag colors: armed color is applied at creation', () => {
   });
 });
 
-describe('Customer list: tag color filter', () => {
+describe('Customer list: tag filter dropdown', () => {
   function cust(id: number, fullName: string, tags: Array<{ name: string; color: string }>): CustomerResponse {
     return { ...CUSTOMER, id, fullName, tags };
   }
 
-  it('shows only customers with at least one tag of the selected color', async () => {
-    listMock.mockReset().mockResolvedValue([
-      cust(1, 'Alice Blue', [{ name: 'VIP', color: 'blue' }]),
-      cust(2, 'Bob Orange', [{ name: 'Wholesale', color: 'orange' }]),
-      cust(3, 'Carol Both', [{ name: 'New', color: 'blue' }, { name: 'Reg', color: 'gray' }]),
-      cust(4, 'Dave None', []),
-    ]);
+  const SEED = [
+    cust(1, 'Alice Vip', [{ name: 'VIP', color: 'blue' }]),
+    cust(2, 'Bob Whole', [{ name: 'Wholesale', color: 'orange' }]),
+    cust(3, 'Carol New', [{ name: 'new', color: 'green' }, { name: 'Reg', color: 'gray' }]),
+    cust(4, 'Dave None', []),
+  ];
+
+  it('filters to rows with ANY ticked tag and shows the whole-set count, case-merged', async () => {
+    listMock.mockReset().mockResolvedValue(SEED);
     const user = userEvent.setup();
     render(<Customers storeId={1} currency="SGD" />);
-    await screen.findAllByText('Alice Blue');
+    await screen.findAllByText('Alice Vip');
 
     await user.click(screen.getByRole('button', { name: /Filters/ }));
-    await user.click(screen.getByLabelText('Filter by blue tags'));
+    await user.click(screen.getByRole('button', { name: 'Tags filter' }));
+    // Scope to the dropdown panel (the tag names also appear as chips on the rows).
+    const panel = await screen.findByRole('group', { name: 'Tags filter' });
+    // Each option carries its whole-set row count (VIP on one customer).
+    const vipRow = within(panel).getByText('VIP').closest('label') as HTMLElement;
+    await user.click(vipRow.querySelector('[role="checkbox"]') as HTMLElement);
 
-    // Blue-tagged customers remain; others are filtered out.
-    expect(screen.queryAllByText('Alice Blue').length).toBeGreaterThan(0);
-    expect(screen.queryAllByText('Carol Both').length).toBeGreaterThan(0);
-    expect(screen.queryAllByText('Bob Orange')).toHaveLength(0);
+    // Only the VIP customer remains.
+    expect(screen.queryAllByText('Alice Vip').length).toBeGreaterThan(0);
+    expect(screen.queryAllByText('Bob Whole')).toHaveLength(0);
+    expect(screen.queryAllByText('Carol New')).toHaveLength(0);
+
+    // Tick a second tag: rows with EITHER tag now show.
+    const newRow = within(panel).getByText('new').closest('label') as HTMLElement;
+    await user.click(newRow.querySelector('[role="checkbox"]') as HTMLElement);
+    expect(screen.queryAllByText('Alice Vip').length).toBeGreaterThan(0);
+    expect(screen.queryAllByText('Carol New').length).toBeGreaterThan(0);
+    expect(screen.queryAllByText('Bob Whole')).toHaveLength(0);
     expect(screen.queryAllByText('Dave None')).toHaveLength(0);
+  });
 
-    // Clicking the active color again clears the filter (back to all).
-    await user.click(screen.getByLabelText('Filter by blue tags'));
-    expect(screen.queryAllByText('Bob Orange').length).toBeGreaterThan(0);
-    expect(screen.queryAllByText('Dave None').length).toBeGreaterThan(0);
+  it('shows selected tags as removable chips that clear the filter', async () => {
+    listMock.mockReset().mockResolvedValue(SEED);
+    const user = userEvent.setup();
+    render(<Customers storeId={1} currency="SGD" />);
+    await screen.findAllByText('Alice Vip');
+
+    await user.click(screen.getByRole('button', { name: /Filters/ }));
+    await user.click(screen.getByRole('button', { name: 'Tags filter' }));
+    const panel = await screen.findByRole('group', { name: 'Tags filter' });
+    const vipRow = within(panel).getByText('VIP').closest('label') as HTMLElement;
+    await user.click(vipRow.querySelector('[role="checkbox"]') as HTMLElement);
+
+    // A removable chip appears; removing it restores the full list.
+    const remove = await screen.findByRole('button', { name: 'Remove VIP tag' });
+    expect(screen.queryAllByText('Bob Whole')).toHaveLength(0);
+    await user.click(remove);
+    expect(screen.queryAllByText('Bob Whole').length).toBeGreaterThan(0);
   });
 });

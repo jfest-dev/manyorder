@@ -3,7 +3,6 @@ import { Download, Plus, X, Filter, Trash2, Pencil } from 'lucide-react';
 import { SearchField } from '../SearchField';
 import { Table, type TableColumn } from '../Table';
 import { Button } from '../Button';
-import { Chip } from '../Chip';
 import { FieldInput } from '../Field';
 import { Select } from '../Select';
 import { Toast } from '../Toast';
@@ -12,6 +11,9 @@ import { WhatsAppIcon } from '../icons/WhatsAppIcon';
 import { customersApi, adminApi, CustomerResponse, type CustomerTag, ApiError } from '../../lib/api';
 import { formatMoney } from '../../lib/currency';
 import { TagChip, TAG_COLOR_KEYS, tagColor, DEFAULT_TAG_COLOR } from '../TagChip';
+import { TagFilterDropdown } from '../TagFilterDropdown';
+import { RemovableChip } from '../RemovableChip';
+import { tagTally, matchesAnyTag, tagKey } from '../../lib/tags';
 import { TypedDeleteConfirm } from '../TypedDeleteConfirm';
 
 interface CustomersProps {
@@ -185,7 +187,11 @@ export function Customers({ storeId, currency, adminMerchantId, readOnly = false
   const [showFilters, setShowFilters] = useState(false);
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterOrders, setFilterOrders] = useState('all');
-  const [filterColor, setFilterColor] = useState('all'); // 'all' or a palette key
+  // Selected tag filters, by lower-cased tag key, matching ANY ticked tag. Kept in component
+  // state like the other Customers filters (status, orders, search), which are not URL backed.
+  const [tagFilter, setTagFilter] = useState<string[]>([]);
+  const toggleTag = (key: string) =>
+    setTagFilter((cur) => (cur.includes(key) ? cur.filter((k) => k !== key) : [...cur, key]));
   const [page, setPage] = useState(1);
 
   const [showAddForm, setShowAddForm] = useState(false);
@@ -227,16 +233,19 @@ export function Customers({ storeId, currency, adminMerchantId, readOnly = false
         (filterOrders === '10+' && n >= 10) ||
         (filterOrders === '5-9' && n >= 5 && n < 10) ||
         (filterOrders === '1-4' && n >= 1 && n < 5);
-      const matchesColor =
-        filterColor === 'all' || c.tags.some((t) => t.color === filterColor);
-      return matchesSearch && matchesStatus && matchesOrders && matchesColor;
+      const matchesTags = matchesAnyTag(c.tags, tagFilter);
+      return matchesSearch && matchesStatus && matchesOrders && matchesTags;
     });
-  }, [customers, searchQuery, filterStatus, filterOrders, filterColor]);
+  }, [customers, searchQuery, filterStatus, filterOrders, tagFilter]);
+
+  // Tag options for the filter dropdown, tallied over the whole loaded set (not the current
+  // page), so each count is the real number of customers who carry that tag.
+  const tagOptions = useMemo(() => tagTally(customers.map((c) => c.tags)), [customers]);
 
   // Client-side pagination over the filtered set. Reset to page 1 whenever the
   // search or filters change, and clamp so a shrinking list (e.g. after a
   // delete on the last page) never strands us on an empty page.
-  useEffect(() => { setPage(1); }, [searchQuery, filterStatus, filterOrders, filterColor]);
+  useEffect(() => { setPage(1); }, [searchQuery, filterStatus, filterOrders, tagFilter]);
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
   const pageItems = useMemo(
@@ -446,18 +455,28 @@ export function Customers({ storeId, currency, adminMerchantId, readOnly = false
               { value: '1-4', label: '1-4 orders' },
             ]} />
           </div>
-          <div>
-            <label className="text-xs" style={{ color: 'var(--text-secondary)', display: 'block', marginBottom: '6px' }}>Tag color</label>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', height: 40 }}>
-              <Chip label="All" selected={filterColor === 'all'} onClick={() => setFilterColor('all')} ariaLabel="Any tag color" />
-              {TAG_COLOR_KEYS.map((key) => (
-                <button key={key} type="button" onClick={() => setFilterColor((cur) => (cur === key ? 'all' : key))}
-                  aria-label={`Filter by ${key} tags`} aria-pressed={filterColor === key}
-                  style={{ width: 24, height: 24, borderRadius: '50%', background: tagColor(key).dot, cursor: 'pointer', padding: 0,
-                    border: filterColor === key ? '2px solid var(--text-primary)' : '1px solid rgba(0,0,0,0.15)' }} />
-              ))}
-            </div>
+          <div style={{ minWidth: '180px' }}>
+            <label className="text-xs" style={{ color: 'var(--text-secondary)', display: 'block', marginBottom: '6px' }}>Tags</label>
+            <TagFilterDropdown tags={tagOptions} selectedKeys={tagFilter} onToggle={toggleTag} ariaLabel="Tags filter" />
           </div>
+        </div>
+      )}
+
+      {/* Selected tags as removable chips, so they stay visible even when the filters panel
+          is closed, like the active filters on other screens. */}
+      {tagFilter.length > 0 && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '16px' }}>
+          {tagFilter.map((key) => {
+            const opt = tagOptions.find((o) => tagKey(o.name) === key);
+            const name = opt?.name ?? key;
+            const dot = tagColor(opt?.color ?? DEFAULT_TAG_COLOR).dot;
+            return (
+              <RemovableChip key={key} removeLabel={`Remove ${name} tag`} onRemove={() => toggleTag(key)}
+                label={<span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                  <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 'var(--radius-pill)', background: dot }} />{name}
+                </span>} />
+            );
+          })}
         </div>
       )}
 
