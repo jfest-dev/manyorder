@@ -58,14 +58,48 @@ describe('Marketing form', () => {
     expect(screen.queryByText(/Advanced/i)).toBeNull();
   });
 
-  it('shows both rule switches and saves firstOrderOnly and canStackWithSale', async () => {
+  it('wraps each section in a bordered box using the card radius', async () => {
+    const user = userEvent.setup();
+    await openForm(user);
+    for (const title of ['What the customer gets', 'Applies to', 'Rules', 'Who sees it']) {
+      const box = screen.getByText(title).closest('div') as HTMLElement;
+      const style = box.getAttribute('style') ?? '';
+      expect(style).toContain('border-radius: var(--card-radius)');
+      expect(style).toContain('border: 1px solid var(--border-subtle)');
+    }
+  });
+
+  it('shows the three benefit choices in one row, each at least 44px tall, no stray 38px', async () => {
+    const user = userEvent.setup();
+    await openForm(user);
+    for (const label of ['Percent off', 'Amount off', 'Free delivery']) {
+      const style = screen.getByRole('button', { name: label }).getAttribute('style') ?? '';
+      expect(style).toContain('min-height: 44px');
+      expect(style).not.toContain('38px');
+    }
+  });
+
+  it('Who sees it rows are selectable option rows: the chosen one has a 2px black border', async () => {
+    const user = userEvent.setup();
+    await openForm(user);
+    const borderOf = (name: RegExp) => screen.getByRole('button', { name }).getAttribute('style') ?? '';
+    // PUBLIC is the default, so its row carries the 2px selected border.
+    expect(borderOf(/Shown in shop offers/)).toContain('border: 2px solid var(--primary-solid)');
+    expect(borderOf(/Code only/)).toContain('border: 1px solid var(--border-subtle)');
+    // Choosing Code only moves the selected border without changing the text.
+    await user.click(screen.getByRole('button', { name: /Code only/ }));
+    expect(borderOf(/Code only/)).toContain('border: 2px solid var(--primary-solid)');
+    expect(borderOf(/Shown in shop offers/)).toContain('border: 1px solid var(--border-subtle)');
+  });
+
+  it('shows the renamed Include sale items switch and saves firstOrderOnly and canStackWithSale', async () => {
     const user = userEvent.setup();
     await openForm(user);
 
     await user.type(screen.getByPlaceholderText('WELCOME10'), 'SAVE5');
     await user.type(screen.getByPlaceholderText('10'), '10');
     await user.click(screen.getByRole('switch', { name: 'First order only' }));
-    await user.click(screen.getByRole('switch', { name: 'Works on items already on sale' }));
+    await user.click(screen.getByRole('switch', { name: 'Include sale items' }));
     await user.click(screen.getByRole('button', { name: 'Create discount' }));
 
     await waitFor(() => expect(createMock).toHaveBeenCalled());

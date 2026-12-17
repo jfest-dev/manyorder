@@ -521,18 +521,20 @@ export function Marketing({ storeId, currency = 'sgd', adminMerchantId, readOnly
               <button onClick={() => !submitting && setFormOpen(false)} aria-label="Close" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', padding: 4 }}><X size={18} /></button>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
 
               {/* Code and name. */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                <FieldInput label="Code" placeholder="WELCOME10" value={form.code} onChange={(v) => set('code', v)} maxLength={255} required />
-                <FieldInput label="Name" placeholder="Shown on the shop offer card" value={form.name} onChange={(v) => set('name', v)} maxLength={255} />
+              <div style={boxStyle(isPhone)}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                  <FieldInput label="Code" placeholder="WELCOME10" value={form.code} onChange={(v) => set('code', v)} maxLength={255} required />
+                  <FieldInput label="Name" placeholder="Shown on the shop offer card" value={form.name} onChange={(v) => set('name', v)} maxLength={255} />
+                </div>
               </div>
 
               {/* What the customer gets: one choice folding the value type and free delivery. */}
-              <div>
+              <div style={boxStyle(isPhone)}>
                 <SectionTitle>What the customer gets</SectionTitle>
-                <div style={{ display: 'flex', flexDirection: isPhone ? 'column' : 'row', gap: '8px' }}>
+                <div style={{ display: 'flex', gap: '8px' }}>
                   {([['PERCENT', 'Percent off'], ['AMOUNT', 'Amount off'], ['FREE', 'Free delivery']] as const).map(([val, label]) => (
                     <button key={val} type="button" onClick={() => setBenefit(val)} aria-pressed={benefit === val} style={segStyle(benefit === val)}>{label}</button>
                   ))}
@@ -548,9 +550,9 @@ export function Marketing({ storeId, currency = 'sgd', adminMerchantId, readOnly
 
               {/* Applies to (not for free delivery): one choice, the product picker only for Selected products. */}
               {benefit !== 'FREE' && (
-              <div>
+              <div style={boxStyle(isPhone)}>
                 <SectionTitle>Applies to</SectionTitle>
-                <div style={{ display: 'flex', flexDirection: isPhone ? 'column' : 'row', gap: '8px' }}>
+                <div style={{ display: 'flex', gap: '8px' }}>
                   {([['ORDER', 'Whole order'], ['PRODUCTS', 'Selected products'], ['DELIVERY', 'Delivery fee']] as const).map(([val, label]) => (
                     <button key={val} type="button" onClick={() => setAppliesTo(val)} aria-pressed={form.scope === val} style={segStyle(form.scope === val)}>{label}</button>
                   ))}
@@ -621,7 +623,7 @@ export function Marketing({ storeId, currency = 'sgd', adminMerchantId, readOnly
               )}
 
               {/* Rules, all visible, one line each, placeholders in place of helper text. */}
-              <div>
+              <div style={boxStyle(isPhone)}>
                 <SectionTitle>Rules</SectionTitle>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                   <MoneyField label="Minimum spend" currency={currency} placeholder="No minimum" value={form.minSpend === '' ? null : Number(form.minSpend)} onChange={(n) => set('minSpend', n == null ? '' : String(n))} />
@@ -637,24 +639,30 @@ export function Marketing({ storeId, currency = 'sgd', adminMerchantId, readOnly
                     </div>
                   </div>
                   <ToggleSwitch checked={form.firstOrderOnly} onChange={(v) => set('firstOrderOnly', v)} label="First order only" />
-                  <ToggleSwitch checked={form.canStackWithSale} onChange={(v) => set('canStackWithSale', v)} label="Works on items already on sale" />
+                  <ToggleSwitch checked={form.canStackWithSale} onChange={(v) => set('canStackWithSale', v)} label="Include sale items" />
                 </div>
               </div>
 
-              {/* Who sees it: one choice (shown requires active). */}
-              <div>
+              {/* Who sees it: three option rows, each with a round radio dot and one grey line. */}
+              <div style={boxStyle(isPhone)}>
                 <SectionTitle>Who sees it</SectionTitle>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   {([
                     ['PUBLIC', 'Shown in shop offers', 'Customers see it on your shop and can apply it in one tap.'],
                     ['CODE_ONLY', 'Code only', 'Works at checkout only when the customer types it.'],
                     ['DRAFT', 'Draft', 'Saved but not usable yet.'],
-                  ] as const).map(([val, title, desc]) => (
-                    <button key={val} type="button" onClick={() => set('visibility', val)} aria-pressed={form.visibility === val} style={radioCardStyle(form.visibility === val)}>
-                      <div style={{ fontWeight: 600, fontSize: '13px', color: 'var(--text-primary)' }}>{title}</div>
-                      <div className="text-xs" style={{ color: 'var(--text-secondary)', marginTop: '2px' }}>{desc}</div>
-                    </button>
-                  ))}
+                  ] as const).map(([val, title, desc]) => {
+                    const on = form.visibility === val;
+                    return (
+                      <button key={val} type="button" onClick={() => set('visibility', val)} aria-pressed={on} style={optionRowStyle(on)}>
+                        <RadioDot on={on} />
+                        <span style={{ minWidth: 0 }}>
+                          <span style={{ display: 'block', fontWeight: 600, fontSize: '13px', color: 'var(--text-primary)' }}>{title}</span>
+                          <span className="text-xs" style={{ display: 'block', color: 'var(--text-secondary)', marginTop: '2px' }}>{desc}</span>
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -708,6 +716,14 @@ const fieldLabelStyle: React.CSSProperties = {
   color: 'var(--text-secondary)', display: 'block', marginBottom: '6px', fontSize: '12px',
 };
 
+/** A bordered section box, using the card tokens (1px line, radius 12, 16 on phones, 20 on desktop). */
+function boxStyle(phone: boolean): React.CSSProperties {
+  return {
+    border: '1px solid var(--border-subtle)', borderRadius: 'var(--card-radius)',
+    padding: phone ? '16px' : '20px', background: 'var(--bg-card)',
+  };
+}
+
 /** Uppercase heading for a form section. */
 function SectionTitle({ children }: { children: ReactNode }) {
   return (
@@ -717,22 +733,39 @@ function SectionTitle({ children }: { children: ReactNode }) {
   );
 }
 
-/** Segmented-choice button (value type, scope). */
+/** One of a row of equal-width choice buttons (benefit, scope). 44 tall so a two-word label can
+ *  wrap to two lines; selected is a black fill with white text, the rest white with a 1px line. */
 function segStyle(active: boolean): React.CSSProperties {
   return {
-    flex: 1, height: '38px', borderRadius: 'var(--radius-field)', cursor: 'pointer', fontSize: '13px', fontWeight: 600,
+    flex: 1, minHeight: '44px', padding: '6px 10px', borderRadius: 'var(--radius-field)', cursor: 'pointer',
+    fontSize: '13px', fontWeight: 600, lineHeight: 1.2, textAlign: 'center', whiteSpace: 'normal',
+    display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
     border: `1px solid ${active ? 'var(--primary-solid)' : 'var(--border-subtle)'}`,
     background: active ? 'var(--primary-solid)' : 'var(--bg-card)',
     color: active ? 'var(--text-on-dark)' : 'var(--text-secondary)',
   };
 }
 
-/** Stacked radio-style card (the visibility options). */
-function radioCardStyle(active: boolean): React.CSSProperties {
+/** A "Who sees it" option row: full width, at least 44 tall, radius 8. Selected gets a 2px black
+ *  line with 1px less padding so the row does not shift; the rest a 1px subtle line. */
+function optionRowStyle(active: boolean): React.CSSProperties {
   return {
-    display: 'block', width: '100%', textAlign: 'left', padding: '10px 12px', cursor: 'pointer',
-    borderRadius: 'var(--radius-field)',
-    border: `1px solid ${active ? 'var(--primary-solid)' : 'var(--border-subtle)'}`,
-    background: active ? 'var(--bg-card-subtle)' : 'var(--bg-card)',
+    display: 'flex', alignItems: 'center', gap: '12px', width: '100%', textAlign: 'left', cursor: 'pointer',
+    minHeight: '44px', borderRadius: 'var(--radius-field)', background: 'var(--bg-card)',
+    border: active ? '2px solid var(--primary-solid)' : '1px solid var(--border-subtle)',
+    padding: active ? '7px 11px' : '8px 12px',
   };
+}
+
+/** The round radio dot shown at the start of a "Who sees it" row. */
+function RadioDot({ on }: { on: boolean }) {
+  return (
+    <span aria-hidden="true" style={{
+      flexShrink: 0, width: '18px', height: '18px', borderRadius: 'var(--radius-pill)',
+      border: `1px solid ${on ? 'var(--primary-solid)' : 'var(--border-strong)'}`,
+      display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+    }}>
+      {on && <span style={{ width: '8px', height: '8px', borderRadius: 'var(--radius-pill)', background: 'var(--primary-solid)' }} />}
+    </span>
+  );
 }
