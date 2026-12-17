@@ -156,12 +156,11 @@ export const ADMIN_STRINGS = {
     },
   },
 
-  // The title over the top tiles. Both tile rows (the live counts and the totals) sit under
-  // this one heading, in a Panel like "What happened". The small grey note under it lives
-  // inline in AdminDashboard.tsx, not here, because it mentions the date range and the
-  // banned-jargon guard forbids that word in the shared labels.
+  // The title and the small grey note over the top tiles. Both tile rows (the live counts
+  // and the totals) sit under this one heading, in a Panel like "What happened".
   summary: {
     title: 'Summary',
+    note: 'Current numbers. The dates below do not change them.',
   },
 
   rightNow: {

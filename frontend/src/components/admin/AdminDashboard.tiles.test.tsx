@@ -71,7 +71,7 @@ describe('AdminDashboard groups the top tiles under a Summary title', () => {
     // Same panel look as What happened: the shared card padding.
     expect(panel.style.padding).toBe('var(--card-padding)');
     // One small grey line under the title.
-    const note = within(panel).getByText('Not affected by the date range');
+    const note = within(panel).getByText(S.summary.note);
     expect(note.style.fontSize).toBe('12px');
     expect(note.style.color).toBe('var(--text-secondary)');
     // Both tile rows live inside this panel: a live count and a totals tile.

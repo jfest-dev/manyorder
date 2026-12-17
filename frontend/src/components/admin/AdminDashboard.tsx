@@ -135,9 +135,7 @@ export function AdminDashboard({ onOpenStore, onOpenActivity, onOpenMerchants, o
     <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
       {data && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          {/* The note mentions the date range, a word the shared admin strings ban, so it is an
-              inline literal here rather than in adminStrings.ts. */}
-          <Panel title={S.summary.title} subtitle="Not affected by the date range">
+          <Panel title={S.summary.title} subtitle={S.summary.note}>
             <TilesRow r={data.rightNow} metrics={metrics} open={open} onToggle={toggle} />
           </Panel>
           <DrillDown open={open} shops={shops}
