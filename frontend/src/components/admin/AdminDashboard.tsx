@@ -135,7 +135,7 @@ export function AdminDashboard({ onOpenStore, onOpenActivity, onOpenMerchants, o
     <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
       {data && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <Panel title={S.summary.title} subtitle={S.summary.note}>
+          <Panel title={S.summary.title}>
             <TilesRow r={data.rightNow} metrics={metrics} open={open} onToggle={toggle} />
           </Panel>
           <DrillDown open={open} shops={shops}
@@ -181,11 +181,10 @@ export function AdminDashboard({ onOpenStore, onOpenActivity, onOpenMerchants, o
   );
 }
 
-function Panel({ title, subtitle, help, children }: { title: string; subtitle?: string; help?: string; children: React.ReactNode }) {
+function Panel({ title, help, children }: { title: string; help?: string; children: React.ReactNode }) {
   return (
     <section style={{ border: '1px solid var(--border-subtle)', borderRadius: 'var(--card-radius)', background: 'var(--bg-card)', boxShadow: 'var(--shadow-card)', padding: 'var(--card-padding)' }}>
-      <h3 style={{ ...adminText.heading, margin: subtitle ? '0 0 4px' : '0 0 16px', display: 'flex', alignItems: 'center', gap: 6 }}>{title}{help && <HelpPopover text={help} />}</h3>
-      {subtitle && <p style={{ margin: '0 0 16px', fontSize: 12, color: 'var(--text-secondary)' }}>{subtitle}</p>}
+      <h3 style={{ ...adminText.heading, margin: '0 0 16px', display: 'flex', alignItems: 'center', gap: 6 }}>{title}{help && <HelpPopover text={help} />}</h3>
       {children}
     </section>
   );

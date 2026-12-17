@@ -156,11 +156,10 @@ export const ADMIN_STRINGS = {
     },
   },
 
-  // The title and the small grey note over the top tiles. Both tile rows (the live counts
-  // and the totals) sit under this one heading, in a Panel like "What happened".
+  // The title over the top tiles. Both tile rows (the live counts and the totals) sit under
+  // this one heading, in a Panel like "What happened".
   summary: {
     title: 'Summary',
-    note: 'Current numbers. The dates below do not change them.',
   },
 
   rightNow: {

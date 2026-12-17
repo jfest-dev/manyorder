@@ -64,16 +64,15 @@ describe('AdminDashboard tiles share one look and lay out as a grid', () => {
 });
 
 describe('AdminDashboard groups the top tiles under a Summary title', () => {
-  it('shows the Summary heading and its date-range note in a panel like What happened', async () => {
+  it('shows the Summary heading in a panel like What happened, with no note under it', async () => {
     render(<MemoryRouter><AdminDashboard onOpenStore={vi.fn()} metrics={METRICS} /></MemoryRouter>);
     const summary = await screen.findByRole('heading', { name: S.summary.title });
     const panel = summary.closest('section') as HTMLElement;
     // Same panel look as What happened: the shared card padding.
     expect(panel.style.padding).toBe('var(--card-padding)');
-    // One small grey line under the title.
-    const note = within(panel).getByText(S.summary.note);
-    expect(note.style.fontSize).toBe('12px');
-    expect(note.style.color).toBe('var(--text-secondary)');
+    // The title sits straight above the tiles with no grey line between them.
+    expect(summary.style.marginBottom).toBe('16px');
+    expect(summary.nextElementSibling?.tagName).not.toBe('P');
     // Both tile rows live inside this panel: a live count and a totals tile.
     expect(within(panel).getByRole('button', { name: new RegExp(`^${S.rightNow.activeStores}: 2$`) })).toBeTruthy();
     expect(within(panel).getByRole('button', { name: new RegExp(`^${S.totals.merchants}: 2$`) })).toBeTruthy();
