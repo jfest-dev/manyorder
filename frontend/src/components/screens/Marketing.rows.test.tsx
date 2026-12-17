@@ -81,11 +81,12 @@ describe('Marketing list rows', () => {
     expect(r.queryByRole('img', { name: 'Shown in shop offers' })).toBeNull();
   });
 
-  it('a switched-off public discount shows an Off tag and still the globe', async () => {
+  it('a switched-off public discount shows an Off tag and no globe (globe is for public AND active)', async () => {
     const row = await renderRow({ ...base, code: 'WAS5', active: false, isPublic: true });
     const r = within(row);
     expect(r.getByText('Off')).toBeTruthy();
-    expect(r.getByRole('img', { name: 'Shown in shop offers' })).toBeTruthy();
+    // The globe only shows for a code that is both public and active, so a switched-off one hides it.
+    expect(r.queryByRole('img', { name: 'Shown in shop offers' })).toBeNull();
     ['Draft', 'Expired', 'Scheduled', 'Active', 'Public'].forEach((t) => expect(r.queryByText(t)).toBeNull());
   });
 

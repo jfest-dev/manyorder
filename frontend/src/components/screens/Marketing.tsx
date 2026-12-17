@@ -423,7 +423,7 @@ export function Marketing({ storeId, currency = 'sgd', adminMerchantId, readOnly
             {tag && (
               <span className="text-tag" style={{ padding: '2px 8px', borderRadius: 'var(--radius-pill)', background: tag.bg, color: tag.fg, border: `1px solid ${tag.border}`, fontSize: '11px', fontWeight: 600 }}>{tag.label}</span>
             )}
-            {d.isPublic && (
+            {d.isPublic && d.active && (
               <span role="img" aria-label="Shown in shop offers" title="Shown in shop offers" style={{ display: 'inline-flex', color: 'var(--text-secondary)' }}>
                 <Globe size={14} aria-hidden="true" />
               </span>
