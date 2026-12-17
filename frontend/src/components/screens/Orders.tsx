@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Download, Plus, MessageCircle, Copy, Check, DollarSign, ShoppingBag, RotateCcw, XCircle, SlidersHorizontal, X } from 'lucide-react';
 import { Button } from '../Button';
@@ -20,6 +20,7 @@ import { useConfirm, useAlert } from '../ConfirmDialog';
 import { FilterGroup } from '../orders/FilterControls';
 import { RemovableChip } from '../RemovableChip';
 import { TagFilterDropdown } from '../TagFilterDropdown';
+import { Pager } from '../Pager';
 import { tagTally, tagKey, type TagTallyEntry } from '../../lib/tags';
 import {
   type OrderFilters, type StatusKey, type PaymentKey, type SourceKey, type FilterChip,
@@ -126,6 +127,7 @@ function CopyValue({ text, muted = false }: { text: string; muted?: boolean }) {
 // Time-range scope for the whole screen: the guideline seven presets plus All time
 // (the Orders list defaults to all time).
 const ORDERS_RANGE_OPTIONS: RangePreset[] = ['today', 'yesterday', '7d', '30d', 'month', 'last_month', 'custom', 'all'];
+const ORDERS_PAGE_SIZE = 20;
 
 /** The label for the small channel tag on an order row, keyed by the order's source so
  *  that another channel (for example Instagram) is a one-line addition here. Only the
@@ -311,7 +313,7 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
     setListParam(key, filters[chip.group].filter((v) => v !== chip.value));
   };
   const dateActive = range !== 'all';
-  const clearAll = () => patchParams((p) => { ['oq', 'ostatus', 'opay', 'otype', 'osrc', 'otag', 'orange', 'ofrom', 'oto'].forEach((k) => p.delete(k)); });
+  const clearAll = () => patchParams((p) => { ['oq', 'ostatus', 'opay', 'otype', 'osrc', 'otag', 'orange', 'ofrom', 'oto', 'opage'].forEach((k) => p.delete(k)); });
   const chips = filterChips(filters);
   // The number on the Filters button: one per active status/payment/type/source option,
   // plus one when the date range is narrowed from "all time".
@@ -407,6 +409,31 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rangedOrders, query, searchParams]);
+
+  // Paging, 20 to a page, like Customers. The page lives in the address (opage) so a refresh
+  // or Back keeps it; it is cleared (page 1) rather than written as "1". The slice is purely
+  // client side, so turning the page never refetches, never blanks the table and never jumps
+  // the scroll: the current rows are simply replaced by the next twenty.
+  const pageParam = parseInt(searchParams.get('opage') ?? '', 10);
+  const page = Number.isFinite(pageParam) && pageParam > 0 ? pageParam : 1;
+  const setPage = (n: number) => setParam('opage', n <= 1 ? '' : String(n));
+  const totalPages = Math.max(1, Math.ceil(filtered.length / ORDERS_PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pageItems = useMemo(
+    () => filtered.slice((currentPage - 1) * ORDERS_PAGE_SIZE, currentPage * ORDERS_PAGE_SIZE),
+    [filtered, currentPage],
+  );
+
+  // Reset to page 1 whenever the filters, the search or the date range change (but not when
+  // only the page itself changes), so a narrower result never leaves you on a now-empty page.
+  const filterSig = JSON.stringify([filters, query, range, customStart, customEnd]);
+  const prevFilterSig = useRef(filterSig);
+  useEffect(() => {
+    if (prevFilterSig.current === filterSig) return;
+    prevFilterSig.current = filterSig;
+    if ((searchParams.get('opage') ?? '') !== '') setParam('opage', '');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filterSig]);
 
   const applyUpdated = (updated: OrderResponse) =>
     setOrders((prev) => prev.map((o) => (o.id === updated.id ? updated : o)));
@@ -818,7 +845,7 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
           as Products and Customers, with an expandable detail row per order. */}
       <Table
         columns={orderColumns}
-        rows={loading ? [] : filtered}
+        rows={loading ? [] : pageItems}
         getKey={(o) => o.id}
         loading={loading}
         loadingText="Loading orders…"
@@ -837,9 +864,9 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
         aria-label="Orders"
       />
 
-      <p className="text-small" style={{ color: 'var(--text-secondary)', marginTop: '16px' }}>
-        Total {filtered.length} order{filtered.length === 1 ? '' : 's'}
-      </p>
+      {!loading && filtered.length > 0 && (
+        <Pager total={filtered.length} noun="order" page={currentPage} totalPages={totalPages} onPageChange={setPage} />
+      )}
 
       <style>{`
         .orders-detail { display: grid; grid-template-columns: 1.5fr 1fr; gap: 20px; padding: 0 20px 20px; }

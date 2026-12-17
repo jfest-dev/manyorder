@@ -14,6 +14,7 @@ import { TagChip, TAG_COLOR_KEYS, tagColor, DEFAULT_TAG_COLOR } from '../TagChip
 import { TagFilterDropdown } from '../TagFilterDropdown';
 import { RemovableChip } from '../RemovableChip';
 import { tagTally, matchesAnyTag, tagKey } from '../../lib/tags';
+import { Pager } from '../Pager';
 import { TypedDeleteConfirm } from '../TypedDeleteConfirm';
 
 interface CustomersProps {
@@ -510,20 +511,9 @@ export function Customers({ storeId, currency, adminMerchantId, readOnly = false
         )}
       />
 
-      {/* Total count + pagination (mirrors the Products/Orders footer). */}
+      {/* Total count + pagination, shared with Orders through the Pager component. */}
       {!loading && !error && filtered.length > 0 && (
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', marginTop: '16px', flexWrap: 'wrap' }}>
-          <span className="text-small" style={{ color: 'var(--text-secondary)' }}>
-            Total {filtered.length} customer{filtered.length === 1 ? '' : 's'}
-          </span>
-          {totalPages > 1 && (
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '10px' }}>
-              <Button variant="secondary" onClick={() => setPage(Math.max(1, currentPage - 1))} disabled={currentPage <= 1}>Prev</Button>
-              <span className="text-small" style={{ color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Page {currentPage} of {totalPages}</span>
-              <Button variant="secondary" onClick={() => setPage(Math.min(totalPages, currentPage + 1))} disabled={currentPage >= totalPages}>Next</Button>
-            </div>
-          )}
-        </div>
+        <Pager total={filtered.length} noun="customer" page={currentPage} totalPages={totalPages} onPageChange={setPage} />
       )}
 
       {/* Add Customer modal */}
