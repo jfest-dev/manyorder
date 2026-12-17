@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Plus, Tag, Percent, X, Edit2, Trash2, TrendingUp, Award, Search, Truck } from 'lucide-react';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { StatCard } from '../StatCard';
 import { Table, type TableColumn } from '../Table';
 import { Button } from '../Button';
@@ -121,7 +122,7 @@ export function Marketing({ storeId, currency = 'sgd', adminMerchantId, readOnly
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [productSearch, setProductSearch] = useState('');
-  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const isPhone = useMediaQuery('(max-width: 767px)');
 
   // Brief success confirmation after a save (the form otherwise just closes).
   const [notice, setNotice] = useState<string | null>(null);
@@ -189,6 +190,19 @@ export function Marketing({ storeId, currency = 'sgd', adminMerchantId, readOnly
     ...f,
     productIds: f.productIds.includes(id) ? f.productIds.filter((x) => x !== id) : [...f.productIds, id],
   }));
+
+  // "What the customer gets" folds the value type and free delivery into one choice. It maps
+  // to the unchanged fields: Percent off and Amount off set valueType and keep a real scope,
+  // Free delivery sets scope to FREE_DELIVERY (which carries no value and no "applies to").
+  type Benefit = 'PERCENT' | 'AMOUNT' | 'FREE';
+  const benefit: Benefit = form.scope === 'FREE_DELIVERY' ? 'FREE' : form.valueType === 'PERCENTAGE' ? 'PERCENT' : 'AMOUNT';
+  const setBenefit = (b: Benefit) => setForm((f) => {
+    if (b === 'FREE') return { ...f, scope: 'FREE_DELIVERY' };
+    // Leaving Free delivery restores a concrete "applies to" (defaulting to the whole order).
+    const scope: Scope = f.scope === 'FREE_DELIVERY' ? 'ORDER' : f.scope;
+    return { ...f, scope, valueType: b === 'PERCENT' ? 'PERCENTAGE' : 'FIXED' };
+  });
+  const setAppliesTo = (s: Exclude<Scope, 'FREE_DELIVERY'>) => set('scope', s);
 
   // Categories present among the store's products, in their storefront order,
   // for the "add a whole category at once" quick-select.
@@ -389,12 +403,6 @@ export function Marketing({ storeId, currency = 'sgd', adminMerchantId, readOnly
       : d.type === 'PERCENTAGE' ? `${d.value}% off`
         : `${formatMoney(d.value, currency)} off`;
 
-  // One-line explanation under the "What it discounts" picker.
-  const scopeHelp = form.scope === 'ORDER' ? 'The code discounts the whole order.'
-    : form.scope === 'PRODUCTS' ? `The code only discounts the selected products (${form.productIds.length} selected).`
-      : form.scope === 'DELIVERY' ? `Takes the ${form.valueType === 'PERCENTAGE' ? 'percentage' : 'amount'} off the delivery fee (delivery orders only).`
-        : 'Waives the delivery fee at checkout. No amount needed.';
-
   const discountCell = (d: DiscountResponse) => {
     const meta = STATUS_META[statusOf(d)];
     return (
@@ -506,39 +514,40 @@ export function Marketing({ storeId, currency = 'sgd', adminMerchantId, readOnly
               <button onClick={() => !submitting && setFormOpen(false)} aria-label="Close" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', padding: 4 }}><X size={18} /></button>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
 
-              {/* 1. Basics: the code, an optional label, and the amount. */}
-              <section style={sectionStyle}>
-                <SectionTitle>Basics</SectionTitle>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                  <FieldInput label="Code" placeholder="WELCOME10" value={form.code} onChange={(v) => set('code', v)} maxLength={255} required helperText="Saved in uppercase. Must be unique for this store." />
-                  <FieldInput label="Name" placeholder="e.g. New customer offer" value={form.name} onChange={(v) => set('name', v)} maxLength={255} helperText="Optional label. The code is what customers type." />
-                  {form.scope !== 'FREE_DELIVERY' && (
-                    <div>
-                      <label style={fieldLabelStyle}>Discount value</label>
-                      <div style={{ display: 'flex', gap: '8px', marginBottom: '10px' }}>
-                        {([['PERCENTAGE', 'Percentage (%)'], ['FIXED', 'Fixed amount']] as const).map(([val, label]) => (
-                          <button key={val} type="button" onClick={() => set('valueType', val)} aria-pressed={form.valueType === val} style={segStyle(form.valueType === val)}>{label}</button>
-                        ))}
-                      </div>
-                      {form.valueType === 'FIXED'
-                        ? <MoneyField label="Amount off" currency={currency} value={form.value === '' ? null : Number(form.value)} onChange={(n) => set('value', n == null ? '' : String(n))} />
-                        : <FieldInput label="Percent off" type="number" inputMode="numeric" placeholder="10" value={form.value} onChange={(v) => set('value', v)} />}
-                    </div>
-                  )}
-                </div>
-              </section>
+              {/* Code and name. */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                <FieldInput label="Code" placeholder="WELCOME10" value={form.code} onChange={(v) => set('code', v)} maxLength={255} required />
+                <FieldInput label="Name" placeholder="Shown on the shop offer card" value={form.name} onChange={(v) => set('name', v)} maxLength={255} />
+              </div>
 
-              {/* 2. What it discounts: one picker instead of three overlapping controls. */}
-              <section style={sectionStyle}>
-                <SectionTitle>What it discounts</SectionTitle>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-                  {([['ORDER', 'Whole order'], ['PRODUCTS', 'Specific products'], ['DELIVERY', 'Delivery fee'], ['FREE_DELIVERY', 'Free delivery']] as const).map(([val, label]) => (
-                    <button key={val} type="button" onClick={() => set('scope', val)} aria-pressed={form.scope === val} style={segStyle(form.scope === val)}>{label}</button>
+              {/* What the customer gets: one choice folding the value type and free delivery. */}
+              <div>
+                <SectionTitle>What the customer gets</SectionTitle>
+                <div style={{ display: 'flex', flexDirection: isPhone ? 'column' : 'row', gap: '8px' }}>
+                  {([['PERCENT', 'Percent off'], ['AMOUNT', 'Amount off'], ['FREE', 'Free delivery']] as const).map(([val, label]) => (
+                    <button key={val} type="button" onClick={() => setBenefit(val)} aria-pressed={benefit === val} style={segStyle(benefit === val)}>{label}</button>
                   ))}
                 </div>
-                <p className="text-xs" style={{ color: 'var(--text-muted)', margin: '8px 0 0' }}>{scopeHelp}</p>
+                {benefit !== 'FREE' && (
+                  <div style={{ marginTop: '12px' }}>
+                    {benefit === 'AMOUNT'
+                      ? <MoneyField label="Amount off" currency={currency} value={form.value === '' ? null : Number(form.value)} onChange={(n) => set('value', n == null ? '' : String(n))} />
+                      : <FieldInput label="Percent off" type="number" inputMode="numeric" placeholder="10" value={form.value} onChange={(v) => set('value', v)} />}
+                  </div>
+                )}
+              </div>
+
+              {/* Applies to (not for free delivery): one choice, the product picker only for Selected products. */}
+              {benefit !== 'FREE' && (
+              <div>
+                <SectionTitle>Applies to</SectionTitle>
+                <div style={{ display: 'flex', flexDirection: isPhone ? 'column' : 'row', gap: '8px' }}>
+                  {([['ORDER', 'Whole order'], ['PRODUCTS', 'Selected products'], ['DELIVERY', 'Delivery fee']] as const).map(([val, label]) => (
+                    <button key={val} type="button" onClick={() => setAppliesTo(val)} aria-pressed={form.scope === val} style={segStyle(form.scope === val)}>{label}</button>
+                  ))}
+                </div>
 
                 {form.scope === 'PRODUCTS' && (
                   products.length === 0 ? (
@@ -601,71 +610,64 @@ export function Marketing({ storeId, currency = 'sgd', adminMerchantId, readOnly
                     </div>
                   )
                 )}
-              </section>
+              </div>
+              )}
 
-              {/* 3. Conditions, with the two niche toggles behind an Advanced fold. */}
-              <section style={sectionStyle}>
-                <SectionTitle>Conditions</SectionTitle>
+              {/* Rules, all visible, one line each, placeholders in place of helper text. */}
+              <div>
+                <SectionTitle>Rules</SectionTitle>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                  <div>
-                    <MoneyField label="Minimum spend" currency={currency} value={form.minSpend === '' ? null : Number(form.minSpend)} onChange={(n) => set('minSpend', n == null ? '' : String(n))} />
-                    <p className="text-xs" style={{ color: 'var(--text-muted)', margin: '6px 0 0' }}>Optional. The code only applies when the cart subtotal reaches this amount.</p>
-                  </div>
-                  <FieldInput label="Usage limit" type="number" inputMode="numeric" placeholder="Leave blank for unlimited" value={form.usageLimit} onChange={(v) => set('usageLimit', v)} helperText="Total redemptions allowed." />
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                  <MoneyField label="Minimum spend" currency={currency} placeholder="No minimum" value={form.minSpend === '' ? null : Number(form.minSpend)} onChange={(n) => set('minSpend', n == null ? '' : String(n))} />
+                  <FieldInput label="Total uses" type="number" inputMode="numeric" placeholder="Unlimited" value={form.usageLimit} onChange={(v) => set('usageLimit', v)} />
+                  <div style={{ display: 'grid', gridTemplateColumns: isPhone ? '1fr' : '1fr 1fr', gap: '12px' }}>
                     <div>
                       <label style={fieldLabelStyle}>Starts</label>
-                      <DatePicker value={form.startDate} onChange={(v) => set('startDate', v)} placeholder="No start" ariaLabel="Start date" />
+                      <DatePicker value={form.startDate} onChange={(v) => set('startDate', v)} placeholder="Now" ariaLabel="Start date" />
                     </div>
                     <div>
                       <label style={fieldLabelStyle}>Ends</label>
                       <DatePicker value={form.endDate} onChange={(v) => set('endDate', v)} min={new Date().toLocaleDateString('en-CA')} placeholder="No end" ariaLabel="End date" />
                     </div>
                   </div>
-                  <div>
-                    <button type="button" onClick={() => setAdvancedOpen((o) => !o)} aria-expanded={advancedOpen}
-                      style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--text-secondary)', fontSize: '13px', fontWeight: 600 }}>
-                      {advancedOpen ? '▾ Advanced' : '▸ Advanced'}
-                    </button>
-                    {advancedOpen && (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '12px' }}>
-                        <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' }}>
-                          <Checkbox checked={form.firstOrderOnly} onChange={(v) => set('firstOrderOnly', v)} ariaLabel="First order only" />
-                          <span className="text-small">First order only</span>
-                        </label>
-                        <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' }}>
-                          <Checkbox checked={form.canStackWithSale} onChange={(v) => set('canStackWithSale', v)} ariaLabel="Stack with sale prices" />
-                          <span className="text-small">Stack with sale prices</span>
-                        </label>
-                      </div>
-                    )}
-                  </div>
+                  <ToggleSwitch checked={form.firstOrderOnly} onChange={(v) => set('firstOrderOnly', v)} label="First order only" />
+                  <ToggleSwitch checked={form.canStackWithSale} onChange={(v) => set('canStackWithSale', v)} label="Works on items already on sale" />
                 </div>
-              </section>
+              </div>
 
-              {/* 4. Who sees it: one status control (shown requires active). */}
-              <section style={sectionStyle}>
+              {/* Who sees it: one choice (shown requires active). */}
+              <div>
                 <SectionTitle>Who sees it</SectionTitle>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   {([
-                    ['PUBLIC', 'Active and shown on storefront', 'Customers see it at checkout and can apply it with one tap.'],
-                    ['CODE_ONLY', 'Active, code only', 'Works at checkout only when a customer types the code.'],
-                    ['DRAFT', 'Draft', 'Saved but not usable yet. Switch on when you are ready.'],
+                    ['PUBLIC', 'Shown in shop offers', 'Customers see it on your shop and can apply it in one tap.'],
+                    ['CODE_ONLY', 'Code only', 'Works at checkout only when the customer types it.'],
+                    ['DRAFT', 'Draft', 'Saved but not usable yet.'],
                   ] as const).map(([val, title, desc]) => (
                     <button key={val} type="button" onClick={() => set('visibility', val)} aria-pressed={form.visibility === val} style={radioCardStyle(form.visibility === val)}>
                       <div style={{ fontWeight: 600, fontSize: '13px', color: 'var(--text-primary)' }}>{title}</div>
-                      <div className="text-xs" style={{ color: 'var(--text-muted)', marginTop: '2px' }}>{desc}</div>
+                      <div className="text-xs" style={{ color: 'var(--text-secondary)', marginTop: '2px' }}>{desc}</div>
                     </button>
                   ))}
                 </div>
-              </section>
+              </div>
 
               {formError && <p className="text-small" style={{ color: 'var(--error-color)', margin: 0 }}>{formError}</p>}
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '20px' }}>
-              <Button variant="ghost" onClick={() => setFormOpen(false)} disabled={submitting}>Cancel</Button>
-              <Button variant="primary" onClick={submit} disabled={submitting}>{submitting ? 'Saving…' : editingId != null ? 'Save changes' : 'Create discount'}</Button>
+            <div style={{ display: 'flex', gap: '8px', marginTop: '20px', ...(isPhone
+              ? { paddingTop: '16px', borderTop: '1px solid var(--border-subtle)' }
+              : { justifyContent: 'flex-end' }) }}>
+              {isPhone ? (
+                <>
+                  <Button variant="primary" onClick={submit} disabled={submitting} fullWidth>{submitting ? 'Saving…' : editingId != null ? 'Save changes' : 'Create discount'}</Button>
+                  <Button variant="ghost" onClick={() => setFormOpen(false)} disabled={submitting}>Cancel</Button>
+                </>
+              ) : (
+                <>
+                  <Button variant="ghost" onClick={() => setFormOpen(false)} disabled={submitting}>Cancel</Button>
+                  <Button variant="primary" onClick={submit} disabled={submitting}>{submitting ? 'Saving…' : editingId != null ? 'Save changes' : 'Create discount'}</Button>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -693,11 +695,8 @@ const iconBtn: React.CSSProperties = {
   color: 'var(--text-secondary)', cursor: 'pointer',
 };
 
-// ---- Discount form layout (the four sections) ----
+// ---- Discount form layout ----
 
-const sectionStyle: React.CSSProperties = {
-  border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-field)', padding: '14px',
-};
 const fieldLabelStyle: React.CSSProperties = {
   color: 'var(--text-secondary)', display: 'block', marginBottom: '6px', fontSize: '12px',
 };
