@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, cleanup, within } from '@testing-library/react';
+import { render, screen, cleanup, within, waitFor } from '@testing-library/react';
 import { mockMatchMedia } from '../../test-utils/matchMedia';
 
 const product = {
@@ -12,11 +12,12 @@ const product = {
   createdAt: new Date().toISOString(),
 };
 
+const getProduct = vi.fn();
 vi.mock('../../lib/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../lib/api')>();
   return {
     ...actual,
-    productsApi: { ...actual.productsApi, get: () => Promise.resolve(product) },
+    productsApi: { ...actual.productsApi, get: () => getProduct() },
     categoriesApi: { ...actual.categoriesApi, list: () => Promise.resolve([]) },
   };
 });
@@ -32,7 +33,7 @@ function renderEdit() {
   );
 }
 
-beforeEach(() => { cleanup(); mockMatchMedia(false); });
+beforeEach(() => { cleanup(); mockMatchMedia(false); getProduct.mockReset().mockResolvedValue(product); });
 
 describe('EditProduct live preview + photo box', () => {
   it('shows the real product page preview: no initials header, no fake Order now', async () => {
@@ -49,5 +50,24 @@ describe('EditProduct live preview + photo box', () => {
     const box = await screen.findByTestId('product-photo-box');
     expect(box.style.aspectRatio).toBe('1 / 1');
     expect(box.style.maxWidth).toBe('240px');
+  });
+
+  it('shows nothing then a form skeleton while first loading, never the loading text', async () => {
+    getProduct.mockReset().mockReturnValue(new Promise(() => {})); // never resolves
+    const { container } = render(
+      <ConfirmProvider><EditProduct storeId={1} productId={7} storeName="Kiri Brew" storeColor="#000000" currency="SGD" /></ConfirmProvider>,
+    );
+    expect(container.querySelector('.mo-skeleton')).toBeNull();
+    await waitFor(() => expect(container.querySelector('.mo-skeleton')).toBeTruthy());
+    expect(screen.queryByText('Loading product…')).toBeNull();
+  });
+
+  it('shows the error state and not the skeleton when the load fails', async () => {
+    getProduct.mockReset().mockRejectedValue(new Error('nope'));
+    const { container } = render(
+      <ConfirmProvider><EditProduct storeId={1} productId={7} storeName="Kiri Brew" storeColor="#000000" currency="SGD" /></ConfirmProvider>,
+    );
+    expect(await screen.findByText('Could not load product')).toBeTruthy();
+    expect(container.querySelector('.mo-skeleton')).toBeNull();
   });
 });

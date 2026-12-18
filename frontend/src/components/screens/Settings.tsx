@@ -8,6 +8,7 @@ import { storesApi, uploadsApi, ordersApi, accountApi, productsApi, StoreRespons
 import { StorePreview } from '../StorePreview';
 import { ShopPicture } from '../ShopPicture';
 import { AutoTextarea } from '../AutoTextarea';
+import { FormSkeleton, useSkeletonDelay } from '../Skeleton';
 import { validatePickedImage, IMAGE_RULE_TEXT, ALLOWED_IMAGE_ACCEPT } from '../../lib/image';
 import { useConfirm } from '../ConfirmDialog';
 import { AccountSettings } from './AccountSettings';
@@ -398,8 +399,9 @@ export function Settings({ storeId, onSaved, onArchived }: SettingsProps) {
   // Advisory availability; ignore the store's own current slug so an unchanged link isn't flagged.
   const slugAvailability = useSlugAvailability(form.slug || '', slugTouchedFrom);
 
+  const showFormSkeleton = useSkeletonDelay(loading);
   if (loading) {
-    return <p className="text-small" style={{ color: 'var(--text-secondary)' }}>Loading settings…</p>;
+    return showFormSkeleton ? <FormSkeleton /> : null;
   }
 
   // The store as the live preview should show it, from the form's CURRENT values.

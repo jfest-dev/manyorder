@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, screen, cleanup, act } from '@testing-library/react';
-import { SkeletonBlock, useSkeletonDelay } from './Skeleton';
+import { SkeletonBlock, useSkeletonDelay, FormSkeleton } from './Skeleton';
 
 afterEach(() => cleanup());
 
@@ -17,6 +17,28 @@ describe('SkeletonBlock', () => {
     expect(el).not.toBeNull();
     expect(el.getAttribute('aria-hidden')).toBe('true');
     expect(el.style.borderRadius).toBe('8px');
+  });
+});
+
+describe('FormSkeleton', () => {
+  it('shows a 16px title block and four 44px field blocks each with a 12px label block', () => {
+    const { container } = render(<FormSkeleton />);
+    const blocks = Array.from(container.querySelectorAll('.mo-skeleton')) as HTMLElement[];
+    // 1 title + 4 fields * (label + field) = 9 blocks.
+    expect(blocks).toHaveLength(9);
+    expect(blocks[0].style.height).toBe('16px'); // title
+    const labels = blocks.filter((b) => b.style.height === '12px');
+    const fields = blocks.filter((b) => b.style.height === '44px');
+    expect(labels).toHaveLength(4);
+    expect(fields).toHaveLength(4);
+    // Field blocks keep the field radius (8), not a card radius.
+    expect(fields[0].style.borderRadius).toBe('8px');
+  });
+
+  it('constrains its width when maxWidth is given, so a narrow form does not jump', () => {
+    const { container } = render(<FormSkeleton maxWidth={620} />);
+    const outer = container.firstElementChild as HTMLElement;
+    expect(outer.style.maxWidth).toBe('620px');
   });
 });
 

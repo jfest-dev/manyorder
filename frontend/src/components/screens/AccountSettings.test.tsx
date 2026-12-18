@@ -87,4 +87,20 @@ describe('AccountSettings', () => {
     await waitFor(() => expect(resendMock).toHaveBeenCalled());
     expect(await screen.findByText('Verification email sent')).toBeTruthy();
   });
+
+  it('shows nothing then a form skeleton while first loading, never the loading text', async () => {
+    meMock.mockReset().mockReturnValue(new Promise(() => {})); // never resolves
+    const { container } = render(<AccountSettings />);
+    // No grey flash before the delay.
+    expect(container.querySelector('.mo-skeleton')).toBeNull();
+    await waitFor(() => expect(container.querySelector('.mo-skeleton')).toBeTruthy());
+    expect(screen.queryByText('Loading your account…')).toBeNull();
+  });
+
+  it('shows the error state and not the skeleton when the load fails', async () => {
+    meMock.mockReset().mockRejectedValue(new Error('nope'));
+    const { container } = render(<AccountSettings />);
+    expect(await screen.findByText('Could not load your account')).toBeTruthy();
+    expect(container.querySelector('.mo-skeleton')).toBeNull();
+  });
 });

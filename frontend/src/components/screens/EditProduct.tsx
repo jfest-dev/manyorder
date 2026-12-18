@@ -7,6 +7,7 @@ import { DatePicker } from '../DatePicker';
 import { PreorderScheduleFields } from '../PreorderScheduleFields';
 import { Button } from '../Button';
 import { Card } from '../Card';
+import { FormSkeleton, useSkeletonDelay } from '../Skeleton';
 import { CategorySelect } from '../CategorySelect';
 import { ModifierGroupsEditor } from '../ModifierGroupsEditor';
 import { formatMoney, priceLimits } from '../../lib/currency';
@@ -312,8 +313,9 @@ export function EditProduct({
     if (ok) go?.();
   };
 
+  const showFormSkeleton = useSkeletonDelay(loading);
   if (loading) {
-    return <p className="text-small" style={{ color: 'var(--text-secondary)' }}>Loading product…</p>;
+    return showFormSkeleton ? <FormSkeleton /> : null;
   }
   if (loadError) {
     return (

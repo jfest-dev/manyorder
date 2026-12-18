@@ -6,6 +6,7 @@ import { AutoTextarea } from '../AutoTextarea';
 import { OrderTypeToggle } from '../OrderTypeToggle';
 import { MoneyField } from '../MoneyField';
 import { ManualLineComposer, type ComposedLine } from '../ManualLineComposer';
+import { FormSkeleton, useSkeletonDelay } from '../Skeleton';
 import { ordersApi, productsApi, ProductResponse, OrderType, OrderStatus } from '../../lib/api';
 import { formatMoney } from '../../lib/currency';
 import { lineSignature } from '../../lib/cart';
@@ -175,12 +176,9 @@ export function EditOrder({ store, orderId, onNavigate }: EditOrderProps) {
     }
   };
 
+  const showFormSkeleton = useSkeletonDelay(loading);
   if (loading) {
-    return (
-      <div style={{ minHeight: '50vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <p className="text-small" style={{ color: 'var(--text-secondary)' }}>Loading order…</p>
-      </div>
-    );
+    return showFormSkeleton ? <FormSkeleton /> : null;
   }
 
   return (

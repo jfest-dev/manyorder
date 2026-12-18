@@ -5,6 +5,7 @@ import { FieldInput } from '../Field';
 import { PasswordField } from '../PasswordField';
 import { PhoneField } from '../PhoneField';
 import { Toast } from '../Toast';
+import { FormSkeleton, useSkeletonDelay } from '../Skeleton';
 import { accountApi, authApi, ApiError, replaceToken } from '../../lib/api';
 import { validatePassword, PASSWORD_RULE_TEXT } from '../../lib/password';
 import { useAuth } from '../../context/AuthContext';
@@ -138,7 +139,8 @@ export function AccountSettings() {
     }
   };
 
-  if (loading) return <p className="text-small" style={{ color: 'var(--text-secondary)' }}>Loading your account…</p>;
+  const showFormSkeleton = useSkeletonDelay(loading);
+  if (loading) return showFormSkeleton ? <FormSkeleton maxWidth={620} /> : null;
   if (loadError) return <p className="text-small" style={{ color: 'var(--error-color)' }}>{loadError}</p>;
 
   return (

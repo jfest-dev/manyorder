@@ -61,4 +61,20 @@ describe('EditOrder: styled dialog, not a native alert', () => {
     expect(dialog.textContent).toContain('Could not update order');
     expect(window.alert).not.toHaveBeenCalled();
   });
+
+  it('shows nothing then a form skeleton while first loading, never the loading text', async () => {
+    getOrder.mockReset().mockReturnValue(new Promise(() => {})); // never resolves
+    const { container } = render(<ConfirmProvider><EditOrder store={STORE} orderId={70} onNavigate={vi.fn()} /></ConfirmProvider>);
+    expect(container.querySelector('.mo-skeleton')).toBeNull();
+    await waitFor(() => expect(container.querySelector('.mo-skeleton')).toBeTruthy());
+    expect(screen.queryByText('Loading order…')).toBeNull();
+  });
+
+  it('drops the skeleton once the load settles (an error never leaves it showing)', async () => {
+    getOrder.mockReset().mockRejectedValue(new Error('nope'));
+    const { container } = render(<ConfirmProvider><EditOrder store={STORE} orderId={70} onNavigate={vi.fn()} /></ConfirmProvider>);
+    // The load failed, loading ends, the form renders and no skeleton remains.
+    await waitFor(() => expect(container.querySelector('.mo-skeleton')).toBeNull());
+    expect(await screen.findByText(/Edit Order/)).toBeTruthy();
+  });
 });

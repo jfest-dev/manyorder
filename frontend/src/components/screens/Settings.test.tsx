@@ -150,4 +150,19 @@ describe('Settings store fields', () => {
     expect(payload.storePhone).toBe('+6598887777'); // phone never rewritten
     expect(payload.businessType).toBe('Retail');    // legacy type preserved
   });
+
+  it('shows nothing then a form skeleton while first loading, never the loading text', async () => {
+    getStore.mockReset().mockReturnValue(new Promise(() => {})); // never resolves
+    const { container } = render(<ConfirmProvider><Settings storeId={1} onSaved={vi.fn()} onArchived={vi.fn()} /></ConfirmProvider>);
+    expect(container.querySelector('.mo-skeleton')).toBeNull();
+    await waitFor(() => expect(container.querySelector('.mo-skeleton')).toBeTruthy());
+    expect(screen.queryByText('Loading settings…')).toBeNull();
+  });
+
+  it('drops the skeleton once the load settles (an error never leaves it showing)', async () => {
+    getStore.mockReset().mockRejectedValue(new Error('nope'));
+    const { container } = render(<ConfirmProvider><Settings storeId={1} onSaved={vi.fn()} onArchived={vi.fn()} /></ConfirmProvider>);
+    await waitFor(() => expect(screen.getByText('Settings')).toBeTruthy());
+    expect(container.querySelector('.mo-skeleton')).toBeNull();
+  });
 });

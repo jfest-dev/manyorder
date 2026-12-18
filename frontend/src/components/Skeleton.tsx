@@ -61,6 +61,30 @@ export function ChartCardSkeleton() {
   );
 }
 
+/**
+ * A form-card-shaped skeleton for a screen that loads a record into a form: a 16px
+ * title block, then `fields` groups of a 12px label block above a 44px field block,
+ * inside one white card. Pass `maxWidth` to match a narrow form so nothing jumps when
+ * the real fields arrive.
+ */
+export function FormSkeleton({ fields = 4, maxWidth }: { fields?: number; maxWidth?: number | string }) {
+  return (
+    <div style={{ maxWidth }}>
+      <Card>
+        <SkeletonBlock width={160} height={16} style={{ marginBottom: 20 }} />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          {Array.from({ length: fields }).map((_, i) => (
+            <div key={i}>
+              <SkeletonBlock width={100} height={12} style={{ marginBottom: 8 }} />
+              <SkeletonBlock width="100%" height={44} radius={8} />
+            </div>
+          ))}
+        </div>
+      </Card>
+    </div>
+  );
+}
+
 /** A small side-card skeleton: a heading and a few short rows, with a short last line. */
 export function ListCardSkeleton({ rows = 4 }: { rows?: number }) {
   return (

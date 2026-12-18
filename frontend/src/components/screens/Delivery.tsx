@@ -5,6 +5,7 @@ import { Checkbox } from '../Checkbox';
 import { FieldInput } from '../Field';
 import { AutoTextarea } from '../AutoTextarea';
 import { MoneyField } from '../MoneyField';
+import { FormSkeleton, useSkeletonDelay } from '../Skeleton';
 import { storesApi, StoreResponse, ApiError, type FulfilmentMode, type CheckoutMode } from '../../lib/api';
 import { formatMoney } from '../../lib/currency';
 import { DEFAULT_DELIVERY_TBC_MESSAGE } from '../../lib/delivery';
@@ -156,8 +157,9 @@ export function Delivery({ storeId, currency, onSaved }: DeliveryProps) {
     }
   };
 
+  const showFormSkeleton = useSkeletonDelay(loading);
   if (loading) {
-    return <p className="text-small" style={{ color: 'var(--text-secondary)' }}>Loading delivery settings…</p>;
+    return showFormSkeleton ? <FormSkeleton /> : null;
   }
 
   const showThresholdRow = chargeFee && (feeAmount ?? 0) > 0;
