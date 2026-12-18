@@ -41,6 +41,35 @@ const ALL = '__all__';
 // Buttons/selection controls use a fixed brand colour, never the store theme.
 const BRAND = 'var(--primary-solid)';
 
+// Normalize a query for the pre-order synonym: lowercase, trim, and drop spaces and
+// hyphens so "pre-order", "pre order" and "preorder" are the same token.
+function normPreorder(s: string): string {
+  return s.toLowerCase().trim().replace(/[\s-]+/g, '');
+}
+
+/** True when the typed text is asking for pre-order items: once hyphens and spaces
+ *  are ignored it is a prefix of "preorder" of at least four characters, so "preo",
+ *  "pre-o" and the full word all match, but the bare "pre" (three letters) does not. */
+export function isPreOrderQuery(raw: string): boolean {
+  const q = normPreorder(raw);
+  return q.length >= 4 && 'preorder'.startsWith(q);
+}
+
+/** The shop text search for one product: a case-insensitive match on name,
+ *  description or category name, plus pre-order items when the text asks for
+ *  pre-order. An empty query matches everything. */
+export function matchesShopSearch(
+  p: { name: string; description: string | null; categoryName: string | null; preOrder: boolean },
+  raw: string,
+): boolean {
+  const q = raw.trim().toLowerCase();
+  if (!q) return true;
+  const textMatch = [p.name, p.description, p.categoryName]
+    .filter(Boolean)
+    .some((field) => (field as string).toLowerCase().includes(q));
+  return textMatch || (p.preOrder && isPreOrderQuery(raw));
+}
+
 // Each offer-card line stays on one line and ends in an ellipsis when too long.
 const OFFER_LINE = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const;
 // The small grey "First order special" pill at the top right of an offer card.
@@ -133,15 +162,12 @@ export function StorefrontView({
   useEffect(() => { if (searchOpen) searchInputRef.current?.focus(); }, [searchOpen]);
 
   // Category chip AND text search combine (both must match). Search is
-  // case-insensitive over name, description, and category name - never price.
+  // case-insensitive over name, description, and category name (never price), and
+  // also finds pre-order items when the text asks for "pre-order" (see below).
   const visible = useMemo(() => {
-    const q = search.trim().toLowerCase();
     return products.filter((p) => {
       if (activeCategory !== ALL && p.categoryName !== activeCategory) return false;
-      if (!q) return true;
-      return [p.name, p.description, p.categoryName]
-        .filter(Boolean)
-        .some((field) => (field as string).toLowerCase().includes(q));
+      return matchesShopSearch(p, search);
     });
   }, [products, activeCategory, search]);
 
