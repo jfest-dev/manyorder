@@ -416,7 +416,6 @@ export function ProductsList({ storeId, currency, onNavigate, onEditProduct, adm
         rows={filtered}
         getKey={(p) => p.id}
         loading={loading}
-        loadingText="Loading products…"
         error={error}
         empty={<EmptyState text={products.length === 0 ? 'No products yet. Add your first one.' : 'No products match your filters.'} />}
         reorderable={!readOnly}

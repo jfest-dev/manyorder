@@ -518,7 +518,6 @@ export function Marketing({ storeId, currency = 'sgd', adminMerchantId, readOnly
         rows={discounts}
         getKey={(d) => d.id}
         loading={loading}
-        loadingText="Loading discounts…"
         error={error}
         empty="No discount codes yet. Create one for customers to use at checkout."
         reorderable={!readOnly}

@@ -160,12 +160,36 @@ describe('Table', () => {
     expect(onRowClick).toHaveBeenCalledWith(ROWS[1]);
   });
 
-  it('shows loading and error states inside the card instead of rows', () => {
-    const { rerender } = render(<Table columns={COLS} rows={[]} getKey={(r) => r.id} loading loadingText="Loading products…" />);
-    expect(screen.getByText('Loading products…')).toBeTruthy();
-    rerender(<Table columns={COLS} rows={ROWS} getKey={(r) => r.id} error="Could not load." />);
+  it('shows nothing for the first 300ms on a first load, then a 5 row skeleton', async () => {
+    const { container } = render(<Table columns={COLS} rows={[]} getKey={(r) => r.id} loading />);
+    // No grey flash and no rows before the delay.
+    expect(container.querySelector('.mo-skeleton')).toBeNull();
+    expect(container.querySelector('.mo-table tbody tr')).toBeNull();
+    // After the delay, five skeleton rows inside the table card.
+    await waitFor(() => expect(container.querySelectorAll('.mo-table tbody tr').length).toBe(5));
+    expect(container.querySelector('.mo-skeleton')).toBeTruthy();
+  });
+
+  it('shows 5 card skeletons on phones while first loading', async () => {
+    mockMatchMedia(true);
+    const { container } = render(<Table columns={COLS} rows={[]} getKey={(r) => r.id} loading />);
+    await waitFor(() => expect(container.querySelectorAll('.mo-table-card-row').length).toBe(5));
+    expect(container.querySelectorAll('.mo-table-card-row .mo-skeleton').length).toBeGreaterThan(0);
+  });
+
+  it('keeps the rows and shows no skeleton while refreshing data already on screen', () => {
+    const { container } = render(<Table columns={COLS} rows={ROWS} getKey={(r) => r.id} loading />);
+    expect(container.querySelectorAll('.mo-table-desktop tbody tr').length).toBe(3);
+    expect(container.querySelector('.mo-skeleton')).toBeNull();
+  });
+
+  it('shows the error state inside the card and never the skeleton', async () => {
+    const { rerender, container } = render(<Table columns={COLS} rows={[]} getKey={(r) => r.id} loading />);
+    await waitFor(() => expect(container.querySelector('.mo-skeleton')).toBeTruthy());
+    rerender(<Table columns={COLS} rows={[]} getKey={(r) => r.id} loading error="Could not load." />);
     expect(screen.getByText('Could not load.')).toBeTruthy();
-    expect(document.querySelector('.mo-table')).toBeNull();
+    expect(container.querySelector('.mo-skeleton')).toBeNull();
+    expect(container.querySelector('.mo-table')).toBeNull();
   });
 
   it('places the reorder note above the card (never inside it)', () => {

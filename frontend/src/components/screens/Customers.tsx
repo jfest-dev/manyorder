@@ -487,7 +487,6 @@ export function Customers({ storeId, currency, adminMerchantId, readOnly = false
         rows={pageItems}
         getKey={(c) => c.id}
         loading={loading}
-        loadingText="Loading customers…"
         error={error}
         empty={customers.length === 0
           ? 'No customers yet. They appear here once someone orders, or add one manually.'

@@ -2,6 +2,7 @@ import { Fragment, useEffect, useState, type CSSProperties, type ReactNode } fro
 import { ChevronDown } from 'lucide-react';
 import { EmptyState } from './EmptyState';
 import { ReorderableList } from './ReorderableList';
+import { SkeletonBlock, useSkeletonDelay } from './Skeleton';
 
 /** True when the viewport matches `query` (the phone breakpoint). Guarded so it is
  *  safe when matchMedia is absent (jsdom / SSR), where it stays false (desktop). */
@@ -45,10 +46,15 @@ export interface TableProps<T> {
   onRowClick?: (row: T) => void;
   /** Extra per-row style, e.g. a dimmed row while it is busy. */
   rowStyle?: (row: T) => CSSProperties;
-  /** Loading / error / empty, all shown inside the card. */
+  /** Loading / error / empty, all shown inside the card. While loading with no rows
+   *  yet, a shaped skeleton stands in (5 rows on desktop, 5 cards on phones) after a
+   *  short delay; a refresh with rows already present keeps the rows and shows none. */
   loading?: boolean;
-  loadingText?: string;
   error?: string | null;
+  /** Phone-only: a card-shaped skeleton body for one loading card. When omitted the
+   *  generic card skeleton (a few grey lines) is used. Desktop always uses the row
+   *  skeleton built from the columns. */
+  renderCardSkeleton?: () => ReactNode;
   /** Empty-state content shown in the card when there are no rows. A string is
    *  wrapped in the shared EmptyState; a node is rendered as given. */
   empty?: ReactNode;
@@ -96,7 +102,7 @@ export interface TableProps<T> {
  */
 export function Table<T>({
   columns, rows, getKey, onRowClick, rowStyle,
-  loading, loadingText = 'Loading…', error, empty,
+  loading, error, empty, renderCardSkeleton,
   reorderable, onReorder, reorderDisabled, reorderNote,
   expandable, isRowExpanded, onToggleRow, renderDetail,
   renderCard, stickyHeader, hideHeader, embedded, phoneQuery, className, ...rest
@@ -104,6 +110,12 @@ export function Table<T>({
   const ariaLabel = rest['aria-label'];
   const showGrip = !!reorderable;
   const phoneView = usePhoneViewport(phoneQuery ?? '(max-width: 768px)');
+
+  // First load only: there is nothing to show yet. A refresh with rows already on
+  // screen keeps them (we fall through to the rows), and an error never shows the
+  // skeleton. useSkeletonDelay holds the grey blocks back for the first 300ms.
+  const firstLoad = !!loading && rows.length === 0 && !error;
+  const showSkeleton = useSkeletonDelay(firstLoad);
 
   // Columns the body spans: the data columns plus the grip and chevron columns.
   const colSpan = columns.length + (showGrip ? 1 : 0) + (expandable ? 1 : 0);
@@ -272,22 +284,80 @@ export function Table<T>({
     </div>
   );
 
+  // ---- Loading skeleton (same shape as the real content) ----
+  // Desktop: 5 rows, one grey block per cell, under the real header so the column
+  // widths line up and nothing shifts when the data arrives.
+  const skelWidth = (i: number) => ['60%', '45%', '70%', '50%', '55%', '40%'][i % 6];
+  const skeletonDesktop = (
+    <div className="mo-table-desktop" style={{ overflowX: 'auto' }}>
+      <table className="mo-table" aria-hidden="true">
+        {!hideHeader && (
+          <thead>
+            <tr>
+              {showGrip && <th className="mo-table-grip-col" aria-hidden />}
+              {columns.map(headerCell)}
+              {expandable && <th className="mo-table-chevron-col" aria-hidden />}
+            </tr>
+          </thead>
+        )}
+        <tbody>
+          {Array.from({ length: 5 }).map((_, r) => (
+            <tr key={r}>
+              {showGrip && <td className="mo-table-grip"><SkeletonBlock width={16} height={16} /></td>}
+              {columns.map((c, ci) => (
+                <td key={c.key} style={{ textAlign: c.align ?? 'left' }}>
+                  <SkeletonBlock width={skelWidth(ci)} height={14} />
+                </td>
+              ))}
+              {expandable && <td className="mo-table-chevron"><SkeletonBlock width={16} height={16} /></td>}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+  // Phones: 5 cards. Orders passes its own order-shaped card; everything else gets a
+  // few generic grey lines. Radius 12 and 16px padding come from .mo-table-card-row.
+  const genericCardSkeleton = (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
+        <SkeletonBlock width="45%" height={16} />
+        <SkeletonBlock width={56} height={16} />
+      </div>
+      <SkeletonBlock width="70%" height={14} />
+      <SkeletonBlock width="55%" height={14} />
+    </div>
+  );
+  const skeletonPhone = (
+    <div className="mo-table-phone">
+      {Array.from({ length: 5 }).map((_, i) => (
+        <div key={i} className="mo-table-card-row">
+          {renderCardSkeleton ? renderCardSkeleton() : genericCardSkeleton}
+        </div>
+      ))}
+    </div>
+  );
+
   const cardClass = `mo-table-card${embedded ? ' mo-table-card-embedded' : ''}${phoneView ? ' mo-table-card-bare' : ''}`;
   const blockClass = embedded ? 'mo-table-block-embedded' : 'mo-table-block';
+
+  const body = error
+    ? stateMessage(error, 'error')
+    : rows.length > 0
+      // Rows on screen win, even mid-refresh, so a reload never blanks to a skeleton.
+      ? (phoneView ? phone : desktop)
+      : firstLoad
+        // Nothing yet: hold 300ms, then the shaped skeleton (blank space before that).
+        ? (showSkeleton ? (phoneView ? skeletonPhone : skeletonDesktop) : null)
+        : emptyNode;
 
   return (
     <div className={`${blockClass}${className ? ` ${className}` : ''}`}>
       {reorderNote != null && rows.length > 0 && !loading && !error && (
         <p className="mo-table-note">{reorderNote}</p>
       )}
-      <div className={cardClass}>
-        {loading
-          ? stateMessage(loadingText)
-          : error
-            ? stateMessage(error, 'error')
-            : rows.length === 0
-              ? emptyNode
-              : (phoneView ? phone : desktop)}
+      <div className={cardClass} aria-busy={firstLoad || undefined}>
+        {body}
       </div>
     </div>
   );

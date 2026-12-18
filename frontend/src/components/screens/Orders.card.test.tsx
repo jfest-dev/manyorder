@@ -122,15 +122,19 @@ describe('Orders phone card', () => {
     expect(screen.queryByRole('button', { name: /Cancel Order|^Mark /i })).toBeNull();
   });
 
-  it('while orders load on a phone it shows four card-shaped skeletons, not the loading line', async () => {
+  it('while orders load on a phone it shows card-shaped skeletons, not the loading line', async () => {
     listMock.mockReset().mockReturnValue(new Promise<OrderResponse[]>(() => {})); // never resolves: stays loading
     renderMerchant();
-    const region = await screen.findByLabelText('Loading orders');
-    // Four placeholder cards, each a real card shell with skeleton blocks inside.
-    const cards = region.querySelectorAll('.mo-table-card-row');
-    expect(cards).toHaveLength(4);
+    // The skeleton appears after the 300ms delay inside the busy table card.
+    const region = await waitFor(() => {
+      const el = document.querySelector('[aria-busy="true"]');
+      if (!el || !el.querySelector('.mo-skeleton')) throw new Error('skeleton not ready');
+      return el as HTMLElement;
+    });
+    // Five placeholder cards, each a real card shell with skeleton blocks inside.
+    expect(region.querySelectorAll('.mo-table-card-row')).toHaveLength(5);
     expect(region.querySelectorAll('.mo-skeleton').length).toBeGreaterThan(0);
-    // The plain "Loading orders…" text line is not used on phones.
+    // The plain "Loading orders…" text line is not used anywhere.
     expect(screen.queryByText('Loading orders…')).toBeNull();
   });
 });

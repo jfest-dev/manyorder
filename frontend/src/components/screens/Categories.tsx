@@ -190,7 +190,6 @@ export function Categories({ storeId }: CategoriesProps) {
         rows={categories}
         getKey={(category) => category.id}
         loading={loading}
-        loadingText="Loading categories…"
         empty={<EmptyState text="No categories yet. Add one to start organizing your products." />}
         reorderable
         onReorder={handleReorder}

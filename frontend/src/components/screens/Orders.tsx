@@ -284,9 +284,6 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
       }
   ), [isAdmin, adminMerchantId, storeId]);
   const isDesktop = useMediaQuery('(min-width: 768px)');
-  // The list becomes cards at this width (matches the Table's phoneQuery below), so the
-  // loading skeleton knows when to show card-shaped placeholders instead of a text line.
-  const isPhoneCard = useMediaQuery('(max-width: 1024px)');
   const [orders, setOrders] = useState<OrderResponse[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterPanelOpen, setFilterPanelOpen] = useState(false);
@@ -867,40 +864,29 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
       )}
 
       {/* Orders use the shared Table: the same card, header, rows, lines and hover
-          as Products and Customers, with an expandable detail row per order. On
-          phones a card-shaped skeleton stands in while loading; the Table stays
-          mounted but hidden so it does not flash the desktop layout on arrival. */}
-      <div style={loading && isPhoneCard ? { display: 'none' } : undefined}>
-        <Table
-          columns={orderColumns}
-          rows={loading ? [] : pageItems}
-          getKey={(o) => o.id}
-          loading={loading}
-          loadingText={isPhoneCard ? '' : 'Loading orders…'}
-          empty={
-            <p className="text-small" style={{ padding: '32px 20px', color: 'var(--text-secondary)' }}>
-              {filterCount > 0 || query ? 'No orders match these filters.' : 'No orders in this range.'}
-            </p>
-          }
-          expandable
-          isRowExpanded={(o) => expandedIds.has(o.id)}
-          onToggleRow={(o) => toggleExpanded(o.id)}
-          rowStyle={(o) => ({ opacity: busyOrderId === o.id ? 0.6 : 1 })}
-          renderDetail={renderOrderDetail}
-          renderCard={renderOrderCard}
-          phoneQuery="(max-width: 1024px)"
-          aria-label="Orders"
-        />
-      </div>
-      {loading && isPhoneCard && (
-        <div className="mo-table-block" aria-busy="true" aria-label="Loading orders">
-          <div className="mo-table-phone">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="mo-table-card-row"><OrderCardSkeleton /></div>
-            ))}
-          </div>
-        </div>
-      )}
+          as Products and Customers, with an expandable detail row per order. On the
+          first load Table shows 5 skeleton rows on desktop and 5 order-shaped card
+          skeletons on phones; a refresh keeps the rows already on screen. */}
+      <Table
+        columns={orderColumns}
+        rows={pageItems}
+        getKey={(o) => o.id}
+        loading={loading}
+        renderCardSkeleton={() => <OrderCardSkeleton />}
+        empty={
+          <p className="text-small" style={{ padding: '32px 20px', color: 'var(--text-secondary)' }}>
+            {filterCount > 0 || query ? 'No orders match these filters.' : 'No orders in this range.'}
+          </p>
+        }
+        expandable
+        isRowExpanded={(o) => expandedIds.has(o.id)}
+        onToggleRow={(o) => toggleExpanded(o.id)}
+        rowStyle={(o) => ({ opacity: busyOrderId === o.id ? 0.6 : 1 })}
+        renderDetail={renderOrderDetail}
+        renderCard={renderOrderCard}
+        phoneQuery="(max-width: 1024px)"
+        aria-label="Orders"
+      />
 
       {!loading && filtered.length > 0 && (
         <Pager total={filtered.length} noun="order" page={currentPage} totalPages={totalPages} onPageChange={setPage} />
