@@ -58,4 +58,13 @@ describe('StorefrontApp document.title', () => {
     view.unmount();
     expect(document.title).toBe('ManyOrder');
   });
+
+  it('shows nothing then a shop shaped skeleton while the store first loads, never the loading line', async () => {
+    getStore.mockReset().mockReturnValue(new Promise(() => {})); // never resolves
+    const { container } = renderAt('kiri');
+    expect(container.querySelector('.mo-skeleton')).toBeNull();
+    // After the delay: category chips (radius 999) and six square photo blocks (radius 16).
+    await waitFor(() => expect(container.querySelectorAll('.mo-skeleton').length).toBeGreaterThan(6));
+    expect(container.textContent).not.toContain('Loading store');
+  });
 });

@@ -4,6 +4,7 @@ import { storefrontApi, ApiError, type TrackingResult, type OrderStatus } from '
 import { formatMoney } from '../../lib/currency';
 import { waLink } from '../../lib/whatsapp';
 import { OrderStatusBadge } from '../StatusBadge';
+import { SkeletonBlock, useSkeletonDelay } from '../Skeleton';
 
 const ORDER_STATUSES: readonly string[] = [
   'PENDING', 'CONFIRMED', 'PREPARING', 'READY', 'OUT_FOR_DELIVERY', 'DELIVERED', 'COMPLETED', 'CANCELLED',
@@ -67,8 +68,20 @@ export function TrackOrderView() {
     </div>
   );
 
+  const showSkeleton = useSkeletonDelay(state === 'loading');
+
   if (state === 'loading') {
-    return wrap(<p className="text-small" style={{ color: 'var(--text-secondary)' }}>Loading your order…</p>);
+    // A card-shaped skeleton in the same card shell, after the 300ms delay.
+    return wrap(
+      showSkeleton ? (
+        <div style={{ background: 'white', border: '1px solid var(--border-subtle)', borderRadius: 'var(--card-radius)', boxShadow: 'var(--shadow-card)', padding: 24 }}>
+          <SkeletonBlock width="50%" height={18} style={{ marginBottom: 16 }} />
+          <SkeletonBlock width="100%" height={14} style={{ marginBottom: 8 }} />
+          <SkeletonBlock width="80%" height={14} style={{ marginBottom: 8 }} />
+          <SkeletonBlock width="60%" height={14} />
+        </div>
+      ) : null,
+    );
   }
   if (state === 'notfound') {
     return wrap(

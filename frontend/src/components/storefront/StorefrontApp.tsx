@@ -13,6 +13,7 @@ import { OrderConfirmationView } from './OrderConfirmationView';
 import { OrderLookupView } from './OrderLookupView';
 import { storefrontTheme } from './storefrontTheme';
 import { StorefrontErrorBoundary } from './StorefrontErrorBoundary';
+import { ShopSkeleton, useSkeletonDelay } from '../Skeleton';
 import { purgeRecentOrderRecall } from '../../lib/legacyCleanup';
 import {
   parseCart, addLine, setLineQty, removeLine, updateLine, hydrateCart, healCart, reconcileStock,
@@ -32,6 +33,7 @@ export function StorefrontApp() {
   const [store, setStore] = useState<PublicStoreResponse | null>(null);
   const [products, setProducts] = useState<ProductResponse[]>([]);
   const [loading, setLoading] = useState(true);
+  const showShopSkeleton = useSkeletonDelay(loading);
   const [notFound, setNotFound] = useState(false);
 
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -202,7 +204,7 @@ export function StorefrontApp() {
   const decisionLines = decisionProductId != null ? hydratedCart.filter((l) => l.product.id === decisionProductId) : [];
 
   if (loading) {
-    return <Frame><Centered>Loading store…</Centered></Frame>;
+    return <Frame>{showShopSkeleton ? <ShopSkeleton /> : null}</Frame>;
   }
   if (notFound || !store) {
     return <Frame><Centered><strong>Store not found</strong><div style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '6px' }}>This store link doesn’t exist or is no longer available.</div></Centered></Frame>;

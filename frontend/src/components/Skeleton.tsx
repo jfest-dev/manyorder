@@ -107,6 +107,33 @@ export function PageSkeleton({ cards = 3 }: { cards?: number }) {
   );
 }
 
+/**
+ * A storefront-shaped skeleton: a header block, a row of category chip blocks (radius
+ * 999), then a two column grid of six product cards, each a square photo block (radius
+ * 16, the shop picture shape) above a name and price line. Greys only, no shop colour.
+ */
+export function ShopSkeleton() {
+  return (
+    <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <SkeletonBlock width="100%" height={64} radius={16} />
+      <div style={{ display: 'flex', gap: 8 }}>
+        {Array.from({ length: 4 }).map((_, i) => (
+          <SkeletonBlock key={i} width={72} height={32} radius={999} />
+        ))}
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+        {Array.from({ length: 6 }).map((_, i) => (
+          <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <SkeletonBlock width="100%" height="auto" radius={16} style={{ aspectRatio: '1 / 1' }} />
+            <SkeletonBlock width="80%" height={14} />
+            <SkeletonBlock width="50%" height={12} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /** A small side-card skeleton: a heading and a few short rows, with a short last line. */
 export function ListCardSkeleton({ rows = 4 }: { rows?: number }) {
   return (

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, cleanup } from '@testing-library/react';
+import { render, screen, cleanup, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 const trackOrder = vi.fn();
@@ -76,5 +76,13 @@ describe('TrackOrderView', () => {
     renderAt('tok123');
     await screen.findByText('Order #12');
     expect(screen.getByText('To be confirmed')).toBeTruthy();
+  });
+
+  it('shows nothing then a card skeleton while first loading, never the loading line', async () => {
+    trackOrder.mockReset().mockReturnValue(new Promise(() => {})); // never resolves
+    const { container } = renderAt('tok123');
+    expect(container.querySelector('.mo-skeleton')).toBeNull();
+    await waitFor(() => expect(container.querySelector('.mo-skeleton')).toBeTruthy());
+    expect(screen.queryByText('Loading your order…')).toBeNull();
   });
 });
