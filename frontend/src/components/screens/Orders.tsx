@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Download, Plus, MessageCircle, Copy, Check, DollarSign, ShoppingBag, RotateCcw, XCircle, SlidersHorizontal, X } from 'lucide-react';
 import { Button } from '../Button';
 import { StatCard } from '../StatCard';
 import { Table, type TableColumn } from '../Table';
 import { SearchField } from '../SearchField';
+import { SkeletonBlock } from '../Skeleton';
 import { ORDER_STATUS_STYLES, PAYMENT_STATUS_STYLES } from '../StatusBadge';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { ordersApi, adminApi, OrderResponse, OrderStatus, PaymentStatus, OrderType } from '../../lib/api';
@@ -158,6 +159,26 @@ function OrderSourceTag({ source }: { source: SourceKey }) {
   );
 }
 
+/** A loading placeholder in the shape of one phone order card: the same four rows
+ *  (number and total, customer, the grey line, the badges) so the list keeps its
+ *  height while orders load. */
+function OrderCardSkeleton() {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+        <SkeletonBlock width={92} height={16} />
+        <SkeletonBlock width={56} height={16} />
+      </div>
+      <SkeletonBlock width="55%" height={14} />
+      <SkeletonBlock width="70%" height={12} />
+      <div style={{ display: 'flex', gap: '8px' }}>
+        <SkeletonBlock width={72} height={20} />
+        <SkeletonBlock width={64} height={20} />
+      </div>
+    </div>
+  );
+}
+
 interface FilterPanelProps {
   isMobile: boolean;
   onClose: () => void;
@@ -263,6 +284,9 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
       }
   ), [isAdmin, adminMerchantId, storeId]);
   const isDesktop = useMediaQuery('(min-width: 768px)');
+  // The list becomes cards at this width (matches the Table's phoneQuery below), so the
+  // loading skeleton knows when to show card-shaped placeholders instead of a text line.
+  const isPhoneCard = useMediaQuery('(max-width: 1024px)');
   const [orders, setOrders] = useState<OrderResponse[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterPanelOpen, setFilterPanelOpen] = useState(false);
@@ -581,30 +605,31 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
     { key: 'date', header: 'Date', cell: dateCell, nowrap: true },
   ];
 
-  // Phone card: the same fields, each with its label (as the list showed on phones before).
-  const cardLine = (label: string, node: ReactNode) => (
-    <div style={{ display: 'flex', gap: '8px', fontSize: '13px' }}>
-      <span style={{ minWidth: 84, color: 'var(--text-secondary)', fontWeight: 600 }}>{label}</span>
-      <span style={{ minWidth: 0 }}>{node}</span>
-    </div>
-  );
+  // Items in an order, as a count: "1 item" / "3 items".
+  const itemsText = (o: OrderResponse) => {
+    const n = o.items.reduce((sum, i) => sum + i.quantity, 0);
+    return `${n} item${n === 1 ? '' : 's'}`;
+  };
+  // Phone card: four plain rows, no labels, reusing the shared cells and badges.
   const renderOrderCard = (o: OrderResponse) => (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-      <div style={{ fontWeight: 700, fontSize: '14px', display: 'inline-flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-        #{o.id}
-        {isNewOrder(o) && (
-          <span style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.02em', padding: '1px 6px', borderRadius: '999px', background: '#DC2626', color: '#FFFFFF', lineHeight: 1.5 }}>New</span>
-        )}
-        <OrderSourceTag source={sourceOf(o)} />
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+      {/* 1. Order number with its tags on the left, total in bold on the right. */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+        {orderIdCell(o)}
+        {totalCell(o)}
       </div>
-      {cardLine('Customer', customerCell(o))}
-      {cardLine('Fulfilment', fulfilmentCell(o))}
-      {cardLine('Total', totalCell(o))}
-      {cardLine('Payment', paymentCell(o))}
-      {cardLine('Method', methodCell(o))}
-      {cardLine('Items', itemsCell(o))}
-      {cardLine('Status', statusCell(o))}
-      {cardLine('Date', dateCell(o))}
+      {/* 2. Customer name and tag chips, at body size. */}
+      <div style={{ fontSize: '14px' }}>{customerCell(o)}</div>
+      {/* 3. One grey line: fulfilment word, item count and date, joined with a dot. */}
+      <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+        {[fulfilmentLabel(o.orderType), itemsText(o), fmtDate(o.createdAt)].join(' · ')}
+      </div>
+      {/* 4. Status badge, payment badge, then the method as small grey text when set. */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+        {statusCell(o)}
+        {paymentCell(o)}
+        {o.paymentMethod && <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>{o.paymentMethod}</span>}
+      </div>
     </div>
   );
 
@@ -842,27 +867,40 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
       )}
 
       {/* Orders use the shared Table: the same card, header, rows, lines and hover
-          as Products and Customers, with an expandable detail row per order. */}
-      <Table
-        columns={orderColumns}
-        rows={loading ? [] : pageItems}
-        getKey={(o) => o.id}
-        loading={loading}
-        loadingText="Loading orders…"
-        empty={
-          <p className="text-small" style={{ padding: '32px 20px', color: 'var(--text-secondary)' }}>
-            {filterCount > 0 || query ? 'No orders match these filters.' : 'No orders in this range.'}
-          </p>
-        }
-        expandable
-        isRowExpanded={(o) => expandedIds.has(o.id)}
-        onToggleRow={(o) => toggleExpanded(o.id)}
-        rowStyle={(o) => ({ opacity: busyOrderId === o.id ? 0.6 : 1 })}
-        renderDetail={renderOrderDetail}
-        renderCard={renderOrderCard}
-        phoneQuery="(max-width: 1024px)"
-        aria-label="Orders"
-      />
+          as Products and Customers, with an expandable detail row per order. On
+          phones a card-shaped skeleton stands in while loading; the Table stays
+          mounted but hidden so it does not flash the desktop layout on arrival. */}
+      <div style={loading && isPhoneCard ? { display: 'none' } : undefined}>
+        <Table
+          columns={orderColumns}
+          rows={loading ? [] : pageItems}
+          getKey={(o) => o.id}
+          loading={loading}
+          loadingText={isPhoneCard ? '' : 'Loading orders…'}
+          empty={
+            <p className="text-small" style={{ padding: '32px 20px', color: 'var(--text-secondary)' }}>
+              {filterCount > 0 || query ? 'No orders match these filters.' : 'No orders in this range.'}
+            </p>
+          }
+          expandable
+          isRowExpanded={(o) => expandedIds.has(o.id)}
+          onToggleRow={(o) => toggleExpanded(o.id)}
+          rowStyle={(o) => ({ opacity: busyOrderId === o.id ? 0.6 : 1 })}
+          renderDetail={renderOrderDetail}
+          renderCard={renderOrderCard}
+          phoneQuery="(max-width: 1024px)"
+          aria-label="Orders"
+        />
+      </div>
+      {loading && isPhoneCard && (
+        <div className="mo-table-block" aria-busy="true" aria-label="Loading orders">
+          <div className="mo-table-phone">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="mo-table-card-row"><OrderCardSkeleton /></div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {!loading && filtered.length > 0 && (
         <Pager total={filtered.length} noun="order" page={currentPage} totalPages={totalPages} onPageChange={setPage} />
