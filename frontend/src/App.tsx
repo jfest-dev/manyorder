@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useSearchParams } from 'react-router-dom';
 
 import { AppShell } from './components/AppShell';
 import { AppErrorBoundary } from './components/AppErrorBoundary';
+import { PageSkeleton, useSkeletonDelay } from './components/Skeleton';
 import { BottomNavVisibilityProvider } from './components/bottomNavVisibility';
 import { useAlert } from './components/ConfirmDialog';
 import { Toast } from './components/Toast';
@@ -184,12 +185,16 @@ function toStore(s: StoreResponse): Store {
   };
 }
 
-/** App-styled fallback for lazy chunks: full-screen on a route boundary, or a
- *  content-area placeholder inside the merchant shell. Matches the "Loading…" style. */
+/** App-styled fallback for lazy chunks: a page skeleton (a title block and a couple
+ *  of cards) on the normal page background, full-screen on a route boundary or in the
+ *  content area inside the merchant shell. A page never shows a lone loading line. */
 function AppLoading({ full = false }: { full?: boolean }) {
+  // Nothing for the first 300ms, so a fast chunk load never flashes grey.
+  const shown = useSkeletonDelay(true);
+  if (!shown) return null;
   return (
-    <div style={{ minHeight: full ? '100vh' : '50vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: full ? 'var(--bg-app)' : undefined }}>
-      <p className="text-small" style={{ color: 'var(--text-secondary)' }}>Loading…</p>
+    <div style={{ minHeight: full ? '100vh' : undefined, background: full ? 'var(--bg-app)' : undefined, padding: full ? '24px' : undefined }}>
+      <PageSkeleton cards={2} />
     </div>
   );
 }
@@ -238,6 +243,7 @@ function MerchantApp() {
   const [editingOrderId, setEditingOrderId] = useState<number | null>(null);
   const [editingProductId, setEditingProductId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
+  const showStoresSkeleton = useSkeletonDelay(loading);
   const [storeUnavailable, setStoreUnavailable] = useState(false);
   // The onboarding logo pick, held here (not in the localStorage draft - a File
   // can't be serialized) so it survives the step 1 → step 2 transition and is
@@ -573,11 +579,7 @@ function MerchantApp() {
 
   const renderScreen = () => {
     if (loading) {
-      return (
-        <div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <p className="text-small" style={{ color: 'var(--text-secondary)' }}>Loading your stores…</p>
-        </div>
-      );
+      return showStoresSkeleton ? <PageSkeleton cards={2} /> : null;
     }
 
     // A Log out affordance for the placeholder states that render without the

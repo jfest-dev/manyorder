@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, cleanup } from '@testing-library/react';
+import { render, screen, cleanup, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 
@@ -78,5 +78,17 @@ describe('MerchantApp session/suspension states', () => {
     expect(screen.queryByText('No store selected')).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Log out' }));
     expect(logout).toHaveBeenCalled();
+  });
+
+  it('shows nothing then a page skeleton while the stores first load, never the loading line', async () => {
+    listImpl = () => new Promise(() => {}); // never resolves: stays loading
+    const { container } = render(
+      <MemoryRouter initialEntries={['/app']}>
+        <ConfirmProvider><App /></ConfirmProvider>
+      </MemoryRouter>,
+    );
+    expect(container.querySelector('.mo-skeleton')).toBeNull();
+    await waitFor(() => expect(container.querySelector('.mo-skeleton')).toBeTruthy());
+    expect(screen.queryByText('Loading your stores…')).toBeNull();
   });
 });
