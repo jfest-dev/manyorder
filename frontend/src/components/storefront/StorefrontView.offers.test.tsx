@@ -6,7 +6,7 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom';
 /**
  * The shop offers carousel uses one fixed four-line template per card: value,
  * name or scope word, minimum spend, expiry. There is no tap to open and no
- * chevron, and a "First order only" pill shows only when the offer sets it.
+ * chevron, and a "First order special" pill shows only when the offer sets it.
  */
 
 const getStore = vi.fn();
@@ -84,13 +84,13 @@ describe('shop offers carousel card template', () => {
     expect(screen.getByText('Ten off')).toBeTruthy();        // name used for line 2
     expect(screen.getByText('No min. spend')).toBeTruthy();
     expect(screen.getByText('No expiry')).toBeTruthy();
-    expect(screen.queryByText('First order only')).toBeNull();
+    expect(screen.queryByText('First order special')).toBeNull();
     // The card is not tappable: the value is not inside a button, and nothing expands.
     expect(screen.getByText('10% off').closest('button')).toBeNull();
     expect(document.querySelector('.no-scrollbar [aria-expanded]')).toBeNull();
   });
 
-  it('an unnamed offer shows the scope word, the minimum, the expiry and a First order only pill', async () => {
+  it('an unnamed offer shows the scope word, the minimum, the expiry and a First order special pill', async () => {
     getOffers.mockReset().mockResolvedValue([SCOPED]);
     renderShop();
     await screen.findByText('Latte');
@@ -101,7 +101,7 @@ describe('shop offers carousel card template', () => {
     expect(screen.getByText(/^Min\. spend /)).toBeTruthy();
     // 2020 is not the current year, so the year is shown.
     expect(screen.getByText(/Valid until .*2020/)).toBeTruthy();
-    expect(screen.getByText('First order only')).toBeTruthy();
+    expect(screen.getByText('First order special')).toBeTruthy();
     expect(screen.getByText('Selected items').closest('button')).toBeNull();
   });
 
@@ -114,6 +114,6 @@ describe('shop offers carousel card template', () => {
     // first-order offer carries the pill, so it appears exactly once.
     expect(screen.getByText('Ten off')).toBeTruthy();
     expect(screen.getByText('Selected items')).toBeTruthy();
-    expect(screen.getAllByText('First order only')).toHaveLength(1);
+    expect(screen.getAllByText('First order special')).toHaveLength(1);
   });
 });

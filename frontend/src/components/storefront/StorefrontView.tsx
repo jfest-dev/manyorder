@@ -43,7 +43,7 @@ const BRAND = 'var(--primary-solid)';
 
 // Each offer-card line stays on one line and ends in an ellipsis when too long.
 const OFFER_LINE = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const;
-// The small grey "First order only" pill at the top right of an offer card.
+// The small grey "First order special" pill at the top right of an offer card.
 const FIRST_ORDER_PILL = {
   flexShrink: 0, background: 'var(--bg-card-subtle)', color: 'var(--text-secondary)',
   border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-pill)',
@@ -395,7 +395,7 @@ export function StorefrontView({
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <span style={{ ...OFFER_LINE, flex: 1, minWidth: 0, fontSize: '15px', fontWeight: 700, color: BRAND }}>{offerValueLabel(o, store.currency)}</span>
-                    {o.firstOrderOnly && <span style={FIRST_ORDER_PILL}>First order only</span>}
+                    {o.firstOrderOnly && <span style={FIRST_ORDER_PILL}>First order special</span>}
                   </div>
                   <div style={{ ...OFFER_LINE, fontSize: '12px', fontWeight: 600, marginTop: '4px' }}>{line2}</div>
                   <div style={{ ...OFFER_LINE, fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>{offerMinSpendLine(o, store.currency)}</div>

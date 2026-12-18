@@ -31,7 +31,7 @@ const PAYMENT_METHODS = ['PayNow', 'Cash', 'Bank Transfer'];
 
 // Each offer-card line stays on one line and ends in an ellipsis when too long.
 const OFFER_LINE = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const;
-// The small grey "First order only" pill at the top right of an offer card.
+// The small grey "First order special" pill at the top right of an offer card.
 const FIRST_ORDER_PILL = {
   flexShrink: 0, background: 'var(--bg-card-subtle)', color: 'var(--text-secondary)',
   border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-pill)',
@@ -427,7 +427,7 @@ export function CheckoutView({ store, items, onBack, onPlaced, offers = [] }: Ch
                         <div style={{ minWidth: 0, flex: 1 }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                             <span style={{ ...OFFER_LINE, minWidth: 0, flex: 1, fontSize: '13px', fontWeight: 700 }}>{offerValueLabel(o, currency)}</span>
-                            {o.firstOrderOnly && <span style={FIRST_ORDER_PILL}>First order only</span>}
+                            {o.firstOrderOnly && <span style={FIRST_ORDER_PILL}>First order special</span>}
                           </div>
                           <div style={{ ...OFFER_LINE, fontSize: '12px', fontWeight: 600, marginTop: '2px' }}>{line2}</div>
                           <div style={{ ...OFFER_LINE, fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>{offerMinSpendLine(o, currency)}</div>
