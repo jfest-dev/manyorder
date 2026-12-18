@@ -8,6 +8,7 @@ import { readableAction } from './adminActions';
 import { VerifiedBadge } from '../VerifiedBadge';
 import { Checkbox } from '../Checkbox';
 import { Button } from '../Button';
+import { SkeletonBlock, ListCardSkeleton, useSkeletonDelay } from '../Skeleton';
 import { useConfirmReason } from '../ConfirmDialog';
 
 const EMPTY = '-';
@@ -75,6 +76,7 @@ export function StoreDetail({ merchantId, onChanged }: { merchantId: number; onC
   const [products, setProducts] = useState<ProductResponse[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const showSkeleton = useSkeletonDelay(loading && !error);
   const [busy, setBusy] = useState(false);
   const [adminError, setAdminError] = useState<string | null>(null);
 
@@ -150,7 +152,16 @@ export function StoreDetail({ merchantId, onChanged }: { merchantId: number; onC
     }
   };
 
-  if (loading) return <p className="text-small" style={{ color: 'var(--text-secondary)' }}>Loading store detail…</p>;
+  if (loading) {
+    // A header block, a tab-bar block, then a list card, in the shape of the store page.
+    return showSkeleton ? (
+      <div>
+        <SkeletonBlock width={200} height={20} style={{ marginBottom: 14 }} />
+        <SkeletonBlock width="100%" height={36} radius={8} style={{ marginBottom: 16 }} />
+        <ListCardSkeleton rows={5} />
+      </div>
+    ) : null;
+  }
   if (error) return <p className="text-small" style={{ color: 'var(--error-color)' }}>{error}</p>;
   if (!detail) return null;
 

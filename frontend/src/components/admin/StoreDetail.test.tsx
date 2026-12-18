@@ -146,6 +146,14 @@ describe('StoreDetail', () => {
     expect(screen.queryByText(/Loading store detail/)).toBeNull();
   });
 
+  it('shows nothing then a header, tab bar and list skeleton while first loading', async () => {
+    storeDetail.mockReset().mockReturnValue(new Promise(() => {})); // never resolves
+    const { container } = render(<StoreDetail merchantId={5} />);
+    expect(container.querySelector('.mo-skeleton')).toBeNull();
+    await waitFor(() => expect(container.querySelector('.mo-skeleton')).toBeTruthy());
+    expect(screen.queryByText(/Loading store detail/)).toBeNull();
+  });
+
   it('store administration: no Restore button for an active store', async () => {
     render(<StoreDetail merchantId={5} />);
     await screen.findByText('owner@kiri.test');

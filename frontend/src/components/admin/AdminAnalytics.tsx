@@ -6,6 +6,7 @@ import {
 import { formatMoney } from '../../lib/currency';
 import { ADMIN_FONT, adminText } from './adminTokens';
 import { DateRangeControl } from '../DateRangeControl';
+import { StatCardSkeleton, ChartCardSkeleton, ListCardSkeleton, useSkeletonDelay } from '../Skeleton';
 import { resolveRange, type DateRangeValue, type RangePreset } from '../../lib/dateRange';
 
 interface Props {
@@ -41,6 +42,8 @@ export function AdminAnalytics({ onOpenStore }: Props) {
   const [data, setData] = useState<AdminAnalyticsData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  // First load only: the dashboard has no data yet. A refetch keeps the charts on screen.
+  const showSkeleton = useSkeletonDelay(loading && !data && !error);
 
   const preset = rangeValue.preset;
   const isCustom = preset === 'custom';
@@ -85,7 +88,17 @@ export function AdminAnalytics({ onOpenStore }: Props) {
       {error ? (
         <p className="text-small" style={{ color: 'var(--error-color)' }}>{error}</p>
       ) : !data ? (
-        <p className="text-small" style={{ color: 'var(--text-secondary)' }}>Loading analytics…</p>
+        showSkeleton ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} style={{ flex: '1 1 160px', minWidth: 150 }}><StatCardSkeleton /></div>
+              ))}
+            </div>
+            <ChartCardSkeleton />
+            <ListCardSkeleton />
+          </div>
+        ) : null
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20, opacity: loading ? 0.6 : 1 }}>
           <Tiles data={data} />

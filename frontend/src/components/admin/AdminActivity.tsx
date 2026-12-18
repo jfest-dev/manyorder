@@ -4,6 +4,7 @@ import { formatDateTime } from '../../lib/adminDatetime';
 import { Select } from '../Select';
 import { Button } from '../Button';
 import { Table, type TableColumn } from '../Table';
+import { ListCardSkeleton, useSkeletonDelay } from '../Skeleton';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { adminText } from './adminTokens';
 import { readableAction, OWNER_LABEL_ACTIONS } from './adminActions';
@@ -25,6 +26,8 @@ export function AdminActivity({ onOpenStore }: Props) {
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // First load only: no feed yet. A store-filter refetch keeps the current feed on screen.
+  const showSkeleton = useSkeletonDelay(loading && entries.length === 0 && !error);
 
   // Stores for the filter dropdown (loaded once).
   useEffect(() => {
@@ -156,7 +159,7 @@ export function AdminActivity({ onOpenStore }: Props) {
       {error && entries.length === 0 ? (
         <p className="text-small" style={{ color: 'var(--error-color)' }}>{error}</p>
       ) : loading && entries.length === 0 ? (
-        <p className="text-small" style={{ color: 'var(--text-secondary)' }}>Loading activity…</p>
+        showSkeleton ? <ListCardSkeleton rows={6} /> : null
       ) : entries.length === 0 ? (
         <p className="text-small" style={{ color: 'var(--text-muted)' }}>No admin activity yet.</p>
       ) : (

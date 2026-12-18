@@ -149,4 +149,12 @@ describe('AdminApp', () => {
     await user.click(screen.getByRole('button', { name: 'Dashboard' }));
     expect(await screen.findByText('What happened')).toBeTruthy();
   });
+
+  it('shows nothing then a page skeleton while first loading, never the loading line', async () => {
+    metricsMock.mockReset().mockReturnValue(new Promise(() => {})); // never resolves
+    const { container } = renderAdmin();
+    expect(container.querySelector('.mo-skeleton')).toBeNull();
+    await waitFor(() => expect(container.querySelector('.mo-skeleton')).toBeTruthy());
+    expect(screen.queryByText('Loading…')).toBeNull();
+  });
 });

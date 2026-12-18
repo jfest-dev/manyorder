@@ -85,6 +85,28 @@ export function FormSkeleton({ fields = 4, maxWidth }: { fields?: number; maxWid
   );
 }
 
+/**
+ * A whole-page skeleton on the normal page background: a 20px title block and a few
+ * white cards, each with a short heading line and two grey text lines. Used for the
+ * app shell and admin first loads so a page never shows a lone loading line.
+ */
+export function PageSkeleton({ cards = 3 }: { cards?: number }) {
+  return (
+    <div>
+      <SkeletonBlock width={180} height={20} style={{ marginBottom: 20 }} />
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        {Array.from({ length: cards }).map((_, i) => (
+          <Card key={i}>
+            <SkeletonBlock width="40%" height={16} style={{ marginBottom: 12 }} />
+            <SkeletonBlock width="100%" height={14} style={{ marginBottom: 8 }} />
+            <SkeletonBlock width="80%" height={14} />
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /** A small side-card skeleton: a heading and a few short rows, with a short last line. */
 export function ListCardSkeleton({ rows = 4 }: { rows?: number }) {
   return (

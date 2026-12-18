@@ -175,4 +175,12 @@ describe('MerchantsList', () => {
     expect(screen.getByRole('button', { name: 'Suspend Store 1' })).toBeTruthy();
     expect(document.querySelector('table')).toBeNull();
   });
+
+  it('shows nothing then the table skeleton while first loading, never the loading text', async () => {
+    searchMerchants.mockReset().mockReturnValue(new Promise(() => {})); // never resolves
+    const { container } = renderList();
+    expect(container.querySelector('.mo-skeleton')).toBeNull();
+    await waitFor(() => expect(container.querySelector('.mo-skeleton')).toBeTruthy());
+    expect(screen.queryByText('Loading…')).toBeNull();
+  });
 });

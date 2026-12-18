@@ -111,4 +111,12 @@ describe('AdminAnalytics', () => {
     expect(await screen.findByText(/max 366 days/i)).toBeTruthy();
     expect(analytics).not.toHaveBeenCalledWith({ range: 'custom', from: '2026-01-01', to: '2027-06-01', compare: false });
   });
+
+  it('shows nothing then a stat and chart skeleton while first loading, never the loading text', async () => {
+    analytics.mockReset().mockReturnValue(new Promise(() => {})); // never resolves
+    const { container } = render(<AdminAnalytics onOpenStore={vi.fn()} />);
+    expect(container.querySelector('.mo-skeleton')).toBeNull();
+    await waitFor(() => expect(container.querySelector('.mo-skeleton')).toBeTruthy());
+    expect(screen.queryByText('Loading analytics…')).toBeNull();
+  });
 });

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, cleanup } from '@testing-library/react';
+import { render, screen, cleanup, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { mockMatchMedia } from '../../test-utils/matchMedia';
 
@@ -128,5 +128,13 @@ describe('AdminActivity', () => {
     expect(screen.queryByText('/kiri-brew', { exact: false })).toBeNull();
     expect(screen.queryByText('#5', { exact: false })).toBeNull();
     expect(screen.queryByText('The store is suspended.', { exact: false })).toBeNull();
+  });
+
+  it('shows nothing then a list skeleton while first loading, never the loading text', async () => {
+    auditLog.mockReset().mockReturnValue(new Promise(() => {})); // never resolves
+    const { container } = render(<AdminActivity onOpenStore={vi.fn()} />);
+    expect(container.querySelector('.mo-skeleton')).toBeNull();
+    await waitFor(() => expect(container.querySelector('.mo-skeleton')).toBeTruthy());
+    expect(screen.queryByText('Loading activity…')).toBeNull();
   });
 });

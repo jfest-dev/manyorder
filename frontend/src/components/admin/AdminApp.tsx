@@ -8,6 +8,7 @@ import { PAGE_PAD_DESKTOP, PAGE_PAD_PHONE } from '../../lib/layout';
 import { useConfirmReason } from '../ConfirmDialog';
 import { Button } from '../Button';
 import { Toast } from '../Toast';
+import { PageSkeleton, useSkeletonDelay } from '../Skeleton';
 import { Customers } from '../screens/Customers';
 import { ProductsList } from '../screens/ProductsList';
 import { Marketing } from '../screens/Marketing';
@@ -52,6 +53,7 @@ export function AdminApp() {
   const [metrics, setMetrics] = useState<AdminMetrics | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const showSkeleton = useSkeletonDelay(loading && !error);
   // Address-routed: the section, the opened store and its tab live in the URL query
   // string, so the browser Back button returns to the previous admin screen (instead of
   // leaving the app) and any screen can be linked to or copied. The dashboard date range
@@ -285,7 +287,7 @@ export function AdminApp() {
             viewport when the dashboard's data (and a reopened drill-down) load in above
             the fold after Back, which would otherwise fight the scroll restoration. */}
         <main data-app-content style={{ flex: 1, minWidth: 0, overflowAnchor: 'none', padding: `${pad}px` }}>
-          {loading && <p style={{ ...adminText.body, color: 'var(--text-secondary)' }}>Loading…</p>}
+          {loading && (showSkeleton ? <PageSkeleton /> : null)}
           {error && <p style={{ ...adminText.body, color: 'var(--error-color)' }}>{error}</p>}
 
           {!loading && !error && selected && (
