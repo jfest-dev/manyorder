@@ -26,25 +26,24 @@ interface MarketingProps {
   readOnly?: boolean;
 }
 
-// Every discount is in exactly one state, and every row shows its tag. Draft and Off are both
-// switched off (active false); they are told apart by isPublic: a draft was never shown in shop
-// offers, an Off one was shown and then switched off.
-type Status = 'active' | 'scheduled' | 'expired' | 'draft' | 'off';
+// Every discount is in exactly one state, and every row shows its tag. The backend has
+// only active and isPublic, so a code that is switched off is simply "off" (there is no
+// separate draft idea). Active, Scheduled and Expired are the states of an active code.
+type Status = 'active' | 'scheduled' | 'expired' | 'off';
 
 function statusOf(d: DiscountResponse): Status {
-  if (!d.active) return d.isPublic ? 'off' : 'draft';
+  if (!d.active) return 'off';
   const now = Date.now();
   if (d.endsAt && new Date(d.endsAt).getTime() < now) return 'expired';
   if (d.startsAt && new Date(d.startsAt).getTime() > now) return 'scheduled';
   return 'active';
 }
 // Active uses the stat card green (text on a soft green tint), Expired is danger, Scheduled is
-// info, Draft and Off use the neutral grey tag (grey text on soft grey with a line).
+// info, Off uses the neutral grey tag (grey text on soft grey with a line).
 const STATUS_META: Record<Status, { label: string; bg: string; fg: string; border: string }> = {
   active: { label: 'Active', bg: '#10B98120', fg: '#10B981', border: '#10B98120' },
   scheduled: { label: 'Scheduled', bg: '#EFF6FF', fg: '#1D4ED8', border: '#EFF6FF' },
   expired: { label: 'Expired', bg: '#FEE2E2', fg: '#B91C1C', border: '#FEE2E2' },
-  draft: { label: 'Draft', bg: 'var(--bg-card-subtle)', fg: 'var(--text-secondary)', border: 'var(--border-subtle)' },
   off: { label: 'Off', bg: 'var(--bg-card-subtle)', fg: 'var(--text-secondary)', border: 'var(--border-subtle)' },
 };
 
@@ -61,7 +60,7 @@ function fmtShort(iso: string | null): string {
 //   visibility  -> active + isPublic
 type Scope = 'ORDER' | 'PRODUCTS' | 'DELIVERY' | 'FREE_DELIVERY';
 type ValueType = 'PERCENTAGE' | 'FIXED';
-type Visibility = 'DRAFT' | 'CODE_ONLY' | 'PUBLIC';
+type Visibility = 'OFF' | 'CODE_ONLY' | 'PUBLIC';
 
 interface FormState {
   name: string;
@@ -77,7 +76,7 @@ interface FormState {
   canStackWithSale: boolean;
   /** What the discount applies to (the single "What it discounts" picker). */
   scope: Scope;
-  /** Draft (inactive), active but code-only, or active and shown on storefront. */
+  /** Off (inactive), active but code-only, or active and shown on storefront. */
   visibility: Visibility;
   productIds: number[];
 }
@@ -238,7 +237,7 @@ export function Marketing({ storeId, currency = 'sgd', adminMerchantId, readOnly
       : d.appliesToDelivery ? 'DELIVERY'
         : d.productIds.length > 0 ? 'PRODUCTS' : 'ORDER';
     const valueType: ValueType = d.type === 'FIXED' ? 'FIXED' : 'PERCENTAGE';
-    const visibility: Visibility = !d.active ? 'DRAFT' : d.isPublic ? 'PUBLIC' : 'CODE_ONLY';
+    const visibility: Visibility = !d.active ? 'OFF' : d.isPublic ? 'PUBLIC' : 'CODE_ONLY';
     setForm({
       name: d.name ?? '', code: d.code, valueType, value: String(d.value),
       usageLimit: d.usageLimit != null ? String(d.usageLimit) : '',
@@ -286,11 +285,17 @@ export function Marketing({ storeId, currency = 'sgd', adminMerchantId, readOnly
       minSpend: minSpend ?? (editingId != null ? 0 : undefined),
       startsAt: form.startDate ? `${form.startDate}T00:00:00` : null,
       endsAt: form.endDate ? `${form.endDate}T23:59:59` : null,
-      active: form.visibility !== 'DRAFT',
+      active: form.visibility !== 'OFF',
       firstOrderOnly: form.firstOrderOnly,
       canStackWithSale: form.canStackWithSale,
-      // "Shown on storefront" requires Active, so a draft is never public.
-      isPublic: form.visibility === 'PUBLIC',
+      // Shown in shop offers is public; Code only is active and not public. Off keeps the
+      // code's current isPublic on edit (so switching it back on is public again), and a new
+      // Off code is not public.
+      isPublic: form.visibility === 'PUBLIC'
+        ? true
+        : form.visibility === 'CODE_ONLY'
+          ? false
+          : (editingId != null ? (discounts.find((x) => x.id === editingId)?.isPublic ?? false) : false),
       appliesToDelivery: form.scope === 'DELIVERY',
       // Products scope carries the picked ids; every other scope is store-wide ([]).
       productIds: form.scope === 'PRODUCTS' ? form.productIds : [],
@@ -391,6 +396,25 @@ export function Marketing({ storeId, currency = 'sgd', adminMerchantId, readOnly
     }
   };
 
+  // Merchant list switch: save straight away with the same update API the form uses,
+  // sending only the active change so isPublic is left as it was (a public code switched
+  // off and on again stays public). Optimistic, with a revert and an error on failure.
+  const toggleActiveFromList = async (d: DiscountResponse, next: boolean) => {
+    const previous = discounts;
+    setDiscounts((ds) => ds.map((x) => (x.id === d.id ? { ...x, active: next } : x)));
+    setTogglingIds((s) => new Set(s).add(d.id));
+    try {
+      const updated = await api.update(d.id, { active: next });
+      setDiscounts((ds) => ds.map((x) => (x.id === updated.id ? updated : x)));
+    } catch (e) {
+      setDiscounts(previous); // put the switch back
+      // A small toast, not the full-list error, so the list and the reverted switch stay visible.
+      showNotice(e instanceof ApiError ? e.message : 'Could not change the discount.');
+    } finally {
+      setTogglingIds((s) => { const n = new Set(s); n.delete(d.id); return n; });
+    }
+  };
+
   // What the code does, for line 2 of a row: the benefit, then the scope in short words
   // (none for free delivery), then the minimum only when one is set. The code is never
   // repeated here.
@@ -442,6 +466,15 @@ export function Marketing({ storeId, currency = 'sgd', adminMerchantId, readOnly
           disabled={togglingIds.has(d.id)}
           onChange={(next) => toggleActive(d, next)}
           label={d.active ? 'Active' : 'Off'}
+        />
+      )}
+      {!readOnly && (
+        <ToggleSwitch
+          checked={d.active}
+          disabled={togglingIds.has(d.id)}
+          onChange={(next) => toggleActiveFromList(d, next)}
+          label={d.active ? 'Active' : 'Off'}
+          style={{ minHeight: '44px' }}
         />
       )}
       {!readOnly && <button onClick={() => openEdit(d)} aria-label={`Edit ${d.code}`} style={iconBtn}><Edit2 size={16} /></button>}
@@ -645,7 +678,7 @@ export function Marketing({ storeId, currency = 'sgd', adminMerchantId, readOnly
                   {([
                     ['PUBLIC', 'Shown in shop offers', 'Customers see it on your shop and can apply it in one tap.'],
                     ['CODE_ONLY', 'Code only', 'Works at checkout only when the customer types it.'],
-                    ['DRAFT', 'Draft', 'Saved but not usable yet.'],
+                    ['OFF', 'Off', 'Saved, not usable until you switch it on'],
                   ] as const).map(([val, title, desc]) => {
                     const on = form.visibility === val;
                     return (

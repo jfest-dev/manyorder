@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 
 const listMock = vi.fn();
 const createMock = vi.fn().mockResolvedValue({});
+const updateMock = vi.fn().mockResolvedValue({});
 const productsListMock = vi.fn();
 
 vi.mock('../../lib/api', async (importOriginal) => {
@@ -15,7 +16,8 @@ vi.mock('../../lib/api', async (importOriginal) => {
       ...actual.discountsApi,
       list: () => listMock(),
       create: (storeId: number, p: unknown) => createMock(storeId, p),
-      update: vi.fn(), delete: vi.fn(), reorder: vi.fn(),
+      update: (storeId: number, id: number, p: unknown) => updateMock(storeId, id, p),
+      delete: vi.fn(), reorder: vi.fn(),
     },
     productsApi: { ...actual.productsApi, list: () => productsListMock() },
   };
@@ -28,6 +30,7 @@ beforeEach(() => {
   cleanup();
   listMock.mockReset().mockResolvedValue([]);
   createMock.mockClear();
+  updateMock.mockClear().mockResolvedValue({});
   productsListMock.mockReset().mockResolvedValue([
     { id: 1, name: 'Latte', price: 5, stock: 10, isActive: true, preOrder: false, unitsSold: 0, categoryName: null, categoryDisplayOrder: null, sku: null, photoUrl: null },
     { id: 2, name: 'Mocha', price: 6, stock: 10, isActive: true, preOrder: false, unitsSold: 0, categoryName: null, categoryDisplayOrder: null, sku: null, photoUrl: null },
@@ -152,5 +155,52 @@ describe('Marketing form', () => {
     expect(payload.value).toBe(5);
     expect(payload.appliesToDelivery).toBe(false);
     expect(payload.productIds).toEqual([1]);
+  });
+
+  const discount = (over: Record<string, unknown>) => ({
+    id: 9, code: 'SUMMER', name: null, type: 'PERCENTAGE', value: 10, usageLimit: null,
+    minSpend: null, usedCount: 0, startsAt: null, endsAt: null, active: true, firstOrderOnly: false,
+    canStackWithSale: false, isPublic: true, appliesToDelivery: false, productIds: [], ...over,
+  });
+
+  it('the third Who sees it option reads Off, not Draft', async () => {
+    const user = userEvent.setup();
+    listMock.mockReset().mockResolvedValue([discount({})]);
+    render(<ConfirmProvider><Marketing storeId={1} currency="SGD" /></ConfirmProvider>);
+    await user.click(await screen.findByLabelText('Edit SUMMER'));
+    await screen.findByText('Edit discount');
+
+    expect(screen.getByRole('button', { name: /^Off/ })).toBeTruthy();
+    expect(screen.getByText('Saved, not usable until you switch it on')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Draft/ })).toBeNull();
+  });
+
+  it('opening an inactive code preselects Off', async () => {
+    const user = userEvent.setup();
+    listMock.mockReset().mockResolvedValue([discount({ code: 'OLDC', active: false, isPublic: false })]);
+    render(<ConfirmProvider><Marketing storeId={1} currency="SGD" /></ConfirmProvider>);
+    await user.click(await screen.findByLabelText('Edit OLDC'));
+    await screen.findByText('Edit discount');
+
+    const off = screen.getByRole('button', { name: /^Off/ });
+    expect(off.getAttribute('style') ?? '').toContain('border: 2px solid var(--primary-solid)');
+  });
+
+  it('saving Off on an existing public code sends active false and keeps isPublic true', async () => {
+    const user = userEvent.setup();
+    listMock.mockReset().mockResolvedValue([discount({ active: true, isPublic: true })]);
+    render(<ConfirmProvider><Marketing storeId={1} currency="SGD" /></ConfirmProvider>);
+    await user.click(await screen.findByLabelText('Edit SUMMER'));
+    await screen.findByText('Edit discount');
+
+    await user.click(screen.getByRole('button', { name: /^Off/ }));
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() => expect(updateMock).toHaveBeenCalled());
+    const [, id, payload] = updateMock.mock.calls[0];
+    expect(id).toBe(9);
+    expect(payload.active).toBe(false);
+    // isPublic is preserved from the existing public code, not forced to false.
+    expect(payload.isPublic).toBe(true);
   });
 });

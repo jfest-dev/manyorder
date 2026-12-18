@@ -47,8 +47,9 @@ describe('Marketing list rows', () => {
     expect(r.getByText(`Free delivery · min ${formatMoney(100, 'SGD')}`)).toBeTruthy();
     expect(r.getByText('Used 4')).toBeTruthy();
     // Active and shown in shop offers: the Active tag, never a globe or the word Public, and no
-    // "Code only" because the code is public.
-    expect(r.getByText('Active')).toBeTruthy();
+    // "Code only" because the code is public. (The row's on/off switch also reads "Active"; the
+    // status word is asserted on the tag element itself.)
+    expect(r.getByText('Active', { selector: '.text-tag' })).toBeTruthy();
     expect(r.queryByRole('img', { name: 'Shown in shop offers' })).toBeNull();
     expect(r.queryByText('Public')).toBeNull();
     expect(r.queryByText(/Code only/)).toBeNull();
@@ -69,7 +70,7 @@ describe('Marketing list rows', () => {
     const short = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
     expect(r.getByText(`${short('2020-01-01T00:00:00')} to ${short('2099-12-31T23:59:59')}`)).toBeTruthy();
     // Active and in range: the Active tag, and never a globe.
-    expect(r.getByText('Active')).toBeTruthy();
+    expect(r.getByText('Active', { selector: '.text-tag' })).toBeTruthy();
     expect(r.queryByRole('img', { name: 'Shown in shop offers' })).toBeNull();
     ['Draft', 'Off', 'Expired', 'Scheduled'].forEach((t) => expect(r.queryByText(t)).toBeNull());
     // No "unlimited" or "no date limit" wording.
@@ -77,20 +78,20 @@ describe('Marketing list rows', () => {
     expect(r.queryByText(/no date limit/i)).toBeNull();
   });
 
-  it('a switched-off private discount shows a single Draft tag, no globe, no Code only', async () => {
+  it('a switched-off private discount shows a single Off tag (never Draft), no globe, no Code only', async () => {
     const row = await renderRow({ ...base, code: 'HALFOFF', active: false, isPublic: false });
     const r = within(row);
-    expect(r.getByText('Draft')).toBeTruthy();
-    // Code only is only for a running (active) code, so a draft never shows it.
+    expect(r.getByText('Off', { selector: '.text-tag' })).toBeTruthy();
+    // Code only is only for a running (active) code, so an off code never shows it.
     expect(r.queryByText(/Code only/)).toBeNull();
-    ['Off', 'Expired', 'Scheduled', 'Active', 'Public'].forEach((t) => expect(r.queryByText(t)).toBeNull());
+    ['Draft', 'Expired', 'Scheduled', 'Active', 'Public'].forEach((t) => expect(r.queryByText(t)).toBeNull());
     expect(r.queryByRole('img', { name: 'Shown in shop offers' })).toBeNull();
   });
 
   it('a switched-off public discount shows an Off tag and no globe', async () => {
     const row = await renderRow({ ...base, code: 'WAS5', active: false, isPublic: true });
     const r = within(row);
-    expect(r.getByText('Off')).toBeTruthy();
+    expect(r.getByText('Off', { selector: '.text-tag' })).toBeTruthy();
     expect(r.queryByRole('img', { name: 'Shown in shop offers' })).toBeNull();
     ['Draft', 'Expired', 'Scheduled', 'Active', 'Public'].forEach((t) => expect(r.queryByText(t)).toBeNull());
   });
@@ -100,6 +101,8 @@ describe('Marketing list rows', () => {
     const r = within(row);
     expect(r.getByText('Expired')).toBeTruthy();
     expect(r.queryByRole('img', { name: 'Shown in shop offers' })).toBeNull();
-    ['Draft', 'Off', 'Scheduled', 'Active'].forEach((t) => expect(r.queryByText(t)).toBeNull());
+    // The code is active (just expired), so its on/off switch reads "Active"; the tag does not.
+    expect(r.queryByText('Active', { selector: '.text-tag' })).toBeNull();
+    ['Draft', 'Off', 'Scheduled'].forEach((t) => expect(r.queryByText(t)).toBeNull());
   });
 });

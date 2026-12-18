@@ -74,13 +74,14 @@ describe('Marketing admin read-only vs editable', () => {
     await waitFor(() => expect(deactivateMock).toHaveBeenCalledWith(21, 'Expired promo'));
   });
 
-  it('editable: Add Discount, Edit and Delete are present (no toggle)', async () => {
+  it('editable: Add Discount, Edit, Delete and the on/off switch are present', async () => {
     render(<Marketing storeId={3} currency="SGD" adminMerchantId={3} />);
     await screen.findAllByText('SAVE10');
 
     expect(screen.getByRole('button', { name: /Add Discount/i })).toBeTruthy();
     expect(screen.getByLabelText('Edit SAVE10')).toBeTruthy();
     expect(screen.getByLabelText('Delete SAVE10')).toBeTruthy();
-    expect(screen.queryByRole('switch', { name: 'Active' })).toBeNull();
+    // The editable list now carries its own on/off switch; an active code reads "Active".
+    expect(screen.getByRole('switch', { name: 'Active' })).toBeTruthy();
   });
 });

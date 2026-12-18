@@ -1,9 +1,13 @@
+import type { CSSProperties } from 'react';
+
 interface ToggleSwitchProps {
   checked: boolean;
   onChange: (checked: boolean) => void;
   label: string;
   description?: string;
   disabled?: boolean;
+  /** Extra style for the clickable row, e.g. a minimum height for a larger tap area. */
+  style?: CSSProperties;
 }
 
 /**
@@ -11,12 +15,12 @@ interface ToggleSwitchProps {
  * visibility, pre-order, etc.). The whole row is clickable; the track+knob is a
  * real `role="switch"` button so it stays keyboard- and screen-reader-accessible.
  */
-export function ToggleSwitch({ checked, onChange, label, description, disabled }: ToggleSwitchProps) {
+export function ToggleSwitch({ checked, onChange, label, description, disabled, style }: ToggleSwitchProps) {
   const toggle = () => { if (!disabled) onChange(!checked); };
   return (
     <div
       onClick={toggle}
-      style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', cursor: disabled ? 'default' : 'pointer' }}
+      style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', cursor: disabled ? 'default' : 'pointer', ...style }}
     >
       <span>
         <span className="text-small" style={{ fontWeight: 600, display: 'block', color: 'var(--text-primary)' }}>{label}</span>
