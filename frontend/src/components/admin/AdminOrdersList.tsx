@@ -150,14 +150,17 @@ export function AdminOrdersList({ range, from, to, onOpenStore, title }: {
       <span className="text-xs" style={{ color: 'var(--text-muted)', fontWeight: 600 }}>{S.ordersList.count(total)}</span>
 
       {error ? <div className="text-small" style={{ color: 'var(--error-color)' }}>{error}</div>
-        : rows.length === 0 ? <div className="text-small" style={{ color: 'var(--text-muted)' }}>{loading ? S.loading : S.ordersList.none}</div>
         : (
-          <div style={{ opacity: loading ? 0.6 : 1 }}>
+          // The Table shows its own row skeleton on the first load; a refetch keeps the
+          // rows on screen, faded, so the list never blanks back to a loading line.
+          <div style={{ opacity: loading && data ? 0.6 : 1 }}>
             <Table
               columns={columns}
               rows={rows}
+              loading={loading}
               getKey={(o) => o.id}
               onRowClick={(o) => onOpenStore(o.shopId)}
+              empty={<div className="text-small" style={{ color: 'var(--text-muted)' }}>{S.ordersList.none}</div>}
               renderCard={(o) => (
                 <>
                   <div style={{ fontWeight: 700, color: 'var(--primary-solid)' }}>#{o.id} · {o.shopName}</div>

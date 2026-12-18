@@ -247,7 +247,6 @@ export const ADMIN_STRINGS = {
   },
 
   loadError: 'Could not load the dashboard.',
-  loading: 'Loading…',
 } as const;
 
 /** Words we never want to see in a label or note, because people do not talk that way. */

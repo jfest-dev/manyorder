@@ -7,6 +7,7 @@ import { formatDateTimeCompact } from '../../lib/adminDatetime';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { waLink } from '../../lib/whatsapp';
 import { Table, type TableColumn } from '../Table';
+import { SkeletonBlock, ListCardSkeleton, useSkeletonDelay } from '../Skeleton';
 import { Chip } from '../Chip';
 import { Button } from '../Button';
 import { Toast } from '../Toast';
@@ -58,6 +59,8 @@ export function FollowupsCard({ summary, onViewAll, onOpenStore, onChanged }: {
 
   const stageCounts = summary?.stageCounts ?? {};
   const top = summary?.top ?? [];
+  // First load only: the parent has not handed down the summary yet.
+  const showSkeleton = useSkeletonDelay(!summary);
 
   return (
     <section style={{ border: '1px solid var(--border-subtle)', borderRadius: 'var(--card-radius)', background: 'var(--bg-card)', boxShadow: 'var(--shadow-card)', padding: 'var(--card-padding)' }}>
@@ -66,7 +69,17 @@ export function FollowupsCard({ summary, onViewAll, onOpenStore, onChanged }: {
       </h3>
 
       {!summary ? (
-        <div className="text-small" style={{ color: 'var(--text-secondary)' }}>{S.loading}</div>
+        // A row of stage chip blocks, then a list card, in the shape of the real card.
+        showSkeleton ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              {Array.from({ length: 5 }).map((_, i) => (
+                <SkeletonBlock key={i} width={88} height={28} radius={999} />
+              ))}
+            </div>
+            <ListCardSkeleton rows={5} />
+          </div>
+        ) : null
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           {/* Three figures: owners, selling, median days to first order. */}
@@ -228,14 +241,16 @@ export function AdminFollowups({ onOpenStore, initialStage }: { onOpenStore: (id
       <span className="text-xs" style={{ color: 'var(--text-muted)', fontWeight: 600 }}>{S.followups.count(total)}</span>
 
       {error ? <div className="text-small" style={{ color: 'var(--error-color)' }}>{error}</div>
-        : rows.length === 0 ? <div className="text-small" style={{ color: 'var(--text-muted)' }}>{loading ? S.loading : S.followups.none}</div>
         : (
-          <div style={{ opacity: loading ? 0.6 : 1 }}>
+          // First load shows the Table row skeleton; a refetch keeps the rows, faded.
+          <div style={{ opacity: loading && data ? 0.6 : 1 }}>
             <Table
               columns={columns}
               rows={rows}
+              loading={loading}
               getKey={(r) => `${r.subjectType}:${r.subjectId}:${r.stage}`}
               onRowClick={(r) => setDetail(r)}
+              empty={<div className="text-small" style={{ color: 'var(--text-muted)' }}>{S.followups.none}</div>}
               renderCard={(r) => (
                 <>
                   <div style={{ fontWeight: 700 }}>{r.name}</div>

@@ -53,13 +53,15 @@ export function AdminOwnersList() {
       <span className="text-xs" style={{ color: 'var(--text-muted)', fontWeight: 600 }}>{S.ownersList.count(total)}</span>
 
       {error ? <div className="text-small" style={{ color: 'var(--error-color)' }}>{error}</div>
-        : rows.length === 0 ? <div className="text-small" style={{ color: 'var(--text-muted)' }}>{loading ? S.loading : S.ownersList.none}</div>
         : (
-          <div style={{ opacity: loading ? 0.6 : 1 }}>
+          // First load shows the Table row skeleton; a refetch keeps the rows, faded.
+          <div style={{ opacity: loading && data ? 0.6 : 1 }}>
             <Table
               columns={columns}
               rows={rows}
+              loading={loading}
               getKey={(o) => o.userId}
+              empty={<div className="text-small" style={{ color: 'var(--text-muted)' }}>{S.ownersList.none}</div>}
               renderCard={(o) => (
                 <>
                   <div style={{ fontWeight: 700 }}>{o.name}</div>

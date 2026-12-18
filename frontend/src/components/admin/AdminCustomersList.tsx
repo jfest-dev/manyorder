@@ -55,14 +55,16 @@ export function AdminCustomersList({ onOpenStore }: { onOpenStore: (id: number) 
       </div>
 
       {error ? <div className="text-small" style={{ color: 'var(--error-color)' }}>{error}</div>
-        : rows.length === 0 ? <div className="text-small" style={{ color: 'var(--text-muted)' }}>{loading ? S.loading : S.customersList.none}</div>
         : (
-          <div style={{ opacity: loading ? 0.6 : 1 }}>
+          // First load shows the Table row skeleton; a refetch keeps the rows, faded.
+          <div style={{ opacity: loading && data ? 0.6 : 1 }}>
             <Table
               columns={columns}
               rows={rows}
+              loading={loading}
               getKey={(s) => s.shopId}
               onRowClick={(s) => onOpenStore(s.shopId)}
+              empty={<div className="text-small" style={{ color: 'var(--text-muted)' }}>{S.customersList.none}</div>}
               renderCard={(s) => (
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
                   <span style={{ color: 'var(--primary-solid)', fontWeight: 600 }}>{s.shopName}</span>

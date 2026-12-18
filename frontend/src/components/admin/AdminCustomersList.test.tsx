@@ -43,4 +43,12 @@ describe('AdminCustomersList', () => {
     fireEvent.click(screen.getByText('Beta').closest('tr')!);
     expect(onOpen).toHaveBeenCalledWith(2);
   });
+
+  it('shows nothing then the table skeleton while first loading, never the loading text', async () => {
+    customersList.mockReset().mockReturnValue(new Promise(() => {})); // never resolves
+    const { container } = render(<AdminCustomersList onOpenStore={vi.fn()} />);
+    expect(container.querySelector('.mo-skeleton')).toBeNull();
+    await waitFor(() => expect(container.querySelectorAll('.mo-table tbody tr').length).toBe(5));
+    expect(screen.queryByText('Loading…')).toBeNull();
+  });
 });

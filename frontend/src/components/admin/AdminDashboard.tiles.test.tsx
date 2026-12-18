@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, cleanup, within } from '@testing-library/react';
+import { render, screen, cleanup, within, waitFor } from '@testing-library/react';
 import { mockMatchMedia } from '../../test-utils/matchMedia';
 
 const dashboard = vi.fn();
@@ -89,5 +89,13 @@ describe('AdminDashboard groups the top tiles under a Summary title', () => {
     const happenedOrders = screen.getByRole('button', { name: new RegExp(`^${S.happened.orders}: 0$`) });
     expect(happenedOrders).not.toBe(totalOrders);
     expect(within(happenedOrders).getByText('Orders')).toBeTruthy();
+  });
+
+  it('shows nothing then stat, chart and list skeletons while first loading, never the loading text', async () => {
+    dashboard.mockReset().mockReturnValue(new Promise(() => {})); // never resolves
+    const { container } = render(<MemoryRouter><AdminDashboard onOpenStore={vi.fn()} metrics={METRICS} /></MemoryRouter>);
+    expect(container.querySelector('.mo-skeleton')).toBeNull();
+    await waitFor(() => expect(container.querySelector('.mo-skeleton')).toBeTruthy());
+    expect(screen.queryByText('Loading…')).toBeNull();
   });
 });

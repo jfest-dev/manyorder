@@ -89,4 +89,12 @@ describe('AdminOrdersList', () => {
     fireEvent.click(screen.getByText('Zed Cafe').closest('tr')!);
     expect(onOpen).toHaveBeenCalledWith(9);
   });
+
+  it('shows nothing then the table skeleton while first loading, never the loading text', async () => {
+    ordersList.mockReset().mockReturnValue(new Promise(() => {})); // never resolves
+    const { container } = render(<AdminOrdersList range="30d" from="" to="" onOpenStore={vi.fn()} />);
+    expect(container.querySelector('.mo-skeleton')).toBeNull();
+    await waitFor(() => expect(container.querySelectorAll('.mo-table tbody tr').length).toBe(5));
+    expect(screen.queryByText('Loading…')).toBeNull();
+  });
 });

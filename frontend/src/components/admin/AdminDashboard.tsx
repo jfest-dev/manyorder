@@ -22,7 +22,7 @@ import { AdminOwnersList } from './AdminOwnersList';
 import { FollowupsCard } from './AdminFollowups';
 import { StatCard } from '../StatCard';
 import { ChartCard } from '../ChartCard';
-import { StatCardSkeleton, ChartCardSkeleton, useSkeletonDelay } from '../Skeleton';
+import { StatCardSkeleton, ChartCardSkeleton, ListCardSkeleton, useSkeletonDelay } from '../Skeleton';
 
 // The four stat-card colours, by meaning (guideline section 7): money and good green,
 // counts, orders and owners blue, warnings amber, cancelled and bad red.
@@ -145,14 +145,15 @@ export function AdminDashboard({ onOpenStore, onOpenActivity, onOpenMerchants, o
       <Dates value={rangeValue} onChange={setRangeValue} customMsg={customMsg} />
       {error ? <p className="text-small" style={{ color: 'var(--error-color)' }}>{error}</p>
         : !data ? (
-          // Skeleton in the shape of the real content (stat cards, then the chart card).
-          // Nothing for the first 300ms, so a fast load never flashes grey.
+          // Skeleton in the shape of the real content (stat cards, the chart card, then a
+          // list card). Nothing for the first 300ms, so a fast load never flashes grey.
           showSkeleton ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
               <div style={TILE_GRID}>
                 {Array.from({ length: 4 }).map((_, i) => <StatCardSkeleton key={i} />)}
               </div>
               <ChartCardSkeleton />
+              <ListCardSkeleton />
             </div>
           ) : null
         )
@@ -255,9 +256,12 @@ function DrillDown({ open, shops, range, from, to, periodLabel, onOpenStore }: {
   shops: AdminMerchantSummary[] | null;
   range: AdminDashboardRange; from: string; to: string; periodLabel: string; onOpenStore: (id: number) => void;
 }) {
+  // Hold the drill-down list skeleton back 300ms, so a quick shops load never flashes grey.
+  const showDrillSkeleton = useSkeletonDelay(open != null && shops == null);
   if (!open) return null;
   const box: React.CSSProperties = { border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-medium)', background: 'var(--bg-card)', padding: 14 };
-  const loading = <div className="text-xs" style={{ color: 'var(--text-muted)' }}>{S.loading}</div>;
+  // While the drill-down's shops list loads, a list card skeleton stands in for it.
+  const loading = showDrillSkeleton ? <ListCardSkeleton rows={5} /> : null;
 
   // Active, Shops, Suspended and Protected all open the same shops list, with the matching
   // filter preselected, so the list total always equals the tile's number.
@@ -265,11 +269,12 @@ function DrillDown({ open, shops, range, from, to, periodLabel, onOpenStore }: {
     const chip = open === 'shops' ? 'all' : open;
     // Key by the chip so switching between these tiles re-opens the list on the matching
     // filter (the initial chip is applied on mount), not whichever one was open before.
-    return <div style={box}>{shops == null ? loading : <AdminShopsList key={chip} shops={shops} initialChip={chip} onOpenStore={onOpenStore} />}</div>;
+    if (shops == null) return loading;
+    return <div style={box}><AdminShopsList key={chip} shops={shops} initialChip={chip} onOpenStore={onOpenStore} /></div>;
   }
 
   if (open === 'deleted') {
-    if (shops == null) return <div style={box}>{loading}</div>;
+    if (shops == null) return loading;
     return <div style={box}><AdminDeletedList shops={shops} /></div>;
   }
   if (open === 'customers') {

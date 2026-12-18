@@ -111,9 +111,11 @@ describe('FollowupsCard (dashboard)', () => {
     expect(onViewAll).toHaveBeenCalledWith();
   });
 
-  it('tolerates a missing summary without crashing', () => {
-    render(<FollowupsCard summary={undefined} onViewAll={vi.fn()} onOpenStore={vi.fn()} onChanged={vi.fn()} />);
+  it('tolerates a missing summary, showing a chip and list skeleton without crashing', async () => {
+    const { container } = render(<FollowupsCard summary={undefined} onViewAll={vi.fn()} onOpenStore={vi.fn()} onChanged={vi.fn()} />);
     expect(screen.getByText('Owners who need help')).toBeTruthy();
+    await waitFor(() => expect(container.querySelector('.mo-skeleton')).toBeTruthy());
+    expect(screen.queryByText('Loading…')).toBeNull();
   });
 });
 
@@ -418,5 +420,13 @@ describe('Per-stage WhatsApp message', () => {
     await user.click(screen.getByText('Ben Shop'));
     await user.click(screen.getByRole('button', { name: 'Send email' }));
     expect(screen.queryByText('Did you send the message?')).toBeNull();
+  });
+
+  it('shows nothing then the table skeleton while first loading, never the loading text', async () => {
+    followups.mockReset().mockReturnValue(new Promise(() => {})); // never resolves
+    const { container } = render(<AdminFollowups onOpenStore={vi.fn()} />);
+    expect(container.querySelector('.mo-skeleton')).toBeNull();
+    await waitFor(() => expect(container.querySelectorAll('.mo-table tbody tr').length).toBe(5));
+    expect(screen.queryByText('Loading…')).toBeNull();
   });
 });

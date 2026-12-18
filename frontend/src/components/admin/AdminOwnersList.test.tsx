@@ -40,4 +40,12 @@ describe('AdminOwnersList', () => {
     await user.type(screen.getByLabelText('Search owners'), 'ann');
     await waitFor(() => expect(ownersList).toHaveBeenCalledWith(expect.objectContaining({ q: 'ann', page: 1 })));
   });
+
+  it('shows nothing then the table skeleton while first loading, never the loading text', async () => {
+    ownersList.mockReset().mockReturnValue(new Promise(() => {})); // never resolves
+    const { container } = render(<AdminOwnersList />);
+    expect(container.querySelector('.mo-skeleton')).toBeNull();
+    await waitFor(() => expect(container.querySelectorAll('.mo-table tbody tr').length).toBe(5));
+    expect(screen.queryByText('Loading…')).toBeNull();
+  });
 });
