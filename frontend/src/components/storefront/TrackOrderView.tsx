@@ -173,7 +173,7 @@ export function TrackOrderView() {
           rel="noopener noreferrer"
           style={{ width: '100%', height: 48, borderRadius: 12, border: '1.5px solid #25D366', background: 'white', color: '#075E54', fontSize: 15, fontWeight: 700, textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
         >
-          <WhatsAppIcon size={18} color="#075E54" /> Contact {data.storeName} on WhatsApp
+          <WhatsAppIcon size={18} color="#075E54" /> Message on WhatsApp
         </a>
       )}
     </>,

@@ -208,7 +208,7 @@ export function StorefrontView({
   const shareToastTimer = useRef<number | undefined>(undefined);
 
   // After Hide, the card is replaced in the same spot by a short grey note that
-  // clears itself after about 4 seconds.
+  // clears itself after about 8 seconds.
   const [showHiddenNote, setShowHiddenNote] = useState(false);
   const hiddenNoteTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => { if (hiddenNoteTimer.current) window.clearTimeout(hiddenNoteTimer.current); }, []);
@@ -216,7 +216,7 @@ export function StorefrontView({
     onDismissRecentOrder?.();
     setShowHiddenNote(true);
     if (hiddenNoteTimer.current) window.clearTimeout(hiddenNoteTimer.current);
-    hiddenNoteTimer.current = window.setTimeout(() => setShowHiddenNote(false), 4000);
+    hiddenNoteTimer.current = window.setTimeout(() => setShowHiddenNote(false), 8000);
   };
 
   const flashCopied = () => {

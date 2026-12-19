@@ -129,9 +129,9 @@ describe('TrackOrderView', () => {
     }
   });
 
-  it('Contact opens a WhatsApp chat in the outlined style, no token', async () => {
+  it('Message on WhatsApp opens a chat in the outlined style, no token', async () => {
     renderAt('tok123');
-    const link = await screen.findByRole('link', { name: /Contact Kiri Brew on WhatsApp/i });
+    const link = await screen.findByRole('link', { name: /Message on WhatsApp/i });
     const href = link.getAttribute('href') ?? '';
     expect(href.startsWith('https://wa.me/6591234567')).toBe(true);
     expect(decodeURIComponent(href)).toContain("Hi Kiri Brew, I'm checking on order #12.");

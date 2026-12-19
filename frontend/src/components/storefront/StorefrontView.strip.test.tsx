@@ -66,7 +66,7 @@ describe('StorefrontView recent-order strip card', () => {
     expect(container).toBeTruthy();
   });
 
-  it('replaces the card with a note after Hide that clears itself after about 4 seconds', () => {
+  it('replaces the card with a note after Hide that clears itself after about 8 seconds', () => {
     vi.useFakeTimers();
     try {
       renderView({ recentOrder: recent, onOpenRecentOrder: vi.fn(), onDismissRecentOrder: vi.fn() });
@@ -75,7 +75,10 @@ describe('StorefrontView recent-order strip card', () => {
       expect(screen.queryByText('Your order #128')).toBeNull();
       const note = screen.getByText('Hidden. You can find your order under My order.');
       expect(note.style.color).toBe('rgb(107, 107, 107)'); // #6B6B6B
-      // It disappears on its own after about 4 seconds.
+      // Still there at 4 seconds (longer than the old timing).
+      act(() => { vi.advanceTimersByTime(4000); });
+      expect(screen.queryByText('Hidden. You can find your order under My order.')).toBeTruthy();
+      // Gone by about 8 seconds.
       act(() => { vi.advanceTimersByTime(4000); });
       expect(screen.queryByText('Hidden. You can find your order under My order.')).toBeNull();
     } finally {
