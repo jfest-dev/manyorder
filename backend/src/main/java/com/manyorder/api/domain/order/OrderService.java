@@ -64,22 +64,19 @@ public class OrderService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
     }
 
-    /** Unseen new-order count for one store: storefront orders (not the merchant's
-     *  own manual entries), not cancelled, placed since the Orders screen was last
-     *  opened. Drives the sidebar badge. */
-    /** "Never opened Orders" (null lastOrdersViewedAt) → everything counts. A real
-     *  far-past timestamp stands in for null so the query binds a typed parameter. */
-    private static final LocalDateTime NEVER_VIEWED = LocalDateTime.of(1970, 1, 1, 0, 0);
-
+    /** How many orders are still waiting for the merchant to act: storefront orders
+     *  (not the merchant's own manual entries) still in the first status (PENDING).
+     *  Not tied to the "seen" timestamp, so it drops only when the merchant moves an
+     *  order out of PENDING (confirm, cancel, ...). Drives the order part of the
+     *  sidebar badge. */
     @Transactional(readOnly = true)
-    public long unseenOrderCount(Merchant merchant) {
-        LocalDateTime since = merchant.getLastOrdersViewedAt() != null
-                ? merchant.getLastOrdersViewedAt()
-                : NEVER_VIEWED;
-        return orderRepository.countUnseen(merchant, OrderSource.STOREFRONT, OrderStatus.CANCELLED, since);
+    public long pendingOrderCount(Merchant merchant) {
+        return orderRepository.countPending(merchant, OrderSource.STOREFRONT, OrderStatus.PENDING);
     }
 
-    /** Mark this store's orders as seen (stamps now), so the badge clears to 0. */
+    /** Stamp "orders last viewed" now. The order part of the badge no longer depends
+     *  on this (it counts PENDING orders), but the new WhatsApp request part still
+     *  measures against it, so this stays and clears that part. */
     @Transactional
     public void markOrdersSeen(Merchant merchant) {
         merchant.setLastOrdersViewedAt(LocalDateTime.now());

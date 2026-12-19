@@ -16,10 +16,13 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * The sidebar "new orders" badge: per-store unseen count (storefront orders since
- * the Orders screen was last opened) via /merchant/orders/unseen-counts, cleared
- * by /merchant/stores/{id}/orders/mark-seen. Manual and cancelled orders don't
- * count; counts are isolated per store; staff see only their own store.
+ * The sidebar "needs attention" badge: per-store count of storefront orders still
+ * waiting for the merchant to act (PENDING) plus new WhatsApp requests, via
+ * /merchant/orders/unseen-counts. The order part is not tied to the "seen" timestamp:
+ * it drops only when an order leaves PENDING (confirm, cancel, ...), so mark-seen no
+ * longer changes it; the WhatsApp request part is still cleared by mark-seen. Manual
+ * and cancelled orders don't count; counts are isolated per store and per owner; staff
+ * see only their own store.
  */
 class OrderBadgeIntegrationTest extends IntegrationTestBase {
 
@@ -69,11 +72,15 @@ class OrderBadgeIntegrationTest extends IntegrationTestBase {
                 .andExpect(status().is(expectedStatus));
     }
 
-    private void cancel(String token, long storeId, long orderId) throws Exception {
+    private void setStatus(String token, long storeId, long orderId, String status) throws Exception {
         mockMvc.perform(patch("/merchant/stores/" + storeId + "/orders/" + orderId + "/status")
                         .header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(Map.of("status", "CANCELLED"))))
+                        .content(objectMapper.writeValueAsString(Map.of("status", status))))
                 .andExpect(status().isOk());
+    }
+
+    private void cancel(String token, long storeId, long orderId) throws Exception {
+        setStatus(token, storeId, orderId, "CANCELLED");
     }
 
     /** Set this store's checkout mode and WhatsApp number (so it can take requests). */
@@ -132,7 +139,7 @@ class OrderBadgeIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
-    void markSeen_zeroesCount_andLaterOrdersCountAgain() throws Exception {
+    void markSeen_doesNotChangeTheOrderCount() throws Exception {
         String token = registerAndGetToken("badge-seen@test.com", "MERCHANT", null);
         long storeId = createStore(token, "Seen", "badge-seen-store");
         long productId = createProduct(token, storeId, 100);
@@ -140,11 +147,56 @@ class OrderBadgeIntegrationTest extends IntegrationTestBase {
         placeStorefrontOrder(storeId, productId, "+6594444444");
         assertEquals(1, unseenCount(token, storeId));
 
+        // Opening the Orders screen (mark-seen) no longer clears the order count: the
+        // order is still PENDING, so it still needs the merchant to act.
         markSeen(token, storeId, 200);
-        assertEquals(0, unseenCount(token, storeId), "opening Orders clears the badge");
+        assertEquals(1, unseenCount(token, storeId), "mark-seen leaves still-pending orders counted");
+    }
 
-        placeStorefrontOrder(storeId, productId, "+6595555555");
-        assertEquals(1, unseenCount(token, storeId), "an order after mark-seen is unseen again");
+    @Test
+    void confirmingAnOrder_lowersTheCount() throws Exception {
+        String token = registerAndGetToken("badge-confirm@test.com", "MERCHANT", null);
+        long storeId = createStore(token, "Confirm", "badge-confirm-store");
+        long productId = createProduct(token, storeId, 100);
+
+        long orderId = placeStorefrontOrder(storeId, productId, "+6594440000");
+        assertEquals(1, unseenCount(token, storeId));
+        // Moving the order out of PENDING is what drops the badge.
+        setStatus(token, storeId, orderId, "CONFIRMED");
+        assertEquals(0, unseenCount(token, storeId), "a confirmed order no longer waits for the merchant");
+    }
+
+    @Test
+    void confirmedAndCompletedOrders_areNotCounted() throws Exception {
+        String token = registerAndGetToken("badge-done@test.com", "MERCHANT", null);
+        long storeId = createStore(token, "Done", "badge-done-store");
+        long productId = createProduct(token, storeId, 100);
+
+        long a = placeStorefrontOrder(storeId, productId, "+6594441111");
+        long b = placeStorefrontOrder(storeId, productId, "+6594442222");
+        assertEquals(2, unseenCount(token, storeId));
+        setStatus(token, storeId, a, "CONFIRMED");
+        setStatus(token, storeId, b, "CONFIRMED");
+        setStatus(token, storeId, b, "PREPARING");
+        setStatus(token, storeId, b, "READY");
+        setStatus(token, storeId, b, "COMPLETED");
+        assertEquals(0, unseenCount(token, storeId), "neither a confirmed nor a completed order counts");
+    }
+
+    @Test
+    void anotherMerchantsOrders_areNotCounted() throws Exception {
+        String me = registerAndGetToken("badge-mine@test.com", "MERCHANT", null);
+        long myStore = createStore(me, "Mine", "badge-mine-store");
+        long myProduct = createProduct(me, myStore, 100);
+
+        String other = registerAndGetToken("badge-theirs@test.com", "MERCHANT", null);
+        long theirStore = createStore(other, "Theirs", "badge-theirs-store");
+        long theirProduct = createProduct(other, theirStore, 100);
+        placeStorefrontOrder(theirStore, theirProduct, "+6594443333"); // their pending order
+
+        assertEquals(0, unseenCount(me, myStore), "another owner's pending order never counts here");
+        placeStorefrontOrder(myStore, myProduct, "+6594444444");
+        assertEquals(1, unseenCount(me, myStore), "only my own store's pending orders count");
     }
 
     @Test
@@ -165,9 +217,10 @@ class OrderBadgeIntegrationTest extends IntegrationTestBase {
         assertEquals(1, unseenCount(token, storeA));
         assertEquals(2, unseenCount(token, storeB));
 
-        // Marking store A seen doesn't touch store B.
+        // Mark-seen no longer changes the order count (the orders are still pending),
+        // and one store's count never affects another's.
         markSeen(token, storeA, 200);
-        assertEquals(0, unseenCount(token, storeA));
+        assertEquals(1, unseenCount(token, storeA));
         assertEquals(2, unseenCount(token, storeB));
     }
 
@@ -254,10 +307,12 @@ class OrderBadgeIntegrationTest extends IntegrationTestBase {
         assertEquals(storeA, arr.get(0).get("storeId").asLong());
         assertEquals(1, arr.get(0).get("count").asLong());
 
-        // Staff may clear their own store, but not another store. Non-members get
-        // 404 (the app hides store existence), same as reading that store's orders.
+        // Staff may mark their own store seen (clears the WhatsApp request part), but
+        // not another store. Non-members get 404 (the app hides store existence), same
+        // as reading that store's orders. Mark-seen does not change the pending order
+        // count, so their store's one pending order still counts afterwards.
         markSeen(staff, storeA, 200);
-        assertEquals(0, unseenCount(staff, storeA));
+        assertEquals(1, unseenCount(staff, storeA));
         markSeen(staff, storeB, 404);
     }
 }

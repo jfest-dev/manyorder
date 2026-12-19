@@ -66,15 +66,17 @@ public class MerchantOrderOverviewController {
         return orderStreamService.open(user.getId(), storeIds);
     }
 
-    /** The "new" count per accessible store: unseen storefront orders plus new WhatsApp
-     *  requests, both measured since Orders was last opened, so the sidebar dot appears for
-     *  either and clears when the seller opens Orders. */
+    /** The "needs attention" count per accessible store: storefront orders still waiting
+     *  for the merchant to act (PENDING) plus new WhatsApp requests. The order part is not
+     *  tied to the "seen" timestamp, so it drops only when the merchant moves an order out
+     *  of PENDING; the WhatsApp part is still measured since Orders was last opened and
+     *  clears on mark-seen. The path and the response shape are unchanged. */
     @GetMapping("/unseen-counts")
     public List<StoreUnseenCountResponse> unseenCounts(Authentication authentication) {
         User user = currentUserService.require(authentication);
         return accessibleStores(user).stream()
                 .map(store -> new StoreUnseenCountResponse(store.getId(),
-                        orderService.unseenOrderCount(store) + whatsappRequestService.unseenRequestCount(store)))
+                        orderService.pendingOrderCount(store) + whatsappRequestService.unseenRequestCount(store)))
                 .toList();
     }
 

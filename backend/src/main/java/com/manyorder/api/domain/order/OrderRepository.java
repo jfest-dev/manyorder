@@ -54,24 +54,22 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     long countByMerchantAndCustomerAndStatusNot(Merchant merchant, Customer customer, OrderStatus excludedStatus);
 
     /**
-     * Unseen new-order count for the sidebar badge: storefront orders (not the
-     * merchant's own manual entries), not cancelled, placed after {@code since}.
-     * Caller passes a real timestamp for "never viewed" (a far-past epoch) rather
-     * than null: a bare null bound into an "IS NULL" test has no inferable type on
-     * Postgres ("could not determine data type of parameter"), even though H2
-     * tolerates it, so the null branch is kept out of the SQL entirely.
+     * How many orders are still waiting for the merchant to act, for the sidebar
+     * badge: orders of this store placed through the storefront (not the merchant's
+     * own manual entries) that are still in the first status ({@code status}, i.e.
+     * PENDING). It is not tied to any "seen" timestamp, so it drops only when the
+     * merchant moves an order out of that status (confirm, cancel, anything that
+     * leaves PENDING); cancelled orders, being out of PENDING, never count.
      */
     @Query("""
             SELECT COUNT(o) FROM Order o
             WHERE o.merchant = :merchant
               AND o.source = :source
-              AND o.status <> :excludedStatus
-              AND o.createdAt > :since
+              AND o.status = :status
             """)
-    long countUnseen(@Param("merchant") Merchant merchant,
-                     @Param("source") OrderSource source,
-                     @Param("excludedStatus") OrderStatus excludedStatus,
-                     @Param("since") LocalDateTime since);
+    long countPending(@Param("merchant") Merchant merchant,
+                      @Param("source") OrderSource source,
+                      @Param("status") OrderStatus status);
 
     /** Null out the customer FK on this customer's orders before the customer row
      *  is deleted, so past orders survive (their contact snapshot stays intact),
