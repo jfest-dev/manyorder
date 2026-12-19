@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -18,6 +19,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.manyorder.api.domain.customer.Customer;
 import com.manyorder.api.domain.discount.DiscountService;
 import com.manyorder.api.domain.merchant.Merchant;
+import com.manyorder.api.domain.realtime.NewOrderCreatedEvent;
 import com.manyorder.api.domain.merchant.MerchantRepository;
 import com.manyorder.api.domain.order.Order;
 import com.manyorder.api.domain.order.ModifierResolver;
@@ -47,6 +49,7 @@ public class GuestCheckoutController {
     private final OrderService orderService;
     private final DiscountService discountService;
     private final OrderNotificationMailer orderNotificationMailer;
+    private final ApplicationEventPublisher eventPublisher;
 
     public GuestCheckoutController(
             MerchantRepository merchantRepository,
@@ -55,7 +58,8 @@ public class GuestCheckoutController {
             OrderItemRepository orderItemRepository,
             OrderService orderService,
             DiscountService discountService,
-            OrderNotificationMailer orderNotificationMailer) {
+            OrderNotificationMailer orderNotificationMailer,
+            ApplicationEventPublisher eventPublisher) {
         this.merchantRepository = merchantRepository;
         this.productRepository = productRepository;
         this.orderRepository = orderRepository;
@@ -63,6 +67,7 @@ public class GuestCheckoutController {
         this.orderService = orderService;
         this.discountService = discountService;
         this.orderNotificationMailer = orderNotificationMailer;
+        this.eventPublisher = eventPublisher;
     }
 
     @PostMapping("/checkout")
@@ -213,6 +218,14 @@ public class GuestCheckoutController {
             List<Line> all = ready.isEmpty() ? preorder : ready; // exactly one bucket is non-empty
             orders.add(persistOrder(merchant, customer, orderType, request, null, trackingToken,
                     all, combinedSubtotal, deliveryFee, deliveryFeePending, combinedDiscount, deliveryDiscount, freeDeliveryApplied, discountCode));
+        }
+
+        // Tell any live merchant screen a new order arrived: one tiny event per
+        // order (so a split checkout fires twice). Published inside the transaction
+        // but delivered only after it commits (AFTER_COMMIT), so the row is visible
+        // on reload; a delivery failure can never affect this checkout.
+        for (Order o : orders) {
+            eventPublisher.publishEvent(new NewOrderCreatedEvent(merchant.getId(), o.getId(), o.getId()));
         }
 
         // Notify the merchant, if they've opted in. Best-effort and isolated: the

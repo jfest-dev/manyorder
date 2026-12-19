@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -11,6 +12,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.manyorder.api.domain.customer.Customer;
 import com.manyorder.api.domain.customer.CustomerRepository;
+import com.manyorder.api.domain.realtime.NewOrderCreatedEvent;
 import com.manyorder.api.domain.merchant.Merchant;
 import com.manyorder.api.util.PhoneNumbers;
 import com.manyorder.api.domain.merchant.MerchantRepository;
@@ -30,19 +32,22 @@ public class OrderService {
     private final CustomerRepository customerRepository;
     private final OrderItemRepository orderItemRepository;
     private final ProductRepository productRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     public OrderService(
             OrderRepository orderRepository,
             MerchantRepository merchantRepository,
             CustomerRepository customerRepository,
             OrderItemRepository orderItemRepository,
-            ProductRepository productRepository) {
+            ProductRepository productRepository,
+            ApplicationEventPublisher eventPublisher) {
 
         this.orderRepository = orderRepository;
         this.merchantRepository = merchantRepository;
         this.customerRepository = customerRepository;
         this.orderItemRepository = orderItemRepository;
         this.productRepository = productRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     // ---- Merchant / staff (store already authorized) ----
@@ -121,7 +126,12 @@ public class OrderService {
         order.setSubtotal(subtotal);
         order.setDeliveryFee(fee);
         order.setTotalAmount(subtotal.add(fee).max(BigDecimal.ZERO));
-        return toResponse(orderRepository.save(order));
+        Order saved = orderRepository.save(order);
+        // Tell any live merchant screen a new order arrived (manual entry, WhatsApp
+        // conversion and admin creation all run through here). Delivered only after
+        // this transaction commits, and a delivery failure can never fail the order.
+        eventPublisher.publishEvent(new NewOrderCreatedEvent(merchant.getId(), saved.getId(), saved.getId()));
+        return toResponse(saved);
     }
 
     /**
