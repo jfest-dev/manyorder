@@ -1,10 +1,12 @@
-import { useState } from 'react';
-import { CheckCircle2, Copy, Check } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { CheckCircle2 } from 'lucide-react';
 import { WhatsAppIcon } from '../icons/WhatsAppIcon';
 import { formatMoney } from '../../lib/currency';
 import { orderSummaryLines, waLink, type WaOrderSection } from '../../lib/whatsapp';
-import { OrderStatusBadge } from '../StatusBadge';
-import type { PublicStoreResponse, GuestCheckoutResult, GuestCheckoutOrderSummary, OrderStatus } from '../../lib/api';
+import { copyText } from '../../lib/copyText';
+import { OrderProgress, CancelledNotice, isCancelled } from './OrderProgress';
+import { storefrontApi } from '../../lib/api';
+import type { PublicStoreResponse, GuestCheckoutResult, GuestCheckoutOrderSummary } from '../../lib/api';
 
 interface OrderConfirmationViewProps {
   result: GuestCheckoutResult;
@@ -12,15 +14,6 @@ interface OrderConfirmationViewProps {
   onBackToShop: () => void;
   /** Heading over the receipt - "Order placed!" post-checkout, "Your order" on recall/lookup. */
   heading?: string;
-}
-
-const ORDER_STATUSES: readonly string[] = [
-  'PENDING', 'CONFIRMED', 'PREPARING', 'READY', 'OUT_FOR_DELIVERY', 'DELIVERED', 'COMPLETED', 'CANCELLED',
-];
-
-/** The public result types status as a plain string; narrow it for the badge, defaulting to PENDING. */
-function toOrderStatus(status: string): OrderStatus {
-  return (ORDER_STATUSES.includes(status) ? status : 'PENDING') as OrderStatus;
 }
 
 function kindLabel(kind: GuestCheckoutOrderSummary['kind']): string | null {
@@ -91,26 +84,43 @@ export function OrderConfirmationView({ result, store, onBackToShop, heading = '
   const orders = resolveOrders(result);
   const split = orders.length > 1;
 
-  const [copied, setCopied] = useState(false);
   const orderNumbers = orders.map((o) => `#${o.orderId}`).join(split ? ' and ' : '');
-  const copyNumbers = async () => {
-    try {
-      await navigator.clipboard.writeText(orders.map((o) => o.orderId).join(', '));
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1500);
-    } catch { /* clipboard blocked - the number is on screen to copy manually */ }
-  };
+  const delivery = result.fulfilmentMethod === 'DELIVERY';
+
+  // Live status per order: drawn at once from the checkout result, then refreshed
+  // from the tracking endpoint (when there is a token) every 60 seconds.
+  const [liveStatus, setLiveStatus] = useState<Record<number, string>>(
+    () => Object.fromEntries(orders.map((o) => [o.orderId, o.orderStatus])),
+  );
+  useEffect(() => {
+    const token = result.trackingToken;
+    if (!token) return;
+    let cancelled = false;
+    const refresh = async () => {
+      try {
+        const res = await storefrontApi.trackOrder(token);
+        if (cancelled) return;
+        setLiveStatus((prev) => {
+          const next = { ...prev };
+          for (const o of res.orders) next[o.orderNumber] = o.status;
+          return next;
+        });
+      } catch {
+        /* keep the last known status: a failed refresh shows nothing scary */
+      }
+    };
+    const id = window.setInterval(refresh, 60_000);
+    return () => { cancelled = true; window.clearInterval(id); };
+  }, [result.trackingToken]);
 
   // Private tracking link, built from the current site address (works on localhost and live).
   const trackingUrl = result.trackingToken ? `${window.location.origin}/track/${result.trackingToken}` : null;
-  const [linkCopied, setLinkCopied] = useState(false);
+  const [copyState, setCopyState] = useState<'idle' | 'done' | 'failed'>('idle');
   const copyTrackingLink = async () => {
     if (!trackingUrl) return;
-    try {
-      await navigator.clipboard.writeText(trackingUrl);
-      setLinkCopied(true);
-      window.setTimeout(() => setLinkCopied(false), 1500);
-    } catch { /* clipboard blocked - the link is on screen to copy manually */ }
+    const ok = await copyText(trackingUrl);
+    setCopyState(ok ? 'done' : 'failed');
+    window.setTimeout(() => setCopyState('idle'), 1500);
   };
 
   return (
@@ -127,29 +137,38 @@ export function OrderConfirmationView({ result, store, onBackToShop, heading = '
           </span>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <span style={{ fontSize: '26px', fontWeight: 800 }}>{orderNumbers}</span>
-            <button onClick={copyNumbers} aria-label="Copy order number"
-              style={{ display: 'flex', alignItems: 'center', gap: '4px', height: '32px', padding: '0 10px', borderRadius: '8px', border: '1px solid var(--border-subtle)', background: 'white', color: copied ? '#047857' : 'var(--text-secondary)', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}>
-              {copied ? <><Check size={15} /> Copied</> : <><Copy size={15} /> Copy</>}
-            </button>
           </div>
-          {!split && <OrderStatusBadge status={toOrderStatus(orders[0].orderStatus)} />}
+        </div>
+
+        {/* Live progress, under the order number: one bar per order, a red notice
+            when cancelled. Same component as the track order page. */}
+        <div style={{ marginTop: '16px', maxWidth: '360px', marginInline: 'auto', display: 'flex', flexDirection: 'column', gap: '14px', textAlign: 'left' }}>
+          {orders.map((o) => {
+            const status = liveStatus[o.orderId] ?? o.orderStatus;
+            const label = kindLabel(o.kind);
+            return (
+              <div key={o.orderId}>
+                {split && (
+                  <div style={{ fontSize: '12px', fontWeight: 700, marginBottom: '8px', textAlign: 'center' }}>
+                    Order #{o.orderId}{label ? ` · ${label}` : ''}
+                  </div>
+                )}
+                {isCancelled(status) ? <CancelledNotice /> : <OrderProgress status={status} delivery={delivery} />}
+              </div>
+            );
+          })}
         </div>
 
         {trackingUrl && (
-          <div style={{ marginTop: '16px', maxWidth: '340px', marginInline: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
-            {/* Main action: the black Place-order-style button, opened in the same tab. */}
-            <a href={trackingUrl} rel="noopener noreferrer"
-              style={{ width: '100%', height: '48px', borderRadius: '12px', background: 'var(--primary-solid)', color: 'white', fontSize: '15px', fontWeight: 700, textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              Track my order
-            </a>
-            <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: 0 }}>
-              Save this link or take a screenshot. You can come back to it any time.
-            </p>
+          <div style={{ marginTop: '16px', maxWidth: '340px', marginInline: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' }}>
             {/* Plain text button, not a boxed control, so the link can still be copied. */}
             <button onClick={copyTrackingLink} aria-label="Copy link"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: 0, border: 'none', background: 'none', color: linkCopied ? '#047857' : 'var(--text-secondary)', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>
-              {linkCopied ? <><Check size={15} /> Copied</> : <><Copy size={15} /> Copy link</>}
+              style={{ padding: 0, border: 'none', background: 'none', color: copyState === 'failed' ? '#B91C1C' : copyState === 'done' ? '#047857' : 'var(--text-primary)', fontSize: '14px', fontWeight: 700, cursor: 'pointer' }}>
+              {copyState === 'done' ? 'Copied' : copyState === 'failed' ? "Couldn't copy" : 'Copy link'}
             </button>
+            <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: 0 }}>
+              Save this link to check on your order later.
+            </p>
           </div>
         )}
       </div>
@@ -167,9 +186,8 @@ export function OrderConfirmationView({ result, store, onBackToShop, heading = '
           return (
             <section key={o.orderId} style={{ background: 'white', border: '1px solid var(--border-subtle)', borderRadius: 'var(--card-radius)', boxShadow: 'var(--shadow-card)', padding: '14px' }}>
               {split && (
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '8px' }}>
+                <div style={{ marginBottom: '8px' }}>
                   <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-primary)' }}>Order #{o.orderId}{label ? ` · ${label}` : ''}</span>
-                  <OrderStatusBadge status={toOrderStatus(o.orderStatus)} />
                 </div>
               )}
               {o.items.map((it, i) => (
@@ -232,7 +250,7 @@ export function OrderConfirmationView({ result, store, onBackToShop, heading = '
 
         {waUrl && (
           <p style={{ fontSize: '12px', color: 'var(--text-secondary)', textAlign: 'center', margin: 0 }}>
-            Optional: message the store on WhatsApp to confirm your order, or to ask them anything.
+            Want to confirm or ask the store something? Message them on WhatsApp.
           </p>
         )}
       </div>

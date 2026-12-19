@@ -5,86 +5,10 @@ import { formatMoney } from '../../lib/currency';
 import { waLink } from '../../lib/whatsapp';
 import { WhatsAppIcon } from '../icons/WhatsAppIcon';
 import { SkeletonBlock, useSkeletonDelay } from '../Skeleton';
+import { OrderProgress, CancelledNotice } from './OrderProgress';
 
 function kindLabel(kind: string): string | null {
   return kind === 'READY' ? 'Ready now' : kind === 'PREORDER' ? 'Pre-order' : null;
-}
-
-// One shared rank for every status, so a step is "done" once the order has
-// reached a status at or past the status that step stands for.
-const STATUS_RANK: Record<string, number> = {
-  PENDING: 0, CONFIRMED: 1, PREPARING: 2, READY: 3, OUT_FOR_DELIVERY: 4, DELIVERED: 5, COMPLETED: 6,
-};
-// Pickup never goes out for delivery, so READY (prepared and waiting) is its last step.
-const PICKUP_STEPS = [
-  { label: 'Received', rank: 0 },
-  { label: 'Confirmed', rank: 1 },
-  { label: 'Preparing', rank: 2 },
-  { label: 'Ready', rank: 3 },
-];
-// Delivery has no Ready step: a READY delivery order (rank 3) still shows Preparing
-// as the furthest reached step, with Out for delivery next.
-const DELIVERY_STEPS = [
-  { label: 'Received', rank: 0 },
-  { label: 'Confirmed', rank: 1 },
-  { label: 'Preparing', rank: 2 },
-  { label: 'Out for delivery', rank: 4 },
-  { label: 'Delivered', rank: 5 },
-];
-
-const BLACK = '#000000';
-
-/**
- * Round-dot progress bar for one order. Done dots and the lines into them are
- * black, the current dot is a black ring with a bold label, later dots are a
- * grey outline. DELIVERED and COMPLETED mean every step is done (no ring).
- */
-function OrderProgress({ status, delivery }: { status: string; delivery: boolean }) {
-  const steps = delivery ? DELIVERY_STEPS : PICKUP_STEPS;
-  const rank = STATUS_RANK[status] ?? 0;
-  const allDone = status === 'COMPLETED' || status === 'DELIVERED';
-  // The active step is the furthest one the order's status has reached.
-  let active = 0;
-  for (let i = 0; i < steps.length; i++) if (steps[i].rank <= rank) active = i;
-
-  return (
-    <div style={{ display: 'flex', alignItems: 'flex-start' }}>
-      {steps.map((s, i) => {
-        const done = allDone || i < active;
-        const current = !allDone && i === active;
-        // Segment into step i is black once step i-1 is complete (i <= active);
-        // segment out of step i is black once step i itself is complete (i < active).
-        const leftBlack = allDone || i <= active;
-        const rightBlack = allDone || i < active;
-        const dot = done
-          ? { background: BLACK, border: 'none' }
-          : current
-            ? { background: 'white', border: `2px solid ${BLACK}` }
-            : { background: 'white', border: '1px solid var(--border-subtle)' };
-        return (
-          <div key={s.label} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-            <div style={{ position: 'relative', width: '100%', height: 18, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              {i > 0 && <span aria-hidden="true" style={{ position: 'absolute', left: 0, right: '50%', top: '50%', height: 2, transform: 'translateY(-50%)', background: leftBlack ? BLACK : 'var(--border-subtle)' }} />}
-              {i < steps.length - 1 && <span aria-hidden="true" style={{ position: 'absolute', left: '50%', right: 0, top: '50%', height: 2, transform: 'translateY(-50%)', background: rightBlack ? BLACK : 'var(--border-subtle)' }} />}
-              <span aria-hidden="true" style={{ position: 'relative', zIndex: 1, width: 18, height: 18, borderRadius: 999, boxSizing: 'border-box', ...dot }} />
-            </div>
-            <span style={{ fontSize: 11, lineHeight: 1.2, marginTop: 6, textAlign: 'center', fontWeight: current ? 700 : 400, color: done || current ? 'var(--text-primary)' : 'var(--text-muted)' }}>
-              {s.label}
-            </span>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-/** A calm red notice shown instead of a progress bar for a cancelled order. */
-function CancelledNotice() {
-  return (
-    <div style={{ background: '#FEE2E2', color: '#B91C1C', borderRadius: 'var(--card-radius)', padding: '12px 14px', fontSize: 13, fontWeight: 600 }}>
-      This order was cancelled
-    </div>
-  );
 }
 
 /** Adds a <meta name> to <head> for the lifetime of the component, then removes it. */
