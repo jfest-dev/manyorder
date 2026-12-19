@@ -13,7 +13,7 @@ import { TrackOrderView } from './TrackOrderView';
 import { ApiError } from '../../lib/api';
 
 const RESULT = {
-  storeName: 'Kiri Brew', currency: 'SGD', storePhone: '+65 9123 4567',
+  storeName: 'Kiri Brew', storeSlug: 'kiri-brew', currency: 'SGD', storePhone: '+65 9123 4567',
   orderType: 'PICKUP', notes: null, orderNumbers: [12],
   subtotal: 10, deliveryFee: 0, deliveryFeePending: false, discount: 0, total: 10,
   orders: [{
@@ -146,6 +146,19 @@ describe('TrackOrderView', () => {
     renderAt('tok123');
     await screen.findByText('Order #12');
     expect(screen.queryByRole('link', { name: /on WhatsApp/i })).toBeNull();
+  });
+
+  it('shows a Back to shop button linking to the shop when a slug is present', async () => {
+    renderAt('tok123');
+    const back = await screen.findByRole('link', { name: 'Back to shop' });
+    expect(back.getAttribute('href')).toBe('/kiri-brew');
+  });
+
+  it('hides the Back to shop button when there is no store slug', async () => {
+    trackOrder.mockReset().mockResolvedValue({ ...RESULT, storeSlug: '' });
+    renderAt('tok123');
+    await screen.findByText('Order #12');
+    expect(screen.queryByRole('link', { name: 'Back to shop' })).toBeNull();
   });
 
   it('shows "To be confirmed" for a pending delivery fee', async () => {

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { storefrontApi, ApiError, type TrackingResult } from '../../lib/api';
 import { formatMoney } from '../../lib/currency';
 import { waLink } from '../../lib/whatsapp';
@@ -115,6 +115,8 @@ export function TrackOrderView() {
   const money = (n: number) => formatMoney(n, data.currency);
   const delivery = data.orderType === 'DELIVERY';
   const fulfilment = delivery ? 'Delivery' : 'Pickup';
+  const whatsappShown = !!data.storePhone && data.orderNumbers.length > 0;
+  const backSlug = (data.storeSlug ?? '').trim();
 
   return wrap(
     <>
@@ -166,15 +168,29 @@ export function TrackOrderView() {
         </>,
       )}
 
-      {data.storePhone && data.orderNumbers.length > 0 && (
-        <a
-          href={waLink(data.storePhone, `Hi ${data.storeName}, I'm checking on order #${data.orderNumbers[0]}.`)}
-          target="_blank"
-          rel="noopener noreferrer"
-          style={{ width: '100%', height: 48, borderRadius: 12, border: '1.5px solid #25D366', background: 'white', color: '#075E54', fontSize: 15, fontWeight: 700, textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
-        >
-          <WhatsAppIcon size={18} color="#075E54" /> Message on WhatsApp
-        </a>
+      {/* Sticky bottom bar: Message on WhatsApp (when the store has a number) and,
+          under it, Back to shop (when the tracking response carried a slug). */}
+      {(whatsappShown || backSlug) && (
+        <div style={{ position: 'sticky', bottom: 0, padding: '16px 0 0', background: 'var(--bg-app)', display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {whatsappShown && (
+            <a
+              href={waLink(data.storePhone as string, `Hi ${data.storeName}, I'm checking on order #${data.orderNumbers[0]}.`)}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ width: '100%', height: 48, borderRadius: 12, border: '1.5px solid #25D366', background: 'white', color: '#075E54', fontSize: 15, fontWeight: 700, textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
+            >
+              <WhatsAppIcon size={18} color="#075E54" /> Message on WhatsApp
+            </a>
+          )}
+          {backSlug && (
+            <Link
+              to={`/${backSlug}`}
+              style={{ height: 44, borderRadius: 12, border: '1px solid var(--primary-solid)', background: 'white', color: 'var(--primary-solid)', fontSize: 14, fontWeight: 600, textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+            >
+              Back to shop
+            </Link>
+          )}
+        </div>
       )}
     </>,
   );

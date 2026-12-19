@@ -1068,6 +1068,8 @@ export interface GuestCheckoutResult {
 /** Privacy-safe public tracking view (no customer phone, email, name or address). */
 export interface TrackingResult {
   storeName: string;
+  /** The store's public URL slug, so the tracking page can link back to the shop. */
+  storeSlug: string;
   currency: string;
   /** Store's public contact number for a WhatsApp handoff; null if none set. */
   storePhone: string | null;
