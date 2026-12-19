@@ -11,6 +11,7 @@ import { CartView } from './CartView';
 import { CheckoutView } from './CheckoutView';
 import { OrderConfirmationView } from './OrderConfirmationView';
 import { OrderLookupView } from './OrderLookupView';
+import { MyOrdersView } from './MyOrdersView';
 import { storefrontTheme } from './storefrontTheme';
 import { StorefrontErrorBoundary } from './StorefrontErrorBoundary';
 import { ShopSkeleton, useSkeletonDelay } from '../Skeleton';
@@ -189,6 +190,8 @@ export function StorefrontApp() {
   };
   const goTrack = () => navigate(`/${slug}/track`);
   const goProduct = (id: number) => navigate(`/${slug}/p/${id}`);
+  // The My order pill: go to the list when any order is saved, else the check form.
+  const goMyOrder = () => navigate(orders.length > 0 ? `/${slug}/orders` : `/${slug}/track`);
 
   // A header "Back" returns to the actual previous screen (pops history), so an
   // edit opened from the cart goes back to the cart, not a fixed default. Falls
@@ -238,7 +241,7 @@ export function StorefrontApp() {
               cartCount={cartCount}
               cartTotal={cartSubtotal}
               onViewCart={goCart}
-              onTrackOrder={goTrack}
+              onMyOrder={goMyOrder}
               recentOrder={stripOrder}
               onOpenRecentOrder={(t) => navigate(`/track/${t}`)}
               onDismissRecentOrder={() => {
@@ -300,6 +303,14 @@ export function StorefrontApp() {
           } />
           <Route path="track" element={
             <OrderLookupView store={store} onBack={goBack} onBackToShop={goShop} />
+          } />
+          <Route path="orders" element={
+            <MyOrdersView
+              orders={orders}
+              onBack={goBack}
+              onOpenOrder={(t) => navigate(`/track/${t}`)}
+              onCheckAnother={goTrack}
+            />
           } />
           <Route path="*" element={<Navigate to={`/${slug}`} replace />} />
         </Routes>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Package, ShoppingBag, Plus, MapPin, Clock, Search, X, Share2, Check, Tag } from 'lucide-react';
+import { Package, ShoppingBag, Plus, MapPin, Clock, Search, X, Share2, Check, Tag, Receipt } from 'lucide-react';
 import { WhatsAppIcon } from '../icons/WhatsAppIcon';
 import { formatMoney } from '../../lib/currency';
 import { cloudinaryImage, cloudinarySrcSet } from '../../lib/cloudinary';
@@ -32,13 +32,13 @@ interface StorefrontViewProps {
    *  to a plain products×qty estimate when omitted (e.g. preview). */
   cartTotal?: number;
   onViewCart?: () => void;
-  /** "Find my order" - re-open a past order's confirmation. Omitted in preview. */
-  onTrackOrder?: () => void;
-  /** The latest order kept for this store (within 7 days), driving the shop strip. */
+  /** The "My order" pill: opens My orders when any order is saved, else the check order form. */
+  onMyOrder?: () => void;
+  /** The newest not-hidden order kept for this store, driving the shop strip. */
   recentOrder?: SavedOrder | null;
   /** Open the saved order's tracking page (same tab). */
   onOpenRecentOrder?: (token: string) => void;
-  /** Forget the saved order (the strip's close button). */
+  /** Hide the strip for the saved order (keeps it in My orders). */
   onDismissRecentOrder?: () => void;
   /** Preview mode (onboarding/edit): render read-only, no cart bar. */
   preview?: boolean;
@@ -47,6 +47,14 @@ interface StorefrontViewProps {
 const ALL = '__all__';
 // Buttons/selection controls use a fixed brand colour, never the store theme.
 const BRAND = 'var(--primary-solid)';
+
+// Cover-band pill (My order, Share): white glass, fully rounded, small bold label.
+const PILL: React.CSSProperties = {
+  display: 'inline-flex', alignItems: 'center', gap: '6px',
+  padding: '8px 12px', borderRadius: '999px', border: 'none', cursor: 'pointer',
+  background: 'rgba(255, 255, 255, 0.92)', color: '#111827', fontSize: '12px', fontWeight: 600,
+  boxShadow: '0 1px 4px rgba(0, 0, 0, 0.15)',
+};
 
 // Normalize a query for the pre-order synonym: lowercase, trim, and drop spaces and
 // hyphens so "pre-order", "pre order" and "preorder" are the same token.
@@ -132,7 +140,7 @@ export function StorefrontView({
   cartCount = 0,
   cartTotal,
   onViewCart,
-  onTrackOrder,
+  onMyOrder,
   recentOrder,
   onOpenRecentOrder,
   onDismissRecentOrder,
@@ -270,23 +278,22 @@ export function StorefrontView({
         paddingTop: 'env(safe-area-inset-top, 0px)', boxSizing: 'content-box',
       }}>
         {!preview && (
-          <button
-            type="button"
-            onClick={shareShop}
-            aria-label="Share shop"
-            style={{
-              position: 'absolute',
-              top: 'calc(env(safe-area-inset-top, 0px) + 24px)',
-              right: 'calc(env(safe-area-inset-right, 0px) + 12px)',
-              display: 'inline-flex', alignItems: 'center', gap: '6px',
-              padding: '8px 12px', borderRadius: '999px', border: 'none', cursor: 'pointer',
-              background: 'rgba(255, 255, 255, 0.92)', color: '#111827', fontSize: '12px', fontWeight: 600,
-              boxShadow: '0 1px 4px rgba(0, 0, 0, 0.15)',
-            }}
-          >
-            {shareCopied ? <Check size={14} /> : <Share2 size={14} />}
-            {shareCopied ? 'Copied' : 'Share'}
-          </button>
+          // My order + Share pills share one right-aligned row so they never
+          // overlap, at any width or if one is hidden.
+          <div style={{
+            position: 'absolute',
+            top: 'calc(env(safe-area-inset-top, 0px) + 24px)',
+            right: 'calc(env(safe-area-inset-right, 0px) + 12px)',
+            display: 'flex', alignItems: 'center', gap: '8px',
+          }}>
+            <button type="button" onClick={() => onMyOrder?.()} aria-label="My order" style={PILL}>
+              <Receipt size={14} /> My order
+            </button>
+            <button type="button" onClick={shareShop} aria-label="Share shop" style={PILL}>
+              {shareCopied ? <Check size={14} /> : <Share2 size={14} />}
+              {shareCopied ? 'Copied' : 'Share'}
+            </button>
+          </div>
         )}
       </div>
 
@@ -580,17 +587,6 @@ export function StorefrontView({
           </div>
         )}
 
-        {!preview && onTrackOrder && (
-          <button
-            onClick={onTrackOrder}
-            style={{
-              alignSelf: 'center', marginTop: '8px', padding: '8px 4px', background: 'none', border: 'none',
-              cursor: 'pointer', fontSize: '12.5px', fontWeight: 500, color: 'var(--text-secondary)', textDecoration: 'underline',
-            }}
-          >
-            Already ordered? Find my order
-          </button>
-        )}
       </div>
 
       {/* Cart bar (brand-black) - shows the running total + item count */}
