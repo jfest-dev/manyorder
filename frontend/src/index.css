@@ -979,3 +979,40 @@ select:autofill {
 .mo-table-card-main { min-width: 0; flex: 1; }
 .mo-table-card-chevron { flex-shrink: 0; display: inline-flex; }
 .mo-table-card-detail { margin-top: 12px; }
+
+/* The shared "new orders" pill (Orders list + global notice). Black fill, white
+   13px bold, fully rounded, 40px high, with a short fade in that respects reduced
+   motion. Positioning lives on each wrapper, not here. */
+.mo-new-order-pill {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 999px;
+  background: var(--primary-solid);
+  color: var(--text-on-dark);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--shadow-overlay);
+  animation: mo-new-order-pill-in 150ms ease-out;
+}
+@keyframes mo-new-order-pill-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .mo-new-order-pill { animation: none; } }
+
+/* The global new-order notice: pinned just below the top bar, centered in the content
+   area, floating over content (height 0, so it never shifts the page) and scrolling
+   with it. Below dialogs and sheets. */
+.mo-order-notice-wrap {
+  position: sticky;
+  top: 8px;
+  z-index: 30;
+  height: 0;
+  overflow: visible;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  padding-top: env(safe-area-inset-top, 0px);
+}

@@ -53,7 +53,7 @@ describe('openOrderStream client', () => {
     });
     await flush();
     expect(fetchImpl).toHaveBeenCalledTimes(1);
-    const [url, init] = fetchImpl.mock.calls[0] as [string, RequestInit];
+    const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toContain('/merchant/orders/stream');
     const headers = init.headers as Record<string, string>;
     expect(headers.Authorization).toBe('Bearer TOK');

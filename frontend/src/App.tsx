@@ -43,6 +43,7 @@ import { useAuth } from './context/AuthContext';
 import { ApiError, storesApi, uploadsApi, ordersApi, StoreResponse } from './lib/api';
 import { useNoindex } from './lib/useNoindex';
 import { useOrderStream } from './hooks/useOrderStream';
+import { NewOrderPill } from './components/NewOrderPill';
 
 type Screen =
   | 'dashboard'
@@ -439,14 +440,46 @@ function MerchantApp() {
   const activeStoreIdRef = useRef(activeStoreId);
   useEffect(() => { activeStoreIdRef.current = activeStoreId; }, [activeStoreId]);
   const bumpOrdersLive = useCallback(() => setOrdersLiveTick((n) => n + 1), []);
+
+  // A short global heads-up (one at a time) shown when a new order arrives and the
+  // merchant is NOT on that store's Orders list. It counts up, fades after 8 seconds,
+  // and tapping it opens that store's Orders.
+  const [orderNotice, setOrderNotice] = useState<{ storeId: string; count: number } | null>(null);
+  const noticeTimer = useRef<number | null>(null);
+  const ORDERS_SCREENS: Screen[] = ['orders-all', 'orders-pending', 'orders-completed'];
+  const showOrderNotice = useCallback((storeId: string) => {
+    setOrderNotice((cur) => (cur && cur.storeId === storeId ? { storeId, count: cur.count + 1 } : { storeId, count: 1 }));
+    if (noticeTimer.current) window.clearTimeout(noticeTimer.current);
+    noticeTimer.current = window.setTimeout(() => setOrderNotice(null), 8000);
+  }, []);
+  useEffect(() => () => { if (noticeTimer.current) window.clearTimeout(noticeTimer.current); }, []);
+
   const handleStreamNewOrder = useCallback((e: { storeId: number }) => {
     refreshUnseenCounts();
-    if (String(e.storeId) === activeStoreIdRef.current) bumpOrdersLive();
-  }, [refreshUnseenCounts, bumpOrdersLive]);
+    const sid = String(e.storeId);
+    const viewingThisStoreOrders =
+      ORDERS_SCREENS.includes(activeScreenRef.current) && activeStoreIdRef.current === sid;
+    if (viewingThisStoreOrders) {
+      bumpOrdersLive(); // the Orders list handles it inline (straight insert or its pill)
+    } else {
+      showOrderNotice(sid); // any other screen, or another store: a heads-up notice
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refreshUnseenCounts, bumpOrdersLive, showOrderNotice]);
   const handleStreamResync = useCallback(() => {
     refreshUnseenCounts();
     bumpOrdersLive();
   }, [refreshUnseenCounts, bumpOrdersLive]);
+
+  // Tap the notice: clear it, switch store if needed, and open that store's Orders.
+  const openOrdersFromNotice = () => {
+    const n = orderNotice;
+    if (!n) return;
+    if (noticeTimer.current) window.clearTimeout(noticeTimer.current);
+    setOrderNotice(null);
+    if (n.storeId !== activeStoreId) handleStoreChange(n.storeId);
+    navigateScreen('orders-all');
+  };
   useOrderStream({
     enabled: !loading && stores.length > 0,
     onNewOrder: handleStreamNewOrder,
@@ -590,12 +623,12 @@ function MerchantApp() {
     }
     const apply = () => {
       setActiveScreen(screen as Screen);
-      // Opening the Orders screen marks that store's orders seen (badge -> 0).
-      // Clear optimistically, then persist and re-sync from the server.
+      // Opening the Orders screen no longer clears the badge: the order part now counts
+      // orders still waiting for the merchant (PENDING) and drops only when one leaves
+      // PENDING. Mark-seen is still called so the WhatsApp request part clears, then the
+      // count is re-synced to its true value (pending orders stay counted).
       if (screen === 'orders-all' && activeStoreId) {
-        const sid = activeStoreId;
-        setUnseenCounts((c) => (c[sid] ? { ...c, [sid]: 0 } : c));
-        ordersApi.markSeen(Number(sid)).then(refreshUnseenCounts).catch(() => {});
+        ordersApi.markSeen(Number(activeStoreId)).then(refreshUnseenCounts).catch(() => {});
       }
     };
     // A registered guard (unsaved edits) intercepts and prompts before leaving.
@@ -724,7 +757,7 @@ function MerchantApp() {
               setActiveScreen('orders-edit');
             }}
             liveTick={ordersLiveTick}
-            onSeen={refreshUnseenCounts}
+            onOrdersChanged={refreshUnseenCounts}
           />
         ) : (
           noStoreFallback
@@ -842,6 +875,21 @@ function MerchantApp() {
 
   const content = renderScreen();
 
+  // The notice names the store only when it is not the active one (a multi store owner
+  // gets a heads-up for a background store).
+  const noticeStoreName = orderNotice && orderNotice.storeId !== activeStoreId
+    ? (stores.find((s) => s.id === orderNotice.storeId)?.name ?? null)
+    : null;
+  const noticeLabel = orderNotice
+    ? (orderNotice.count === 1 ? '1 new order' : `${orderNotice.count} new orders`)
+      + (noticeStoreName ? ` at ${noticeStoreName}` : '')
+    : '';
+  const orderNoticeEl = orderNotice ? (
+    <div className="mo-order-notice-wrap" aria-live="polite">
+      <NewOrderPill label={noticeLabel} onClick={openOrdersFromNotice} />
+    </div>
+  ) : null;
+
   const isOnboarding = activeScreen === 'onboarding-1' || activeScreen === 'onboarding-2';
   if (isOnboarding) return <Suspense fallback={<AppLoading full />}>{content}</Suspense>;
 
@@ -855,6 +903,7 @@ function MerchantApp() {
         onStoreChange={handleStoreChange}
         unseenCounts={unseenCounts}
       >
+        {orderNoticeEl}
         <Suspense fallback={<AppLoading />}>{content}</Suspense>
       </AppShell>
 

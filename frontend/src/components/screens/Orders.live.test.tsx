@@ -6,7 +6,6 @@ import { MemoryRouter } from 'react-router-dom';
 import { mockMatchMedia } from '../../test-utils/matchMedia';
 
 const listMock = vi.fn();
-const markSeenMock = vi.fn();
 const updateStatusMock = vi.fn();
 vi.mock('../../lib/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../lib/api')>();
@@ -15,7 +14,6 @@ vi.mock('../../lib/api', async (importOriginal) => {
     ordersApi: {
       ...actual.ordersApi,
       list: () => listMock(),
-      markSeen: () => markSeenMock(),
       updateStatus: (_s: number, _o: number, status: string) => updateStatusMock(status),
     },
   };
@@ -46,29 +44,22 @@ const O104 = mk(104, 'Di');
 
 const STORE = { id: '1', name: 'Kiri Brew', slug: 'kiri', color: '#000', currency: 'SGD' } as Store;
 
-function renderOrders(onSeen = vi.fn()) {
-  const utils = render(
+function renderOrders(onOrdersChanged = vi.fn()) {
+  const view = (tick: number) => (
     <MemoryRouter>
       <div data-app-content style={{ overflowY: 'auto' }}>
         <ConfirmProvider>
-          <Orders store={STORE} onNavigate={() => {}} canEdit onEditOrder={() => {}} liveTick={0} onSeen={onSeen} />
+          <Orders store={STORE} onNavigate={() => {}} canEdit onEditOrder={() => {}} liveTick={tick} onOrdersChanged={onOrdersChanged} />
         </ConfirmProvider>
       </div>
-    </MemoryRouter>,
+    </MemoryRouter>
   );
+  const utils = render(view(0));
   const container = document.querySelector('[data-app-content]') as HTMLElement;
   const setScrollTop = (n: number) => Object.defineProperty(container, 'scrollTop', { configurable: true, value: n });
   setScrollTop(0);
-  const rerenderTick = (tick: number) => utils.rerender(
-    <MemoryRouter>
-      <div data-app-content style={{ overflowY: 'auto' }}>
-        <ConfirmProvider>
-          <Orders store={STORE} onNavigate={() => {}} canEdit onEditOrder={() => {}} liveTick={tick} onSeen={onSeen} />
-        </ConfirmProvider>
-      </div>
-    </MemoryRouter>,
-  );
-  return { ...utils, container, setScrollTop, rerenderTick, onSeen };
+  const rerenderTick = (tick: number) => utils.rerender(view(tick));
+  return { ...utils, container, setScrollTop, rerenderTick, onOrdersChanged };
 }
 
 const flushReload = () => act(async () => { await new Promise((r) => setTimeout(r, 360)); });
@@ -76,14 +67,13 @@ const flushReload = () => act(async () => { await new Promise((r) => setTimeout(
 beforeEach(() => {
   cleanup();
   listMock.mockReset().mockResolvedValue([O101, O102]);
-  markSeenMock.mockReset().mockResolvedValue({ storeId: 1, count: 0 });
   updateStatusMock.mockReset();
   mockMatchMedia(false); // desktop table
 });
 
 describe('Orders live updates', () => {
-  it('inserts a new order at the top with no skeleton or loading blank, and marks seen', async () => {
-    const { rerenderTick, onSeen } = renderOrders();
+  it('inserts a new order at the top with no skeleton or loading blank', async () => {
+    const { rerenderTick } = renderOrders();
     expect(await screen.findByText('#101')).toBeTruthy();
 
     listMock.mockResolvedValue([O103, O101, O102]);
@@ -93,8 +83,6 @@ describe('Orders live updates', () => {
     expect(await screen.findByText('#103')).toBeTruthy();
     expect(screen.getByText('#101')).toBeTruthy();         // old rows never blanked
     expect(document.querySelector('.mo-skeleton')).toBeNull();
-    await waitFor(() => expect(markSeenMock).toHaveBeenCalled());
-    expect(onSeen).toHaveBeenCalled();
   });
 
   it('keeps an expanded row open across a quiet reload', async () => {
@@ -114,7 +102,7 @@ describe('Orders live updates', () => {
 
   it('when scrolled down, shows a pill that counts up and does not change the list until tapped', async () => {
     const user = userEvent.setup();
-    const { rerenderTick, setScrollTop, onSeen } = renderOrders();
+    const { rerenderTick, setScrollTop } = renderOrders();
     await screen.findByText('#101');
     setScrollTop(200);                                       // user scrolled into the list
 
@@ -123,7 +111,6 @@ describe('Orders live updates', () => {
     await flushReload();
     expect(await screen.findByText('1 new order')).toBeTruthy();
     expect(screen.queryByText('#103')).toBeNull();          // list unchanged, no jump
-    expect(markSeenMock).not.toHaveBeenCalled();            // not seen while waiting
 
     listMock.mockResolvedValue([O104, O103, O101, O102]);
     rerenderTick(2);
@@ -134,8 +121,6 @@ describe('Orders live updates', () => {
     expect(await screen.findByText('#103')).toBeTruthy();
     expect(screen.getByText('#104')).toBeTruthy();
     expect(screen.queryByText(/new order/)).toBeNull();     // pill gone
-    await waitFor(() => expect(markSeenMock).toHaveBeenCalled());
-    expect(onSeen).toHaveBeenCalled();
   });
 
   it('auto-applies the waiting orders when the user scrolls back to the top', async () => {
@@ -151,7 +136,6 @@ describe('Orders live updates', () => {
     act(() => { container.dispatchEvent(new Event('scroll')); });
     expect(await screen.findByText('#103')).toBeTruthy();
     expect(screen.queryByText(/new order/)).toBeNull();
-    await waitFor(() => expect(markSeenMock).toHaveBeenCalled());
   });
 
   it('coalesces a burst of ticks into one reload', async () => {
@@ -173,15 +157,24 @@ describe('Orders live updates', () => {
     await user.click(screen.getByText('#101'));
     await user.click(await screen.findByRole('button', { name: 'Mark Confirmed' }));
 
-    // A reload lands while #101 is mid change and reports it as Confirmed.
     listMock.mockResolvedValue([{ ...O101, status: 'CONFIRMED' }, O102]);
     rerenderTick(1);
     await flushReload();
 
-    // The busy row keeps its local (Pending) state, not the server's Confirmed.
     const row = screen.getByText('#101').closest('tr') as HTMLElement;
-    expect(within(row).getByText('Pending')).toBeTruthy();
+    expect(within(row).getByText('Pending')).toBeTruthy();   // local state kept, not Confirmed
     expect(within(row).queryByText('Confirmed')).toBeNull();
+  });
+
+  it('refreshes the sidebar count after a status change', async () => {
+    const user = userEvent.setup();
+    updateStatusMock.mockResolvedValue({ ...O101, status: 'CONFIRMED' });
+    const onOrdersChanged = vi.fn();
+    renderOrders(onOrdersChanged);
+    await screen.findByText('#101');
+    await user.click(screen.getByText('#101'));
+    await user.click(await screen.findByRole('button', { name: 'Mark Confirmed' }));
+    await waitFor(() => expect(onOrdersChanged).toHaveBeenCalled());
   });
 
   it('keeps the old list when a quiet reload fails', async () => {

@@ -6,6 +6,7 @@ import { StatCard } from '../StatCard';
 import { Table, type TableColumn } from '../Table';
 import { SearchField } from '../SearchField';
 import { SkeletonBlock } from '../Skeleton';
+import { NewOrderPill } from '../NewOrderPill';
 import { ORDER_STATUS_STYLES, PAYMENT_STATUS_STYLES } from '../StatusBadge';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { ordersApi, adminApi, OrderResponse, OrderStatus, PaymentStatus, OrderType } from '../../lib/api';
@@ -45,9 +46,10 @@ interface OrdersProps {
   /** Live order stream: each increment asks for one quiet reload (coalesced, no
    *  skeleton). Only ever raised for THIS store. Undefined in the admin drill-down. */
   liveTick?: number;
-  /** After a newly arrived order becomes visible and the store is marked seen,
-   *  refresh the sidebar badge (App's refreshUnseenCounts). */
-  onSeen?: () => void;
+  /** Refresh the sidebar count (App's refreshUnseenCounts) after an order here
+   *  changes status, so the "still waiting" number drops at once when one leaves
+   *  PENDING. */
+  onOrdersChanged?: () => void;
 }
 
 /** Mirrors the server-side state machine for UX; the API remains the enforcer. */
@@ -276,7 +278,7 @@ function FilterPanel(p: FilterPanelProps) {
   );
 }
 
-export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = false, onEditOrder, adminMerchantId, readOnly = false, liveTick, onSeen }: OrdersProps) {
+export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = false, onEditOrder, adminMerchantId, readOnly = false, liveTick, onOrdersChanged }: OrdersProps) {
   const confirm = useConfirm();
   const notify = useAlert();
   const storeId = Number(store.id);
@@ -396,11 +398,9 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
   const ordersRef = useRef(orders);
   const busyRef = useRef(busyOrderId);
   const pendingRef = useRef(pending);
-  const onSeenRef = useRef(onSeen);
   useEffect(() => { ordersRef.current = orders; }, [orders]);
   useEffect(() => { busyRef.current = busyOrderId; }, [busyOrderId]);
   useEffect(() => { pendingRef.current = pending; }, [pending]);
-  useEffect(() => { onSeenRef.current = onSeen; }, [onSeen]);
 
   const prefersReducedMotion = () =>
     typeof window !== 'undefined' && typeof window.matchMedia === 'function'
@@ -420,14 +420,6 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
       el = el.parentElement;
     }
     return null;
-  };
-
-  // Mark this store's orders seen once a new order is actually on screen (straight
-  // insert at the top, or after the pill is applied), then refresh the badge. Never
-  // in the admin/read-only drill-down (no merchant mark-seen there).
-  const markSeenNow = () => {
-    if (isAdmin || readOnly) return;
-    ordersApi.markSeen(storeId).then(() => onSeenRef.current?.()).catch(() => {});
   };
 
   // Apply a freshly fetched list without disturbing anything on screen. A row that is
@@ -450,9 +442,10 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
     const container = getScrollContainer();
     const atTop = !container || container.scrollTop <= 80;
     if (atTop) {
+      // New orders appear straight away; the sidebar count already rose from the
+      // stream event, and these orders are still PENDING so it does not drop here.
       setOrders(merged);
       setPending(null);
-      markSeenNow();
     } else {
       // Keep the visible list exactly as it is (no jump); offer the rest via the pill.
       setPending({ list: merged, count: newCount });
@@ -468,7 +461,6 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
       const c = getScrollContainer();
       if (c && typeof c.scrollTo === 'function') c.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
     }
-    markSeenNow();
   };
 
   // Quiet reload: no loading flag, no skeleton. Coalesce bursts of events into one
@@ -609,6 +601,9 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
     setBusyOrderId(order.id);
     try {
       applyUpdated(await api.updateStatus(order.id, status));
+      // The order left PENDING (or a cancel), so the sidebar "still waiting" count
+      // may have dropped: refresh it at once rather than waiting for the poll.
+      onOrdersChanged?.();
     } catch (e: any) {
       await notify({ message: e?.message || 'Status update failed' });
     } finally {
@@ -1002,9 +997,10 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
           near the top of the list; tapping it shows them and scrolls to the top. */}
       {pending && (
         <div className="orders-new-pill-wrap" aria-live="polite">
-          <button type="button" className="orders-new-pill" onClick={() => applyPending(true)}>
-            {pending.count === 1 ? '1 new order' : `${pending.count} new orders`}
-          </button>
+          <NewOrderPill
+            label={pending.count === 1 ? '1 new order' : `${pending.count} new orders`}
+            onClick={() => applyPending(true)}
+          />
         </div>
       )}
 
@@ -1043,9 +1039,6 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
           .orders-detail { grid-template-columns: minmax(0, 1fr); padding: 0; }
         }
         .orders-new-pill-wrap { position: sticky; top: 8px; z-index: 5; display: flex; justify-content: center; pointer-events: none; margin-bottom: 8px; }
-        .orders-new-pill { pointer-events: auto; display: inline-flex; align-items: center; height: 40px; padding: 0 18px; border: none; border-radius: 999px; background: var(--primary-solid); color: var(--text-on-dark); font-size: 13px; font-weight: 700; cursor: pointer; box-shadow: var(--shadow-overlay); animation: orders-pill-in 150ms ease-out; }
-        @keyframes orders-pill-in { from { opacity: 0; } to { opacity: 1; } }
-        @media (prefers-reduced-motion: reduce) { .orders-new-pill { animation: none; } }
       `}</style>
     </div>
   );
