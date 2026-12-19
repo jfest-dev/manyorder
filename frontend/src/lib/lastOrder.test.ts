@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
-import { saveOrder, loadOrders, hideOrderStrip } from './lastOrder';
+import { saveOrder, loadOrders, hideOrderStrip, markOrderFinished } from './lastOrder';
 
 const SLUG = 'kiri';
 const KEY = `mo_orders_${SLUG}`;
@@ -74,6 +74,37 @@ describe('lastOrder multi-order storage', () => {
     saveOrder(SLUG, 'tok1', [1], 3000);
     const list = loadOrders(SLUG, 4000);
     expect(list[0].dismissed).toBeUndefined();
+  });
+
+  it('records finishedAt once and does not move it on a later call', () => {
+    saveOrder(SLUG, 'tok1', [1], 1000);
+    markOrderFinished(SLUG, 'tok1', 5000);
+    expect(loadOrders(SLUG, 6000).find((o) => o.token === 'tok1')?.finishedAt).toBe(5000);
+    markOrderFinished(SLUG, 'tok1', 9000); // later sighting must not move it
+    expect(loadOrders(SLUG, 10000).find((o) => o.token === 'tok1')?.finishedAt).toBe(5000);
+  });
+
+  it('keeps a finished order for 24 hours after finishedAt, then drops it', () => {
+    saveOrder(SLUG, 'tok1', [1], 1000);
+    markOrderFinished(SLUG, 'tok1', 2000);
+    expect(loadOrders(SLUG, 2000 + DAY).map((o) => o.token)).toEqual(['tok1']); // exactly 24h: kept
+    expect(loadOrders(SLUG, 2000 + DAY + 1)).toEqual([]); // just past 24h: gone
+  });
+
+  it('keeps an unfinished order up to 7 days even when another is finished', () => {
+    const now = Date.now();
+    saveOrder(SLUG, 'live', [1], now - 3 * DAY); // unfinished, within 7 days
+    saveOrder(SLUG, 'done', [2], now - 3 * DAY);
+    markOrderFinished(SLUG, 'done', now - 2 * DAY); // finished more than 24h ago
+    const tokens = loadOrders(SLUG, now).map((o) => o.token);
+    expect(tokens).toContain('live');
+    expect(tokens).not.toContain('done');
+  });
+
+  it('still reads an old record that has no finishedAt field', () => {
+    const now = Date.now();
+    localStorage.setItem(KEY, JSON.stringify([{ token: 'old', orderNumbers: [1], savedAt: now - 1 * DAY }]));
+    expect(loadOrders(SLUG, now).map((o) => o.token)).toEqual(['old']);
   });
 
   it('drops malformed records and returns an empty list on unreadable storage', () => {

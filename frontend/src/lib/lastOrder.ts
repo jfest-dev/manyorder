@@ -17,10 +17,23 @@ export interface SavedOrder {
   savedAt: number;
   /** When true the shop strip is hidden for this order; it still shows in My orders. */
   dismissed?: boolean;
+  /** When the order was first seen finished (delivered, completed or cancelled). */
+  finishedAt?: number;
 }
 
 const MAX = 5;
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * A record is kept while unfinished for 7 days from savedAt; once it has been
+ * seen finished it is kept only 24 hours from finishedAt, so finished orders
+ * leave sooner. Old records without finishedAt keep the 7 day rule.
+ */
+function isKept(r: SavedOrder, now: number): boolean {
+  if (typeof r.finishedAt === 'number') return now - r.finishedAt <= DAY_MS;
+  return now - r.savedAt <= WEEK_MS;
+}
 
 const keyFor = (slug: string) => `mo_orders_${slug}`;
 const legacyKeyFor = (slug: string) => `mo_last_order_${slug}`;
@@ -34,9 +47,15 @@ function isValid(r: unknown): r is SavedOrder {
     && typeof o.savedAt === 'number';
 }
 
-/** Keep only the known fields (and dismissed when set), dropping anything stray. */
+/** Keep only the known fields (and dismissed / finishedAt when set), dropping anything stray. */
 function sanitize(r: SavedOrder): SavedOrder {
-  return { token: r.token, orderNumbers: r.orderNumbers, savedAt: r.savedAt, ...(r.dismissed ? { dismissed: true as const } : {}) };
+  return {
+    token: r.token,
+    orderNumbers: r.orderNumbers,
+    savedAt: r.savedAt,
+    ...(r.dismissed ? { dismissed: true as const } : {}),
+    ...(typeof r.finishedAt === 'number' ? { finishedAt: r.finishedAt } : {}),
+  };
 }
 
 function write(slug: string, list: SavedOrder[]): void {
@@ -79,7 +98,7 @@ function readClean(slug: string, now: number): SavedOrder[] {
     /* ignore */
   }
   return list
-    .filter((r) => now - r.savedAt <= WEEK_MS)
+    .filter((r) => isKept(r, now))
     .sort((a, b) => b.savedAt - a.savedAt)
     .slice(0, MAX);
 }
@@ -104,5 +123,17 @@ export function loadOrders(slug: string, now: number = Date.now()): SavedOrder[]
 export function hideOrderStrip(slug: string, token: string, now: number = Date.now()): void {
   if (!slug || !token) return;
   const list = readClean(slug, now).map((r) => (r.token === token ? { ...r, dismissed: true } : r));
+  write(slug, list);
+}
+
+/**
+ * Record, once, when an order was first seen finished. Later calls do not move
+ * finishedAt, so the 24 hour countdown starts from the first sighting.
+ */
+export function markOrderFinished(slug: string, token: string, now: number = Date.now()): void {
+  if (!slug || !token) return;
+  const list = readClean(slug, now).map((r) => (
+    r.token === token && typeof r.finishedAt !== 'number' ? { ...r, finishedAt: now } : r
+  ));
   write(slug, list);
 }

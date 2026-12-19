@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { storefrontApi } from '../../lib/api';
 import type { SavedOrder } from '../../lib/lastOrder';
-import { OrderStageDots, stageName } from './OrderProgress';
+import { OrderStageDots, stageName, isFinished } from './OrderProgress';
 
 interface MyOrdersViewProps {
   orders: SavedOrder[];
@@ -11,6 +11,8 @@ interface MyOrdersViewProps {
   onOpenOrder: (token: string) => void;
   /** Open the check your order form. */
   onCheckAnother: () => void;
+  /** Called once when a loaded order is seen finished, to record finishedAt. */
+  onFinished?: (token: string) => void;
 }
 
 /** Status loaded from the tracking endpoint for one saved order. */
@@ -38,7 +40,7 @@ function savedDateLabel(ts: number, now: number = Date.now()): string {
  * dots and the type/items line from the tracking endpoint per order in parallel.
  * A failed or not-found status leaves that card with its number and date only.
  */
-export function MyOrdersView({ orders, onBack, onOpenOrder, onCheckAnother }: MyOrdersViewProps) {
+export function MyOrdersView({ orders, onBack, onOpenOrder, onCheckAnother, onFinished }: MyOrdersViewProps) {
   const [info, setInfo] = useState<Record<string, Loaded>>({});
 
   useEffect(() => {
@@ -49,6 +51,9 @@ export function MyOrdersView({ orders, onBack, onOpenOrder, onCheckAnother }: My
           if (cancelled) return;
           const first = res.orders[0];
           const items = res.orders.reduce((sum, ord) => sum + ord.items.reduce((n, it) => n + it.quantity, 0), 0);
+          // A split checkout is finished only when every order in it is finished.
+          const finished = res.orders.length > 0 && res.orders.every((ord) => isFinished(ord.status));
+          if (finished && o.finishedAt == null) onFinished?.(o.token);
           setInfo((prev) => ({
             ...prev,
             [o.token]: { delivery: res.orderType === 'DELIVERY', status: first?.status ?? 'PENDING', items },
@@ -57,7 +62,7 @@ export function MyOrdersView({ orders, onBack, onOpenOrder, onCheckAnother }: My
         .catch(() => { /* keep the card with its number and date only */ });
     });
     return () => { cancelled = true; };
-  }, [orders]);
+  }, [orders, onFinished]);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100%', background: 'var(--bg-app)' }}>

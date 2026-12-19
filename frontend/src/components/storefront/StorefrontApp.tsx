@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   storefrontApi, ApiError,
@@ -16,7 +16,8 @@ import { storefrontTheme } from './storefrontTheme';
 import { StorefrontErrorBoundary } from './StorefrontErrorBoundary';
 import { ShopSkeleton, useSkeletonDelay } from '../Skeleton';
 import { purgeRecentOrderRecall } from '../../lib/legacyCleanup';
-import { saveOrder, loadOrders, hideOrderStrip, type SavedOrder } from '../../lib/lastOrder';
+import { saveOrder, loadOrders, hideOrderStrip, markOrderFinished, type SavedOrder } from '../../lib/lastOrder';
+import { isFinished } from './OrderProgress';
 import {
   parseCart, addLine, setLineQty, removeLine, updateLine, hydrateCart, healCart, reconcileStock,
   cartLineCount, plainQuantities, productTotals, plainSignature, lineSignature,
@@ -59,8 +60,29 @@ export function StorefrontApp() {
   // loadOrders, so this also enforces the 7 day cutoff.
   useEffect(() => { setOrders(loadOrders(slug)); }, [slug]);
 
-  // The strip shows the newest order whose strip has not been hidden.
-  const stripOrder = orders.find((o) => !o.dismissed) ?? null;
+  // The strip candidate: the newest order that is not hidden and not already
+  // known finished. A finished order (finishedAt set) never shows a strip.
+  const stripCandidate = orders.find((o) => !o.dismissed && o.finishedAt == null) ?? null;
+  // The strip stays hidden until its one status check confirms it is unfinished
+  // (so a finished order never flashes). A failed check leaves the status unknown
+  // and still shows the strip.
+  const [stripShow, setStripShow] = useState(false);
+  useEffect(() => {
+    setStripShow(false);
+    if (!stripCandidate) return;
+    let cancelled = false;
+    storefrontApi.trackOrder(stripCandidate.token)
+      .then((res) => {
+        if (cancelled) return;
+        const finished = res.orders.length > 0 && res.orders.every((o) => isFinished(o.status));
+        if (finished) markOrderFinished(slug, stripCandidate.token);
+        setStripShow(!finished);
+      })
+      .catch(() => { if (!cancelled) setStripShow(true); });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stripCandidate?.token, slug]);
+  const stripOrder = stripShow ? stripCandidate : null;
 
   useEffect(() => {
     let cancelled = false;
@@ -192,6 +214,8 @@ export function StorefrontApp() {
   const goProduct = (id: number) => navigate(`/${slug}/p/${id}`);
   // The My order pill: go to the list when any order is saved, else the check form.
   const goMyOrder = () => navigate(orders.length > 0 ? `/${slug}/orders` : `/${slug}/track`);
+  // Stable so the My orders fetch does not re-run on every render.
+  const markFinished = useCallback((token: string) => markOrderFinished(slug, token), [slug]);
 
   // A header "Back" returns to the actual previous screen (pops history), so an
   // edit opened from the cart goes back to the cart, not a fixed default. Falls
@@ -310,6 +334,7 @@ export function StorefrontApp() {
               onBack={goBack}
               onOpenOrder={(t) => navigate(`/track/${t}`)}
               onCheckAnother={goTrack}
+              onFinished={markFinished}
             />
           } />
           <Route path="*" element={<Navigate to={`/${slug}`} replace />} />

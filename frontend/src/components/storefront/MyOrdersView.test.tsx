@@ -77,6 +77,24 @@ describe('MyOrdersView', () => {
     expect(onOpen).toHaveBeenCalledWith('tok1');
   });
 
+  it('calls onFinished once when a loaded order is finished and not already marked', async () => {
+    trackOrder.mockResolvedValue(tracking('DELIVERED', 'DELIVERY'));
+    const onFinished = vi.fn();
+    const orders: SavedOrder[] = [{ token: 'a', orderNumbers: [25], savedAt: Date.now() }];
+    render(<MyOrdersView orders={orders} onBack={() => {}} onOpenOrder={() => {}} onCheckAnother={() => {}} onFinished={onFinished} />);
+    await screen.findByText('Delivered');
+    expect(onFinished).toHaveBeenCalledWith('a');
+  });
+
+  it('does not call onFinished for an order already marked finished', async () => {
+    trackOrder.mockResolvedValue(tracking('DELIVERED', 'DELIVERY'));
+    const onFinished = vi.fn();
+    const orders: SavedOrder[] = [{ token: 'a', orderNumbers: [25], savedAt: Date.now(), finishedAt: Date.now() }];
+    render(<MyOrdersView orders={orders} onBack={() => {}} onOpenOrder={() => {}} onCheckAnother={() => {}} onFinished={onFinished} />);
+    await screen.findByText('Delivered');
+    expect(onFinished).not.toHaveBeenCalled();
+  });
+
   it('shows a split title and Check another order button', () => {
     trackOrder.mockReturnValue(new Promise(() => {}));
     const onCheck = vi.fn();

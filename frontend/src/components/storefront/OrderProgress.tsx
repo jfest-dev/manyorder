@@ -48,6 +48,11 @@ export function isCancelled(status: string): boolean {
   return status === 'CANCELLED';
 }
 
+/** True when an order has reached an end state: delivered, completed or cancelled (not READY). */
+export function isFinished(status: string): boolean {
+  return status === 'COMPLETED' || status === 'DELIVERED' || status === 'CANCELLED';
+}
+
 /** Short stage name for compact rows: the current step, or the end/cancelled word. */
 export function stageName(status: string, delivery: boolean): string {
   if (status === 'CANCELLED') return 'Cancelled';
