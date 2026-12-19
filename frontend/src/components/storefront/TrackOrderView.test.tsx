@@ -49,9 +49,9 @@ describe('TrackOrderView', () => {
 
     expect(await screen.findByText('Order #12')).toBeTruthy();
     expect(screen.getByText('2 x Latte')).toBeTruthy();
-    // Store name and fulfilment word on one grey line, plus "This page updates by itself."
+    // Store name and fulfilment word on one grey line.
     expect(screen.getByText('Kiri Brew · Pickup')).toBeTruthy();
-    expect(screen.getByText('This page updates by itself.')).toBeTruthy();
+    expect(screen.queryByText('This page updates by itself.')).toBeNull();
 
     expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toContain('noindex');
     expect(document.querySelector('meta[name="referrer"]')?.getAttribute('content')).toBe('no-referrer');
@@ -107,10 +107,11 @@ describe('TrackOrderView', () => {
     expect(stepLabels().filter((l) => l === 'Received')).toHaveLength(2);
   });
 
-  it('shows a generic not-found for an unknown token', async () => {
+  it('shows the friendlier not-valid-link card for an unknown token', async () => {
     trackOrder.mockReset().mockRejectedValue(new ApiError(404, 'Order not found.'));
     renderAt('bogus');
-    expect(await screen.findByText('Order not found')).toBeTruthy();
+    expect(await screen.findByText("This link doesn't work")).toBeTruthy();
+    expect(screen.getByText('The link may be incomplete. You can check your order with your order number and phone number instead.')).toBeTruthy();
   });
 
   it('keeps the last good view when a background refresh fails', async () => {

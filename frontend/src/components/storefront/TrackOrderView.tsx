@@ -97,9 +97,9 @@ export function TrackOrderView() {
   if (state === 'notfound') {
     return wrap(
       <div style={{ background: 'white', border: '1px solid var(--border-subtle)', borderRadius: 'var(--card-radius)', boxShadow: 'var(--shadow-card)', padding: 24, textAlign: 'center' }}>
-        <h1 style={{ fontSize: 18, fontWeight: 700, margin: '0 0 8px' }}>Order not found</h1>
+        <h1 style={{ fontSize: 18, fontWeight: 700, margin: '0 0 8px' }}>This link doesn't work</h1>
         <p className="text-small" style={{ color: 'var(--text-secondary)', margin: 0 }}>
-          This tracking link is not valid. You can still find your order with your order number and phone number using Find my order.
+          The link may be incomplete. You can check your order with your order number and phone number instead.
         </p>
       </div>,
     );
@@ -107,7 +107,7 @@ export function TrackOrderView() {
   if (state === 'error' || !data) {
     return wrap(
       <p className="text-small" style={{ color: 'var(--text-secondary)' }}>
-        We could not load your order right now. Please try again in a moment.
+        Sorry, we can't load your order right now. Please try again in a moment.
       </p>,
     );
   }
@@ -152,10 +152,6 @@ export function TrackOrderView() {
           </div>,
         );
       })}
-
-      <p style={{ textAlign: 'center', fontSize: 12, color: 'var(--text-secondary)', margin: '0 0 12px' }}>
-        This page updates by itself.
-      </p>
 
       {card(
         <>
