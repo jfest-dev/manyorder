@@ -42,6 +42,12 @@ interface OrdersProps {
   /** View-only: no Add Order, no status change (plain badge), no payment change.
    *  The admin console switches this on; the merchant screen never does. */
   readOnly?: boolean;
+  /** Live order stream: each increment asks for one quiet reload (coalesced, no
+   *  skeleton). Only ever raised for THIS store. Undefined in the admin drill-down. */
+  liveTick?: number;
+  /** After a newly arrived order becomes visible and the store is marked seen,
+   *  refresh the sidebar badge (App's refreshUnseenCounts). */
+  onSeen?: () => void;
 }
 
 /** Mirrors the server-side state machine for UX; the API remains the enforcer. */
@@ -270,7 +276,7 @@ function FilterPanel(p: FilterPanelProps) {
   );
 }
 
-export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = false, onEditOrder, adminMerchantId, readOnly = false }: OrdersProps) {
+export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = false, onEditOrder, adminMerchantId, readOnly = false, liveTick, onSeen }: OrdersProps) {
   const confirm = useConfirm();
   const notify = useAlert();
   const storeId = Number(store.id);
@@ -380,6 +386,135 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [storeId]);
+
+  // ---- Live updates from the order stream (quiet, never a skeleton) ----
+  // A fetched list waiting to be shown because the user has scrolled down; the pill
+  // offers it without moving the page. Null when nothing is waiting.
+  const [pending, setPending] = useState<{ list: OrderResponse[]; count: number } | null>(null);
+  // Latest values read by the stream driven helpers, so they never close over stale state.
+  const blockRef = useRef<HTMLDivElement | null>(null);
+  const ordersRef = useRef(orders);
+  const busyRef = useRef(busyOrderId);
+  const pendingRef = useRef(pending);
+  const onSeenRef = useRef(onSeen);
+  useEffect(() => { ordersRef.current = orders; }, [orders]);
+  useEffect(() => { busyRef.current = busyOrderId; }, [busyOrderId]);
+  useEffect(() => { pendingRef.current = pending; }, [pending]);
+  useEffect(() => { onSeenRef.current = onSeen; }, [onSeen]);
+
+  const prefersReducedMotion = () =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // The scroll container the list lives in (the app content area), for the "at the
+  // top" test and the scroll-to-top. Falls back to the nearest scrollable ancestor.
+  const getScrollContainer = (): HTMLElement | null => {
+    const block = blockRef.current;
+    if (!block) return null;
+    const app = block.closest('[data-app-content]') as HTMLElement | null;
+    if (app) return app;
+    let el: HTMLElement | null = block.parentElement;
+    while (el) {
+      const oy = getComputedStyle(el).overflowY;
+      if ((oy === 'auto' || oy === 'scroll') && el.scrollHeight > el.clientHeight) return el;
+      el = el.parentElement;
+    }
+    return null;
+  };
+
+  // Mark this store's orders seen once a new order is actually on screen (straight
+  // insert at the top, or after the pill is applied), then refresh the badge. Never
+  // in the admin/read-only drill-down (no merchant mark-seen there).
+  const markSeenNow = () => {
+    if (isAdmin || readOnly) return;
+    ordersApi.markSeen(storeId).then(() => onSeenRef.current?.()).catch(() => {});
+  };
+
+  // Apply a freshly fetched list without disturbing anything on screen. A row that is
+  // mid status/payment change keeps its local object. New orders show straight away
+  // when the user is at the top; when scrolled down they wait behind the pill.
+  const applyFetched = (fetched: OrderResponse[]) => {
+    const visible = ordersRef.current;
+    const visibleIds = new Set(visible.map((o) => o.id));
+    const newCount = fetched.reduce((n, o) => (visibleIds.has(o.id) ? n : n + 1), 0);
+    const busyId = busyRef.current;
+    const merged = busyId == null
+      ? fetched
+      : fetched.map((o) => (o.id === busyId ? (visible.find((v) => v.id === busyId) ?? o) : o));
+
+    if (newCount === 0) {
+      // Only status/payment changes from another device: swap the data quietly.
+      setOrders(merged);
+      return;
+    }
+    const container = getScrollContainer();
+    const atTop = !container || container.scrollTop <= 80;
+    if (atTop) {
+      setOrders(merged);
+      setPending(null);
+      markSeenNow();
+    } else {
+      // Keep the visible list exactly as it is (no jump); offer the rest via the pill.
+      setPending({ list: merged, count: newCount });
+    }
+  };
+
+  const applyPending = (scrollToTop: boolean) => {
+    const p = pendingRef.current;
+    if (!p) return;
+    setOrders(p.list);
+    setPending(null);
+    if (scrollToTop) {
+      const c = getScrollContainer();
+      if (c && typeof c.scrollTo === 'function') c.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+    }
+    markSeenNow();
+  };
+
+  // Quiet reload: no loading flag, no skeleton. Coalesce bursts of events into one
+  // reload, and never run two at once. A failed reload keeps the old list.
+  const reloadTimer = useRef<number | null>(null);
+  const reloadInFlight = useRef(false);
+  const reloadQueued = useRef(false);
+  const runQuietReload = async () => {
+    if (reloadInFlight.current) { reloadQueued.current = true; return; }
+    reloadInFlight.current = true;
+    try {
+      applyFetched(await api.list());
+    } catch {
+      /* keep the old list; the next event or return will try again */
+    } finally {
+      reloadInFlight.current = false;
+      if (reloadQueued.current) { reloadQueued.current = false; scheduleQuietReload(); }
+    }
+  };
+  const scheduleQuietReload = () => {
+    if (reloadTimer.current != null) return; // already within the ~300ms coalescing window
+    reloadTimer.current = window.setTimeout(() => {
+      reloadTimer.current = null;
+      void runQuietReload();
+    }, 300);
+  };
+
+  // Each live tick (after the first render) asks for one coalesced quiet reload.
+  const liveFirst = useRef(true);
+  useEffect(() => {
+    if (liveFirst.current) { liveFirst.current = false; return; }
+    scheduleQuietReload();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [liveTick]);
+
+  // If the user scrolls back to the top while orders are waiting, show them at once.
+  useEffect(() => {
+    const c = getScrollContainer();
+    if (!c) return;
+    const onScroll = () => { if (pendingRef.current && c.scrollTop <= 80) applyPending(false); };
+    c.addEventListener('scroll', onScroll, { passive: true });
+    return () => c.removeEventListener('scroll', onScroll);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => () => { if (reloadTimer.current != null) window.clearTimeout(reloadTimer.current); }, []);
 
   // Search across every human-visible field: order number (with/without '#'),
   // customer name, phone, product names, the status label (Pending … Cancelled),
@@ -767,7 +902,7 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
   };
 
   return (
-    <div>
+    <div ref={blockRef}>
       {/* WhatsApp requests inbox (leads to follow up), sellers only, not the admin view. */}
       {!readOnly && adminMerchantId == null && <WhatsappRequests store={store} onNavigate={onNavigate} />}
       {/* Header */}
@@ -863,6 +998,16 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
         />
       )}
 
+      {/* New orders that arrived while scrolled down wait here. A calm, sticky pill
+          near the top of the list; tapping it shows them and scrolls to the top. */}
+      {pending && (
+        <div className="orders-new-pill-wrap" aria-live="polite">
+          <button type="button" className="orders-new-pill" onClick={() => applyPending(true)}>
+            {pending.count === 1 ? '1 new order' : `${pending.count} new orders`}
+          </button>
+        </div>
+      )}
+
       {/* Orders use the shared Table: the same card, header, rows, lines and hover
           as Products and Customers, with an expandable detail row per order. On the
           first load Table shows 5 skeleton rows on desktop and 5 order-shaped card
@@ -897,6 +1042,10 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
         @media (max-width: 1024px) {
           .orders-detail { grid-template-columns: minmax(0, 1fr); padding: 0; }
         }
+        .orders-new-pill-wrap { position: sticky; top: 8px; z-index: 5; display: flex; justify-content: center; pointer-events: none; margin-bottom: 8px; }
+        .orders-new-pill { pointer-events: auto; display: inline-flex; align-items: center; height: 40px; padding: 0 18px; border: none; border-radius: 999px; background: var(--primary-solid); color: var(--text-on-dark); font-size: 13px; font-weight: 700; cursor: pointer; box-shadow: var(--shadow-overlay); animation: orders-pill-in 150ms ease-out; }
+        @keyframes orders-pill-in { from { opacity: 0; } to { opacity: 1; } }
+        @media (prefers-reduced-motion: reduce) { .orders-new-pill { animation: none; } }
       `}</style>
     </div>
   );
