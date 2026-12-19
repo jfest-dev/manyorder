@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, cleanup, screen, fireEvent } from '@testing-library/react';
+import { render, cleanup, screen, fireEvent, act } from '@testing-library/react';
 import { StorefrontView } from './StorefrontView';
 import type { StorefrontStore } from './storefrontTypes';
 import type { ProductResponse } from '../../lib/api';
@@ -64,6 +64,29 @@ describe('StorefrontView recent-order strip card', () => {
     const stripButtons = screen.getByText('Your order #128').parentElement?.querySelectorAll('button') ?? [];
     stripButtons.forEach((b) => expect(b.querySelector('svg')).toBeNull());
     expect(container).toBeTruthy();
+  });
+
+  it('replaces the card with a note after Hide that clears itself after about 4 seconds', () => {
+    vi.useFakeTimers();
+    try {
+      renderView({ recentOrder: recent, onOpenRecentOrder: vi.fn(), onDismissRecentOrder: vi.fn() });
+      fireEvent.click(screen.getByRole('button', { name: 'Hide' }));
+      // Card gone, note shown in its place.
+      expect(screen.queryByText('Your order #128')).toBeNull();
+      const note = screen.getByText('Hidden. You can find your order under My order.');
+      expect(note.style.color).toBe('rgb(107, 107, 107)'); // #6B6B6B
+      // It disappears on its own after about 4 seconds.
+      act(() => { vi.advanceTimersByTime(4000); });
+      expect(screen.queryByText('Hidden. You can find your order under My order.')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('shows the My order pill with a package icon', () => {
+    renderView({ recentOrder: null, onMyOrder: vi.fn() });
+    const pill = screen.getByRole('button', { name: 'My order' });
+    expect(pill.querySelector('svg')).toBeTruthy();
   });
 
   it('shows no strip when there is no recent order', () => {

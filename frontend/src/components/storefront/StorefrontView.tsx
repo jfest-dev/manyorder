@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Package, ShoppingBag, Plus, MapPin, Clock, Search, X, Share2, Check, Tag, Receipt } from 'lucide-react';
+import { Package, ShoppingBag, Plus, MapPin, Clock, Search, X, Share2, Check, Tag } from 'lucide-react';
 import { WhatsAppIcon } from '../icons/WhatsAppIcon';
 import { formatMoney } from '../../lib/currency';
 import { cloudinaryImage, cloudinarySrcSet } from '../../lib/cloudinary';
@@ -207,6 +207,18 @@ export function StorefrontView({
   const [shareToast, setShareToast] = useState<string | null>(null);
   const shareToastTimer = useRef<number | undefined>(undefined);
 
+  // After Hide, the card is replaced in the same spot by a short grey note that
+  // clears itself after about 4 seconds.
+  const [showHiddenNote, setShowHiddenNote] = useState(false);
+  const hiddenNoteTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => { if (hiddenNoteTimer.current) window.clearTimeout(hiddenNoteTimer.current); }, []);
+  const hideStrip = () => {
+    onDismissRecentOrder?.();
+    setShowHiddenNote(true);
+    if (hiddenNoteTimer.current) window.clearTimeout(hiddenNoteTimer.current);
+    hiddenNoteTimer.current = window.setTimeout(() => setShowHiddenNote(false), 4000);
+  };
+
   const flashCopied = () => {
     setShareCopied(true);
     window.setTimeout(() => setShareCopied(false), 1600);
@@ -287,7 +299,7 @@ export function StorefrontView({
             display: 'flex', alignItems: 'center', gap: '8px',
           }}>
             <button type="button" onClick={() => onMyOrder?.()} aria-label="My order" style={PILL}>
-              <Receipt size={14} /> My order
+              <Package size={14} /> My order
             </button>
             <button type="button" onClick={shareShop} aria-label="Share shop" style={PILL}>
               {shareCopied ? <Check size={14} /> : <Share2 size={14} />}
@@ -368,7 +380,7 @@ export function StorefrontView({
           order whose strip is not hidden. Not shown in preview. The card itself
           is not tappable; Track order opens that order's page in the same tab and
           Hide only hides the strip (the order stays in My orders). */}
-      {!preview && recentOrder && (
+      {!preview && recentOrder && !showHiddenNote && (
         <div style={{ background: 'white', border: '1px solid var(--border-subtle)', borderRadius: '12px', padding: '16px', margin: '12px 12px 0' }}>
           <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             Your order{recentOrder.orderNumbers.length > 1 ? 's' : ''} {recentOrder.orderNumbers.map((n) => `#${n}`).join(', ')}
@@ -384,12 +396,17 @@ export function StorefrontView({
             </button>
             <button
               type="button"
-              onClick={() => onDismissRecentOrder?.()}
+              onClick={hideStrip}
               style={{ height: '40px', padding: '0 16px', borderRadius: '8px', border: '1px solid #D9D9D9', cursor: 'pointer', background: 'white', color: '#444', fontSize: '13px', fontWeight: 700 }}
             >
               Hide
             </button>
           </div>
+        </div>
+      )}
+      {!preview && showHiddenNote && (
+        <div style={{ fontSize: '12px', color: '#6B6B6B', margin: '12px 12px 0' }}>
+          Hidden. You can find your order under My order.
         </div>
       )}
 
