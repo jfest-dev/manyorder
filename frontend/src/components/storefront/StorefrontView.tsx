@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Package, ShoppingBag, Plus, MapPin, Clock, Search, X, Share2, Check, Tag } from 'lucide-react';
+import { Package, ShoppingBag, Plus, MapPin, Clock, Search, X, Share2, Check, Tag, ChevronRight } from 'lucide-react';
 import { WhatsAppIcon } from '../icons/WhatsAppIcon';
 import { formatMoney } from '../../lib/currency';
 import { cloudinaryImage, cloudinarySrcSet } from '../../lib/cloudinary';
@@ -7,6 +7,7 @@ import { formatPreorderReady } from '../../lib/datetime';
 import { bestsellerProductIds } from '../../lib/bestsellers';
 import { offerValueLabel, offerScopeWord, offerMinSpendLine, offerExpiry } from '../../lib/offers';
 import type { ProductResponse, PublicOffer } from '../../lib/api';
+import type { SavedOrder } from '../../lib/lastOrder';
 import { StorefrontStore, isOrderable, maxOrderQuantity, lowStockRemaining } from './storefrontTypes';
 import { ShopPicture } from '../ShopPicture';
 import { Chip } from '../Chip';
@@ -33,6 +34,12 @@ interface StorefrontViewProps {
   onViewCart?: () => void;
   /** "Find my order" - re-open a past order's confirmation. Omitted in preview. */
   onTrackOrder?: () => void;
+  /** The latest order kept for this store (within 7 days), driving the shop strip. */
+  recentOrder?: SavedOrder | null;
+  /** Open the saved order's tracking page (same tab). */
+  onOpenRecentOrder?: (token: string) => void;
+  /** Forget the saved order (the strip's close button). */
+  onDismissRecentOrder?: () => void;
   /** Preview mode (onboarding/edit): render read-only, no cart bar. */
   preview?: boolean;
 }
@@ -126,6 +133,9 @@ export function StorefrontView({
   cartTotal,
   onViewCart,
   onTrackOrder,
+  recentOrder,
+  onOpenRecentOrder,
+  onDismissRecentOrder,
   preview = false,
 }: StorefrontViewProps) {
   const headerColor = store.themeColor || '#000000';
@@ -346,6 +356,33 @@ export function StorefrontView({
           </div>
         )}
       </div>
+
+      {/* Recent-order strip: a slim reminder under the shop header that opens the
+          saved order's tracking page. Shown only off preview, only while the
+          store has a recent order (kept for 7 days). Tapping opens it in the same
+          tab; the close button (44px tap area) forgets it. */}
+      {!preview && recentOrder && (
+        <div style={{ display: 'flex', alignItems: 'stretch', height: '44px', background: 'white', borderBottom: '1px solid var(--border-subtle)' }}>
+          <button
+            type="button"
+            onClick={() => onOpenRecentOrder?.(recentOrder.token)}
+            style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', padding: '0 4px 0 12px', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left', color: 'var(--text-primary)' }}
+          >
+            <span style={{ fontSize: '13px', fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              Track your order {recentOrder.orderNumbers.map((n) => `#${n}`).join(', ')}
+            </span>
+            <ChevronRight size={18} style={{ flexShrink: 0, color: 'var(--text-muted)' }} />
+          </button>
+          <button
+            type="button"
+            onClick={() => onDismissRecentOrder?.()}
+            aria-label="Dismiss"
+            style={{ width: '44px', height: '44px', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}
+          >
+            <X size={16} />
+          </button>
+        </div>
+      )}
 
       {/* Sticky filter row: category chips + a search icon that expands, in place,
           into a full-width search field (chips hidden while it's open). One compact

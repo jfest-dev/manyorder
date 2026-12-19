@@ -15,6 +15,7 @@ import { storefrontTheme } from './storefrontTheme';
 import { StorefrontErrorBoundary } from './StorefrontErrorBoundary';
 import { ShopSkeleton, useSkeletonDelay } from '../Skeleton';
 import { purgeRecentOrderRecall } from '../../lib/legacyCleanup';
+import { saveLastOrder, loadLastOrder, clearLastOrder, type SavedOrder } from '../../lib/lastOrder';
 import {
   parseCart, addLine, setLineQty, removeLine, updateLine, hydrateCart, healCart, reconcileStock,
   cartLineCount, plainQuantities, productTotals, plainSignature, lineSignature,
@@ -39,6 +40,9 @@ export function StorefrontApp() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [offers, setOffers] = useState<PublicOffer[]>([]);
   const [orderResult, setOrderResult] = useState<GuestCheckoutResult | null>(null);
+  // The latest app-checkout order kept for this store, shown as the shop strip
+  // while it is under 7 days old (loadLastOrder deletes an expired one here).
+  const [recentOrder, setRecentOrder] = useState<SavedOrder | null>(null);
   // Product whose "already in cart?" decision sheet is open (shop grid). null = closed.
   const [decisionProductId, setDecisionProductId] = useState<number | null>(null);
   // Background stock reconcile: set when the cart-open re-check clamped the cart,
@@ -49,6 +53,10 @@ export function StorefrontApp() {
 
   // Clear any last-order copy the removed recall shortcut may have left behind.
   useEffect(() => { purgeRecentOrderRecall(); }, []);
+
+  // Read the saved order for the strip when the shop loads; an expired one is
+  // deleted inside loadLastOrder, so this also enforces the 7 day cutoff.
+  useEffect(() => { setRecentOrder(loadLastOrder(slug)); }, [slug]);
 
   useEffect(() => {
     let cancelled = false;
@@ -228,6 +236,9 @@ export function StorefrontApp() {
               cartTotal={cartSubtotal}
               onViewCart={goCart}
               onTrackOrder={goTrack}
+              recentOrder={recentOrder}
+              onOpenRecentOrder={(t) => navigate(`/track/${t}`)}
+              onDismissRecentOrder={() => { clearLastOrder(slug); setRecentOrder(null); }}
             />
           } />
           <Route path="p/:productId" element={
@@ -264,7 +275,20 @@ export function StorefrontApp() {
             hydratedCart.length === 0
               ? <Navigate to={`/${slug}`} replace />
               : <CheckoutView store={store} items={hydratedCart} offers={offers} onBack={goBack}
-                  onPlaced={(result) => { setOrderResult(result); setCart([]); navigate(`/${slug}/confirmation`); }} />
+                  onPlaced={(result) => {
+                    setOrderResult(result);
+                    setCart([]);
+                    // Remember the just-placed order for the shop strip (only when
+                    // it has a tracking token to open). Keeps the latest only.
+                    if (result.trackingToken) {
+                      const numbers = result.orders && result.orders.length > 0
+                        ? result.orders.map((o) => o.orderId)
+                        : [result.orderId];
+                      saveLastOrder(slug, result.trackingToken, numbers);
+                      setRecentOrder({ token: result.trackingToken, orderNumbers: numbers, savedAt: Date.now() });
+                    }
+                    navigate(`/${slug}/confirmation`);
+                  }} />
           } />
           <Route path="confirmation" element={
             <ConfirmationRoute store={store} result={orderResult} onBackToShop={goShop} />
