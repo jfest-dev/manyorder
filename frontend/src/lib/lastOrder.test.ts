@@ -1,55 +1,86 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
-import { saveLastOrder, loadLastOrder, clearLastOrder } from './lastOrder';
+import { saveOrder, loadOrders, hideOrderStrip } from './lastOrder';
 
 const SLUG = 'kiri';
-const KEY = `mo_last_order_${SLUG}`;
+const KEY = `mo_orders_${SLUG}`;
+const LEGACY = `mo_last_order_${SLUG}`;
 const DAY = 24 * 60 * 60 * 1000;
 
 beforeEach(() => localStorage.clear());
 afterEach(() => vi.restoreAllMocks());
 
-describe('lastOrder storage', () => {
-  it('saves and loads the latest order within 7 days', () => {
-    saveLastOrder(SLUG, 'tok1', [128]);
-    const loaded = loadLastOrder(SLUG);
-    expect(loaded?.token).toBe('tok1');
-    expect(loaded?.orderNumbers).toEqual([128]);
+describe('lastOrder multi-order storage', () => {
+  it('saves and loads orders newest first', () => {
+    saveOrder(SLUG, 'tok1', [1], 1000);
+    saveOrder(SLUG, 'tok2', [2], 2000);
+    const list = loadOrders(SLUG, 3000);
+    expect(list.map((o) => o.token)).toEqual(['tok2', 'tok1']);
   });
 
-  it('keeps only the latest order per store', () => {
-    saveLastOrder(SLUG, 'tok1', [128]);
-    saveLastOrder(SLUG, 'tok2', [129, 130]);
-    const loaded = loadLastOrder(SLUG);
-    expect(loaded?.token).toBe('tok2');
-    expect(loaded?.orderNumbers).toEqual([129, 130]);
+  it('keeps at most 5 orders, dropping the oldest', () => {
+    for (let i = 1; i <= 7; i++) saveOrder(SLUG, `tok${i}`, [i], i * 1000);
+    const list = loadOrders(SLUG, 8000);
+    expect(list).toHaveLength(5);
+    expect(list.map((o) => o.token)).toEqual(['tok7', 'tok6', 'tok5', 'tok4', 'tok3']);
   });
 
-  it('returns null and deletes a record older than 7 days', () => {
-    const savedAt = Date.now() - 8 * DAY;
-    localStorage.setItem(KEY, JSON.stringify({ token: 'old', orderNumbers: [1], savedAt }));
-    expect(loadLastOrder(SLUG)).toBeNull();
-    expect(localStorage.getItem(KEY)).toBeNull(); // deleted on load
+  it('replaces an existing token instead of duplicating it', () => {
+    saveOrder(SLUG, 'tok1', [1], 1000);
+    saveOrder(SLUG, 'tok1', [1, 2], 5000); // same token, more numbers, later
+    const list = loadOrders(SLUG, 6000);
+    expect(list).toHaveLength(1);
+    expect(list[0].orderNumbers).toEqual([1, 2]);
+    expect(list[0].savedAt).toBe(5000);
   });
 
-  it('still shows a record from 6 days ago', () => {
-    const savedAt = Date.now() - 6 * DAY;
-    localStorage.setItem(KEY, JSON.stringify({ token: 'recent', orderNumbers: [2], savedAt }));
-    expect(loadLastOrder(SLUG)?.token).toBe('recent');
+  it('drops orders older than 7 days on load', () => {
+    const now = Date.now();
+    saveOrder(SLUG, 'old', [1], now - 8 * DAY);
+    saveOrder(SLUG, 'new', [2], now - 1 * DAY);
+    const list = loadOrders(SLUG, now);
+    expect(list.map((o) => o.token)).toEqual(['new']);
   });
 
-  it('clears a saved order', () => {
-    saveLastOrder(SLUG, 'tok1', [128]);
-    clearLastOrder(SLUG);
-    expect(loadLastOrder(SLUG)).toBeNull();
+  it('migrates the old single-order key into the list, then removes it', () => {
+    const now = Date.now();
+    localStorage.setItem(LEGACY, JSON.stringify({ token: 'legacy', orderNumbers: [9], savedAt: now - 1 * DAY }));
+    const list = loadOrders(SLUG, now);
+    expect(list.map((o) => o.token)).toContain('legacy');
+    expect(localStorage.getItem(LEGACY)).toBeNull(); // removed after migration
   });
 
-  it('drops and deletes a malformed record', () => {
+  it('does not duplicate a legacy record that already exists by token', () => {
+    const now = Date.now();
+    saveOrder(SLUG, 'same', [1], now - 1 * DAY);
+    localStorage.setItem(LEGACY, JSON.stringify({ token: 'same', orderNumbers: [1], savedAt: now - 2 * DAY }));
+    const list = loadOrders(SLUG, now);
+    expect(list.filter((o) => o.token === 'same')).toHaveLength(1);
+  });
+
+  it('hides the strip for one order but keeps it in the list', () => {
+    saveOrder(SLUG, 'tok1', [1], 1000);
+    saveOrder(SLUG, 'tok2', [2], 2000);
+    hideOrderStrip(SLUG, 'tok2', 3000);
+    const list = loadOrders(SLUG, 3000);
+    expect(list).toHaveLength(2); // still remembered
+    expect(list.find((o) => o.token === 'tok2')?.dismissed).toBe(true);
+    expect(list.find((o) => o.token === 'tok1')?.dismissed).toBeUndefined();
+  });
+
+  it('saving the same token again clears its hidden flag so the strip returns', () => {
+    saveOrder(SLUG, 'tok1', [1], 1000);
+    hideOrderStrip(SLUG, 'tok1', 2000);
+    saveOrder(SLUG, 'tok1', [1], 3000);
+    const list = loadOrders(SLUG, 4000);
+    expect(list[0].dismissed).toBeUndefined();
+  });
+
+  it('drops malformed records and returns an empty list on unreadable storage', () => {
     localStorage.setItem(KEY, '{not json');
-    expect(loadLastOrder(SLUG)).toBeNull();
-    localStorage.setItem(KEY, JSON.stringify({ token: 42, savedAt: 'x' }));
-    expect(loadLastOrder(SLUG)).toBeNull();
-    expect(localStorage.getItem(KEY)).toBeNull();
+    expect(loadOrders(SLUG)).toEqual([]);
+    localStorage.setItem(KEY, JSON.stringify([{ token: 5, savedAt: 'x' }]));
+    expect(loadOrders(SLUG)).toEqual([]);
   });
 
   it('never throws when storage is unavailable', () => {
@@ -57,8 +88,8 @@ describe('lastOrder storage', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(boom);
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(boom);
     vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(boom);
-    expect(() => saveLastOrder(SLUG, 'tok1', [1])).not.toThrow();
-    expect(loadLastOrder(SLUG)).toBeNull();
-    expect(() => clearLastOrder(SLUG)).not.toThrow();
+    expect(() => saveOrder(SLUG, 'tok1', [1])).not.toThrow();
+    expect(loadOrders(SLUG)).toEqual([]);
+    expect(() => hideOrderStrip(SLUG, 'tok1')).not.toThrow();
   });
 });

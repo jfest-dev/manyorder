@@ -15,7 +15,7 @@ import { storefrontTheme } from './storefrontTheme';
 import { StorefrontErrorBoundary } from './StorefrontErrorBoundary';
 import { ShopSkeleton, useSkeletonDelay } from '../Skeleton';
 import { purgeRecentOrderRecall } from '../../lib/legacyCleanup';
-import { saveLastOrder, loadLastOrder, clearLastOrder, type SavedOrder } from '../../lib/lastOrder';
+import { saveOrder, loadOrders, hideOrderStrip, type SavedOrder } from '../../lib/lastOrder';
 import {
   parseCart, addLine, setLineQty, removeLine, updateLine, hydrateCart, healCart, reconcileStock,
   cartLineCount, plainQuantities, productTotals, plainSignature, lineSignature,
@@ -40,9 +40,9 @@ export function StorefrontApp() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [offers, setOffers] = useState<PublicOffer[]>([]);
   const [orderResult, setOrderResult] = useState<GuestCheckoutResult | null>(null);
-  // The latest app-checkout order kept for this store, shown as the shop strip
-  // while it is under 7 days old (loadLastOrder deletes an expired one here).
-  const [recentOrder, setRecentOrder] = useState<SavedOrder | null>(null);
+  // Recent app-checkout orders kept for this store (newest first, up to 5, within
+  // 7 days); loadOrders also migrates the old single-order key and drops expired.
+  const [orders, setOrders] = useState<SavedOrder[]>([]);
   // Product whose "already in cart?" decision sheet is open (shop grid). null = closed.
   const [decisionProductId, setDecisionProductId] = useState<number | null>(null);
   // Background stock reconcile: set when the cart-open re-check clamped the cart,
@@ -54,9 +54,12 @@ export function StorefrontApp() {
   // Clear any last-order copy the removed recall shortcut may have left behind.
   useEffect(() => { purgeRecentOrderRecall(); }, []);
 
-  // Read the saved order for the strip when the shop loads; an expired one is
-  // deleted inside loadLastOrder, so this also enforces the 7 day cutoff.
-  useEffect(() => { setRecentOrder(loadLastOrder(slug)); }, [slug]);
+  // Read the saved orders when the shop loads; expired ones are dropped inside
+  // loadOrders, so this also enforces the 7 day cutoff.
+  useEffect(() => { setOrders(loadOrders(slug)); }, [slug]);
+
+  // The strip shows the newest order whose strip has not been hidden.
+  const stripOrder = orders.find((o) => !o.dismissed) ?? null;
 
   useEffect(() => {
     let cancelled = false;
@@ -236,9 +239,11 @@ export function StorefrontApp() {
               cartTotal={cartSubtotal}
               onViewCart={goCart}
               onTrackOrder={goTrack}
-              recentOrder={recentOrder}
+              recentOrder={stripOrder}
               onOpenRecentOrder={(t) => navigate(`/track/${t}`)}
-              onDismissRecentOrder={() => { clearLastOrder(slug); setRecentOrder(null); }}
+              onDismissRecentOrder={() => {
+                if (stripOrder) { hideOrderStrip(slug, stripOrder.token); setOrders(loadOrders(slug)); }
+              }}
             />
           } />
           <Route path="p/:productId" element={
@@ -284,8 +289,8 @@ export function StorefrontApp() {
                       const numbers = result.orders && result.orders.length > 0
                         ? result.orders.map((o) => o.orderId)
                         : [result.orderId];
-                      saveLastOrder(slug, result.trackingToken, numbers);
-                      setRecentOrder({ token: result.trackingToken, orderNumbers: numbers, savedAt: Date.now() });
+                      saveOrder(slug, result.trackingToken, numbers);
+                      setOrders(loadOrders(slug));
                     }
                     navigate(`/${slug}/confirmation`);
                   }} />
