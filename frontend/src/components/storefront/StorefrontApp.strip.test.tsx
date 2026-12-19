@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, cleanup, screen } from '@testing-library/react';
+import { render, cleanup, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 
 const getStore = vi.fn();
@@ -39,7 +39,8 @@ const PRODUCT = {
   createdAt: '2026-01-01T00:00:00',
 };
 
-const KEY = 'mo_last_order_kiri';
+const KEY = 'mo_orders_kiri';
+const LEGACY = 'mo_last_order_kiri';
 const DAY = 24 * 60 * 60 * 1000;
 
 function renderShop() {
@@ -59,24 +60,44 @@ beforeEach(() => {
 });
 
 describe('shop strip on the home page', () => {
-  it('shows the strip for an order saved within 7 days', async () => {
-    localStorage.setItem(KEY, JSON.stringify({ token: 'tok1', orderNumbers: [128], savedAt: Date.now() - 2 * DAY }));
+  it('shows the strip card for an order saved within 7 days', async () => {
+    localStorage.setItem(KEY, JSON.stringify([{ token: 'tok1', orderNumbers: [128], savedAt: Date.now() - 2 * DAY }]));
     renderShop();
     await screen.findByText('Latte');
-    expect(screen.getByText('Track your order #128')).toBeTruthy();
+    expect(screen.getByText('Your order #128')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Track order' })).toBeTruthy();
   });
 
-  it('hides the strip and deletes an order older than 7 days when the shop loads', async () => {
-    localStorage.setItem(KEY, JSON.stringify({ token: 'old', orderNumbers: [1], savedAt: Date.now() - 8 * DAY }));
+  it('migrates the old single-order key and shows the strip', async () => {
+    localStorage.setItem(LEGACY, JSON.stringify({ token: 'legacy', orderNumbers: [99], savedAt: Date.now() - 1 * DAY }));
     renderShop();
     await screen.findByText('Latte');
-    expect(screen.queryByText(/Track your order/)).toBeNull();
-    expect(localStorage.getItem(KEY)).toBeNull();
+    expect(screen.getByText('Your order #99')).toBeTruthy();
+    expect(localStorage.getItem(LEGACY)).toBeNull(); // migrated away
+  });
+
+  it('shows no strip for an order older than 7 days', async () => {
+    localStorage.setItem(KEY, JSON.stringify([{ token: 'old', orderNumbers: [1], savedAt: Date.now() - 8 * DAY }]));
+    renderShop();
+    await screen.findByText('Latte');
+    expect(screen.queryByText(/Your order/)).toBeNull();
+  });
+
+  it('hides the strip after Hide but keeps the order remembered', async () => {
+    localStorage.setItem(KEY, JSON.stringify([{ token: 'tok1', orderNumbers: [128], savedAt: Date.now() - 1 * DAY }]));
+    renderShop();
+    await screen.findByText('Latte');
+    fireEvent.click(screen.getByRole('button', { name: 'Hide' }));
+    expect(screen.queryByText('Your order #128')).toBeNull();
+    // Still remembered (dismissed), not forgotten.
+    const stored = JSON.parse(localStorage.getItem(KEY) ?? '[]');
+    expect(stored[0].token).toBe('tok1');
+    expect(stored[0].dismissed).toBe(true);
   });
 
   it('shows no strip when the store has no saved order', async () => {
     renderShop();
     await screen.findByText('Latte');
-    expect(screen.queryByText(/Track your order/)).toBeNull();
+    expect(screen.queryByText(/Your order/)).toBeNull();
   });
 });

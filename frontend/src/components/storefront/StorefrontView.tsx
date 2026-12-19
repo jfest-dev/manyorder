@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Package, ShoppingBag, Plus, MapPin, Clock, Search, X, Share2, Check, Tag, ChevronRight } from 'lucide-react';
+import { Package, ShoppingBag, Plus, MapPin, Clock, Search, X, Share2, Check, Tag } from 'lucide-react';
 import { WhatsAppIcon } from '../icons/WhatsAppIcon';
 import { formatMoney } from '../../lib/currency';
 import { cloudinaryImage, cloudinarySrcSet } from '../../lib/cloudinary';
@@ -357,30 +357,32 @@ export function StorefrontView({
         )}
       </div>
 
-      {/* Recent-order strip: a slim reminder under the shop header that opens the
-          saved order's tracking page. Shown only off preview, only while the
-          store has a recent order (kept for 7 days). Tapping opens it in the same
-          tab; the close button (44px tap area) forgets it. */}
+      {/* Recent-order strip: a card under the shop header for the newest saved
+          order whose strip is not hidden. Not shown in preview. The card itself
+          is not tappable; Track order opens that order's page in the same tab and
+          Hide only hides the strip (the order stays in My orders). */}
       {!preview && recentOrder && (
-        <div style={{ display: 'flex', alignItems: 'stretch', height: '44px', background: 'white', borderBottom: '1px solid var(--border-subtle)' }}>
-          <button
-            type="button"
-            onClick={() => onOpenRecentOrder?.(recentOrder.token)}
-            style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', padding: '0 4px 0 12px', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left', color: 'var(--text-primary)' }}
-          >
-            <span style={{ fontSize: '13px', fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              Track your order {recentOrder.orderNumbers.map((n) => `#${n}`).join(', ')}
-            </span>
-            <ChevronRight size={18} style={{ flexShrink: 0, color: 'var(--text-muted)' }} />
-          </button>
-          <button
-            type="button"
-            onClick={() => onDismissRecentOrder?.()}
-            aria-label="Dismiss"
-            style={{ width: '44px', height: '44px', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}
-          >
-            <X size={16} />
-          </button>
+        <div style={{ background: 'white', border: '1px solid var(--border-subtle)', borderRadius: '12px', padding: '16px', margin: '12px 12px 0' }}>
+          <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            Your order{recentOrder.orderNumbers.length > 1 ? 's' : ''} {recentOrder.orderNumbers.map((n) => `#${n}`).join(', ')}
+          </div>
+          <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '2px' }}>Check how it's going</div>
+          <div style={{ display: 'flex', gap: '8px', marginTop: '12px' }}>
+            <button
+              type="button"
+              onClick={() => onOpenRecentOrder?.(recentOrder.token)}
+              style={{ flex: 1, height: '40px', borderRadius: '8px', border: 'none', cursor: 'pointer', background: BRAND, color: 'white', fontSize: '13px', fontWeight: 700 }}
+            >
+              Track order
+            </button>
+            <button
+              type="button"
+              onClick={() => onDismissRecentOrder?.()}
+              style={{ height: '40px', padding: '0 16px', borderRadius: '8px', border: '1px solid #D9D9D9', cursor: 'pointer', background: 'white', color: '#444', fontSize: '13px', fontWeight: 700 }}
+            >
+              Hide
+            </button>
+          </div>
         </div>
       )}
 

@@ -33,42 +33,47 @@ function renderView(props: Partial<React.ComponentProps<typeof StorefrontView>>)
 
 beforeEach(() => cleanup());
 
-describe('StorefrontView recent-order strip', () => {
-  it('shows the strip with the order number when a recent order is present', () => {
+describe('StorefrontView recent-order strip card', () => {
+  it('shows a card with the order number, the subline and both buttons', () => {
     renderView({ recentOrder: recent, onOpenRecentOrder: vi.fn(), onDismissRecentOrder: vi.fn() });
-    expect(screen.getByText('Track your order #128')).toBeTruthy();
+    expect(screen.getByText('Your order #128')).toBeTruthy();
+    expect(screen.getByText("Check how it's going")).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Track order' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Hide' })).toBeTruthy();
   });
 
-  it('lists all numbers comma-joined for a split order', () => {
+  it('pluralises the title and lists numbers comma-joined for a split order', () => {
     renderView({ recentOrder: { ...recent, orderNumbers: [128, 129] }, onOpenRecentOrder: vi.fn() });
-    expect(screen.getByText('Track your order #128, #129')).toBeTruthy();
+    expect(screen.getByText('Your orders #128, #129')).toBeTruthy();
   });
 
-  it('opens the saved order when tapped', () => {
+  it('opens the order from Track order and does not forget it from Hide', () => {
     const onOpen = vi.fn();
-    renderView({ recentOrder: recent, onOpenRecentOrder: onOpen });
-    fireEvent.click(screen.getByText('Track your order #128'));
+    const onHide = vi.fn();
+    renderView({ recentOrder: recent, onOpenRecentOrder: onOpen, onDismissRecentOrder: onHide });
+    fireEvent.click(screen.getByRole('button', { name: 'Track order' }));
     expect(onOpen).toHaveBeenCalledWith('tok1');
+    fireEvent.click(screen.getByRole('button', { name: 'Hide' }));
+    expect(onHide).toHaveBeenCalled();
   });
 
-  it('dismisses via a 44px close button labelled Dismiss', () => {
-    const onDismiss = vi.fn();
-    renderView({ recentOrder: recent, onDismissRecentOrder: onDismiss });
-    const close = screen.getByLabelText('Dismiss');
-    expect(close.style.width).toBe('44px');
-    expect(close.style.height).toBe('44px');
-    fireEvent.click(close);
-    expect(onDismiss).toHaveBeenCalled();
+  it('has no chevron or close icon', () => {
+    const { container } = renderView({ recentOrder: recent, onOpenRecentOrder: vi.fn() });
+    expect(screen.queryByLabelText('Dismiss')).toBeNull();
+    // The Track order and Hide buttons carry no svg icons.
+    const stripButtons = screen.getByText('Your order #128').parentElement?.querySelectorAll('button') ?? [];
+    stripButtons.forEach((b) => expect(b.querySelector('svg')).toBeNull());
+    expect(container).toBeTruthy();
   });
 
   it('shows no strip when there is no recent order', () => {
     renderView({ recentOrder: null });
-    expect(screen.queryByText(/Track your order/)).toBeNull();
-    expect(screen.queryByLabelText('Dismiss')).toBeNull();
+    expect(screen.queryByText(/Your order/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Track order' })).toBeNull();
   });
 
   it('shows no strip in preview mode', () => {
     renderView({ recentOrder: recent, preview: true });
-    expect(screen.queryByText(/Track your order/)).toBeNull();
+    expect(screen.queryByText(/Your order/)).toBeNull();
   });
 });
