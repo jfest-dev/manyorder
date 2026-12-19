@@ -30,6 +30,13 @@ function renderAt(token: string) {
   );
 }
 
+/** The step labels of the progress bar for the currently rendered order card. */
+function stepLabels(): string[] {
+  return Array.from(document.querySelectorAll('span'))
+    .map((s) => s.textContent ?? '')
+    .filter((t) => ['Received', 'Confirmed', 'Preparing', 'Ready', 'Out for delivery', 'Delivered'].includes(t));
+}
+
 beforeEach(() => {
   cleanup();
   document.head.querySelectorAll('meta[name="robots"], meta[name="referrer"]').forEach((m) => m.remove());
@@ -37,16 +44,67 @@ beforeEach(() => {
 });
 
 describe('TrackOrderView', () => {
-  it('shows the order, status and total, and sets noindex + no-referrer', async () => {
+  it('shows the order, total and fulfilment, and sets noindex + no-referrer', async () => {
     renderAt('tok123');
 
     expect(await screen.findByText('Order #12')).toBeTruthy();
     expect(screen.getByText('2 x Latte')).toBeTruthy();
-    expect(screen.getByText('Kiri Brew')).toBeTruthy();
+    // Store name and fulfilment word on one grey line, plus "This page updates by itself."
+    expect(screen.getByText('Kiri Brew · Pickup')).toBeTruthy();
+    expect(screen.getByText('This page updates by itself.')).toBeTruthy();
 
-    // Privacy meta tags on the head.
     expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toContain('noindex');
     expect(document.querySelector('meta[name="referrer"]')?.getAttribute('content')).toBe('no-referrer');
+  });
+
+  it('shows the pickup steps for a pickup order', async () => {
+    renderAt('tok123');
+    await screen.findByText('Order #12');
+    expect(stepLabels()).toEqual(['Received', 'Confirmed', 'Preparing', 'Ready']);
+  });
+
+  it('shows the delivery steps for a delivery order', async () => {
+    trackOrder.mockReset().mockResolvedValue({
+      ...RESULT, orderType: 'DELIVERY',
+      orders: [{ ...RESULT.orders[0], status: 'OUT_FOR_DELIVERY' }],
+    });
+    renderAt('tok123');
+    await screen.findByText('Order #12');
+    expect(stepLabels()).toEqual(['Received', 'Confirmed', 'Preparing', 'Out for delivery', 'Delivered']);
+  });
+
+  it('marks the current step bold and leaves later steps at normal weight', async () => {
+    renderAt('tok123'); // PREPARING pickup -> Preparing current
+    await screen.findByText('Order #12');
+    const preparing = screen.getByText('Preparing');
+    const ready = screen.getByText('Ready');
+    expect(preparing.style.fontWeight).toBe('700');
+    expect(ready.style.fontWeight).toBe('400');
+  });
+
+  it('shows a cancelled notice and no progress bar for a cancelled order', async () => {
+    trackOrder.mockReset().mockResolvedValue({
+      ...RESULT, orders: [{ ...RESULT.orders[0], status: 'CANCELLED' }],
+    });
+    renderAt('tok123');
+    expect(await screen.findByText('This order was cancelled')).toBeTruthy();
+    expect(stepLabels()).toEqual([]);
+  });
+
+  it('shows one card with its number and kind per order when split', async () => {
+    trackOrder.mockReset().mockResolvedValue({
+      ...RESULT,
+      orderNumbers: [12, 13],
+      orders: [
+        { orderNumber: 12, kind: 'READY', status: 'PREPARING', items: [{ name: 'Latte', quantity: 1, unitPrice: 5, lineSubtotal: 5, modifiers: [], notes: null }] },
+        { orderNumber: 13, kind: 'PREORDER', status: 'PENDING', items: [{ name: 'Beans', quantity: 1, unitPrice: 8, lineSubtotal: 8, modifiers: [], notes: null }] },
+      ],
+    });
+    renderAt('tok123');
+    expect(await screen.findByText('Order #12 · Ready now')).toBeTruthy();
+    expect(screen.getByText('Order #13 · Pre-order')).toBeTruthy();
+    // Each card draws its own progress bar (two sets of step labels).
+    expect(stepLabels().filter((l) => l === 'Received')).toHaveLength(2);
   });
 
   it('shows a generic not-found for an unknown token', async () => {
@@ -55,13 +113,31 @@ describe('TrackOrderView', () => {
     expect(await screen.findByText('Order not found')).toBeTruthy();
   });
 
-  it('Contact opens a WhatsApp chat with the store number and prefilled text, no token', async () => {
+  it('keeps the last good view when a background refresh fails', async () => {
+    vi.useFakeTimers();
+    try {
+      trackOrder.mockReset().mockResolvedValueOnce(RESULT).mockRejectedValue(new Error('network'));
+      renderAt('tok123');
+      await vi.waitFor(() => expect(screen.getByText('Order #12')).toBeTruthy());
+      await vi.advanceTimersByTimeAsync(60_000);
+      // The failed refresh leaves the order on screen, not the error state.
+      expect(screen.getByText('Order #12')).toBeTruthy();
+      expect(screen.queryByText(/could not load your order/)).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('Contact opens a WhatsApp chat in the outlined style, no token', async () => {
     renderAt('tok123');
     const link = await screen.findByRole('link', { name: /Contact Kiri Brew on WhatsApp/i });
     const href = link.getAttribute('href') ?? '';
     expect(href.startsWith('https://wa.me/6591234567')).toBe(true);
     expect(decodeURIComponent(href)).toContain("Hi Kiri Brew, I'm checking on order #12.");
     expect(href).not.toContain('tok123'); // never the tracking token
+    const style = link.getAttribute('style') ?? '';
+    expect(style).toContain('1.5px solid rgb(37, 211, 102)');
+    expect(style).toContain('rgb(7, 94, 84)');
   });
 
   it('hides the Contact button when the store has no number', async () => {
@@ -78,11 +154,11 @@ describe('TrackOrderView', () => {
     expect(screen.getByText('To be confirmed')).toBeTruthy();
   });
 
-  it('shows nothing then a card skeleton while first loading, never the loading line', async () => {
+  it('shows nothing then a header + progress + card skeleton while first loading, never a loading line', async () => {
     trackOrder.mockReset().mockReturnValue(new Promise(() => {})); // never resolves
     const { container } = renderAt('tok123');
     expect(container.querySelector('.mo-skeleton')).toBeNull();
-    await waitFor(() => expect(container.querySelector('.mo-skeleton')).toBeTruthy());
+    await waitFor(() => expect(container.querySelectorAll('.mo-skeleton').length).toBeGreaterThanOrEqual(3));
     expect(screen.queryByText('Loading your order…')).toBeNull();
   });
 });
