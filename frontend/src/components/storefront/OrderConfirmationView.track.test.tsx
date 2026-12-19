@@ -26,28 +26,67 @@ const store = { currency: 'SGD', phoneNumber: '+6591234567', name: 'Kiri Brew', 
 beforeEach(() => cleanup());
 
 describe('OrderConfirmationView tracking link', () => {
-  it('offers a Track my order button that opens the tracking page in a new tab, plus Copy link and the one-line copy', () => {
+  it('offers a Track my order button that opens the tracking page in the same tab', () => {
     render(<OrderConfirmationView result={result} store={store} onBackToShop={() => {}} />);
 
     const track = screen.getByRole('link', { name: /Track my order/ });
     expect(track.getAttribute('href')).toBe(`${window.location.origin}/track/${TOKEN}`);
-    expect(track.getAttribute('target')).toBe('_blank');
-    expect(track.getAttribute('rel') ?? '').toContain('noopener');
-
-    expect(screen.getByLabelText('Copy link')).toBeTruthy();
-    expect(screen.getByText('Track your order anytime with this link.')).toBeTruthy();
+    // Same tab: no target="_blank".
+    expect(track.getAttribute('target')).toBeNull();
   });
 
-  it('keeps the order-number note short', () => {
+  it('shows the one grey save line and a plain Copy link button', () => {
     render(<OrderConfirmationView result={result} store={store} onBackToShop={() => {}} />);
-    expect(screen.getByText('Screenshot this page to keep your order number.')).toBeTruthy();
+
+    expect(screen.getByText('Save this link or take a screenshot. You can come back to it any time.')).toBeTruthy();
+    expect(screen.getByLabelText('Copy link')).toBeTruthy();
   });
 
-  it('does not put the tracking link in the WhatsApp message', () => {
+  it('drops the old tracking lines', () => {
+    render(<OrderConfirmationView result={result} store={store} onBackToShop={() => {}} />);
+    expect(screen.queryByText('Track your order anytime with this link.')).toBeNull();
+    expect(screen.queryByText('Screenshot this page to keep your order number.')).toBeNull();
+  });
+
+  it('shows no Track button and no save line when there is no tracking token', () => {
+    const noToken = { ...result, trackingToken: null } as unknown as GuestCheckoutResult;
+    render(<OrderConfirmationView result={noToken} store={store} onBackToShop={() => {}} />);
+    expect(screen.queryByRole('link', { name: /Track my order/ })).toBeNull();
+    expect(screen.queryByText('Save this link or take a screenshot. You can come back to it any time.')).toBeNull();
+    expect(screen.queryByLabelText('Copy link')).toBeNull();
+  });
+
+  it('shows both order numbers and one Track button for a split checkout', () => {
+    const splitResult = {
+      ...result,
+      orders: [
+        {
+          orderId: 12, kind: 'STANDARD', orderStatus: 'PENDING', paymentStatus: 'UNPAID',
+          subtotal: 10, deliveryFee: 0, discountAmount: 0, deliveryDiscount: 0, freeDelivery: false, totalAmount: 10,
+          items: [{ productName: 'Latte', quantity: 2, unitPrice: 5, subtotal: 10, modifiers: [], notes: null }],
+        },
+        {
+          orderId: 13, kind: 'PREORDER', orderStatus: 'PENDING', paymentStatus: 'UNPAID',
+          subtotal: 8, deliveryFee: 0, discountAmount: 0, deliveryDiscount: 0, freeDelivery: false, totalAmount: 8,
+          items: [{ productName: 'Beans', quantity: 1, unitPrice: 8, subtotal: 8, modifiers: [], notes: null }],
+        },
+      ],
+    } as unknown as GuestCheckoutResult;
+    render(<OrderConfirmationView result={splitResult} store={store} onBackToShop={() => {}} />);
+    expect(screen.getByText('#12 and #13')).toBeTruthy();
+    expect(screen.getAllByRole('link', { name: /Track my order/ })).toHaveLength(1);
+  });
+
+  it('uses the outlined WhatsApp button and keeps the token out of the message', () => {
     render(<OrderConfirmationView result={result} store={store} onBackToShop={() => {}} />);
     const wa = screen.getByRole('link', { name: /Message on WhatsApp/ });
     const href = wa.getAttribute('href') ?? '';
     expect(href).not.toContain(TOKEN);
     expect(href).not.toContain('/track/');
+    // Outlined style: white fill, green border, WhatsApp-dark text (DOM reports hex as rgb).
+    const waStyle = wa.getAttribute('style') ?? '';
+    expect(waStyle).toContain('1.5px solid rgb(37, 211, 102)');
+    expect(waStyle).toContain('background: white');
+    expect(waStyle).toContain('rgb(7, 94, 84)');
   });
 });

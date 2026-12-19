@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { CheckCircle2, MessageCircle, Copy, Check, ExternalLink } from 'lucide-react';
+import { CheckCircle2, Copy, Check } from 'lucide-react';
+import { WhatsAppIcon } from '../icons/WhatsAppIcon';
 import { formatMoney } from '../../lib/currency';
 import { orderSummaryLines, waLink, type WaOrderSection } from '../../lib/whatsapp';
 import { OrderStatusBadge } from '../StatusBadge';
@@ -133,25 +134,22 @@ export function OrderConfirmationView({ result, store, onBackToShop, heading = '
           </div>
           {!split && <OrderStatusBadge status={toOrderStatus(orders[0].orderStatus)} />}
         </div>
-        <p style={{ fontSize: '11px', color: 'var(--text-secondary)', marginTop: '10px', maxWidth: '300px', marginInline: 'auto' }}>
-          Screenshot this page to keep your order number.
-        </p>
 
         {trackingUrl && (
           <div style={{ marginTop: '16px', maxWidth: '340px', marginInline: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
-            <div style={{ width: '100%', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <a href={trackingUrl} target="_blank" rel="noopener noreferrer"
-                style={{ flex: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px', height: '44px', borderRadius: 'var(--radius-field)', background: 'var(--primary-solid)', color: 'white', fontSize: '14px', fontWeight: 700, textDecoration: 'none' }}>
-                <ExternalLink size={16} /> Track my order
-              </a>
-              <button onClick={copyTrackingLink} aria-label="Copy link"
-                style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '4px', height: '44px', padding: '0 12px', borderRadius: 'var(--radius-field)', border: '1px solid var(--border-subtle)', background: 'white', color: linkCopied ? '#047857' : 'var(--text-secondary)', fontSize: '12px', fontWeight: 600, cursor: 'pointer', flexShrink: 0 }}>
-                {linkCopied ? <><Check size={15} /> Copied</> : <><Copy size={15} /> Copy link</>}
-              </button>
-            </div>
-            <p style={{ fontSize: '12px', color: 'var(--text-secondary)', margin: 0 }}>
-              Track your order anytime with this link.
+            {/* Main action: the black Place-order-style button, opened in the same tab. */}
+            <a href={trackingUrl} rel="noopener noreferrer"
+              style={{ width: '100%', height: '48px', borderRadius: '12px', background: 'var(--primary-solid)', color: 'white', fontSize: '15px', fontWeight: 700, textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              Track my order
+            </a>
+            <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: 0 }}>
+              Save this link or take a screenshot. You can come back to it any time.
             </p>
+            {/* Plain text button, not a boxed control, so the link can still be copied. */}
+            <button onClick={copyTrackingLink} aria-label="Copy link"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: 0, border: 'none', background: 'none', color: linkCopied ? '#047857' : 'var(--text-secondary)', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>
+              {linkCopied ? <><Check size={15} /> Copied</> : <><Copy size={15} /> Copy link</>}
+            </button>
           </div>
         )}
       </div>
@@ -242,8 +240,8 @@ export function OrderConfirmationView({ result, store, onBackToShop, heading = '
       <div style={{ position: 'sticky', bottom: 0, padding: '16px', background: 'white', borderTop: '1px solid var(--border-subtle)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
         {waUrl && (
           <a href={waUrl} target="_blank" rel="noopener noreferrer"
-            style={{ height: '48px', borderRadius: '12px', background: '#25D366', color: 'white', fontSize: '15px', fontWeight: 700, textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
-            <MessageCircle size={18} /> Message on WhatsApp
+            style={{ height: '48px', borderRadius: '12px', border: '1.5px solid #25D366', background: 'white', color: '#075E54', fontSize: '15px', fontWeight: 700, textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+            <WhatsAppIcon size={18} color="#075E54" /> Message on WhatsApp
           </a>
         )}
         <button onClick={onBackToShop}
