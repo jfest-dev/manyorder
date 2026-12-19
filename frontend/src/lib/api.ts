@@ -113,7 +113,7 @@ export function takeAuthNotice(): string | null {
  * sign-in, rather than leaving the app rendering an authed shell it can't load.
  * Guarded against a redirect loop when already on /signin.
  */
-function handleInvalidSession() {
+export function handleInvalidSession() {
   clearSession();
   setAuthNotice('Your session has expired. Please sign in again.');
   if (typeof window !== 'undefined' && window.location.pathname !== '/signin') {

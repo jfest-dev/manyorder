@@ -42,6 +42,7 @@ const TrackOrderView = lazy(() => named(import('./components/storefront/TrackOrd
 import { useAuth } from './context/AuthContext';
 import { ApiError, storesApi, uploadsApi, ordersApi, StoreResponse } from './lib/api';
 import { useNoindex } from './lib/useNoindex';
+import { useOrderStream } from './hooks/useOrderStream';
 
 type Screen =
   | 'dashboard'
@@ -418,14 +419,39 @@ function MerchantApp() {
     }
   }, []);
 
+  // The badge is now pushed live by the order stream (below), so this poll is only a
+  // slow safety net: every 5 minutes, and on tab focus. It only re-counts; it never
+  // reloads any list.
   useEffect(() => {
     if (loading || stores.length === 0) return;
     refreshUnseenCounts();
-    const id = window.setInterval(refreshUnseenCounts, 60_000);
+    const id = window.setInterval(refreshUnseenCounts, 5 * 60_000);
     const onFocus = () => refreshUnseenCounts();
     window.addEventListener('focus', onFocus);
     return () => { window.clearInterval(id); window.removeEventListener('focus', onFocus); };
   }, [loading, stores.length, refreshUnseenCounts]);
+
+  // Live new-order stream. A bump of this tick tells the open Orders screen (the
+  // active store's) to quietly reload; it is only ever raised for the active store or
+  // on a resync. The active store id is read through a ref so the stream callbacks stay
+  // stable and never tear the connection down on a store switch.
+  const [ordersLiveTick, setOrdersLiveTick] = useState(0);
+  const activeStoreIdRef = useRef(activeStoreId);
+  useEffect(() => { activeStoreIdRef.current = activeStoreId; }, [activeStoreId]);
+  const bumpOrdersLive = useCallback(() => setOrdersLiveTick((n) => n + 1), []);
+  const handleStreamNewOrder = useCallback((e: { storeId: number }) => {
+    refreshUnseenCounts();
+    if (String(e.storeId) === activeStoreIdRef.current) bumpOrdersLive();
+  }, [refreshUnseenCounts, bumpOrdersLive]);
+  const handleStreamResync = useCallback(() => {
+    refreshUnseenCounts();
+    bumpOrdersLive();
+  }, [refreshUnseenCounts, bumpOrdersLive]);
+  useOrderStream({
+    enabled: !loading && stores.length > 0,
+    onNewOrder: handleStreamNewOrder,
+    onResync: handleStreamResync,
+  });
 
   // Switching stores is instant (all stores are already loaded), so it can feel
   // like nothing happened. A brief toast confirms the switch.
@@ -697,6 +723,8 @@ function MerchantApp() {
               setEditingOrderId(orderId);
               setActiveScreen('orders-edit');
             }}
+            liveTick={ordersLiveTick}
+            onSeen={refreshUnseenCounts}
           />
         ) : (
           noStoreFallback
