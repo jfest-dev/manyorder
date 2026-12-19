@@ -83,7 +83,7 @@ public class PublicOrderTrackingController {
         }
 
         return new TrackingResponse(
-                store.getName(), store.getCurrency(), store.getPhoneNumber(), primary.getOrderType().name(),
+                store.getName(), store.getSlug(), store.getCurrency(), store.getPhoneNumber(), primary.getOrderType().name(),
                 primary.getNotes(), numbers, subtotal, deliveryFee, deliveryFeePending, discount, total, tracked);
     }
 }

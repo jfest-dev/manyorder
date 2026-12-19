@@ -62,6 +62,7 @@ class TrackOrderIntegrationTest extends IntegrationTestBase {
         MvcResult res = track(tok, 200);
         JsonNode body = json(res);
         assertEquals("Track Store", body.get("storeName").asText());
+        assertEquals("trk-store", body.get("storeSlug").asText(), "carries the store slug so the page can link back to the shop");
         assertEquals("DELIVERY", body.get("orderType").asText());
         assertTrue(body.get("orderNumbers").toString().contains(String.valueOf(orderId)));
         assertTrue(body.get("orders").get(0).get("items").size() > 0, "items with options present");

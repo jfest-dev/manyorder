@@ -5,11 +5,14 @@ import java.util.List;
 
 /**
  * Deliberately minimal, privacy-safe view of a checkout for the public tracking page.
- * Carries only what a customer needs to see their order status. It never includes the
- * customer's name, phone, email or delivery address.
+ * Carries only what a customer needs to see their order status, plus the store's public
+ * name and slug (both already visible in the shop URL) so the page can link back to the
+ * shop. It never includes the customer's name, phone, email or delivery address.
  */
 public record TrackingResponse(
         String storeName,
+        /** The store's public URL slug, so the tracking page can link back to the shop. */
+        String storeSlug,
         String currency,
         /** The store's public contact number for a WhatsApp handoff; null if none set. */
         String storePhone,
