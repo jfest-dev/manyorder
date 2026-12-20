@@ -76,6 +76,10 @@ public class FollowupService {
 
     private enum Tab { OPEN, SNOOZED, DONE }
 
+    // Read only transaction so computeAll can read each waiting shop's lazy owner
+    // (name, email, phone, verified) within an open session, which open-in-view off
+    // no longer provides.
+    @Transactional(readOnly = true)
     public FollowupsPage list(String tab, String stageKey, String q, int page, int size) {
         LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
         Computed c = computeAll(now);
@@ -104,6 +108,7 @@ public class FollowupService {
         return new FollowupsPage(stageCounts, tabCounts, rows, filtered.size(), totalPages, Math.max(1, page));
     }
 
+    @Transactional(readOnly = true)
     public FollowupSummary summary(LocalDateTime windowFrom, LocalDateTime windowTo) {
         LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
         Computed c = computeAll(now);
@@ -120,6 +125,7 @@ public class FollowupService {
 
     /** The raw stage of every subject owner, ignoring thresholds and decisions. Exposed so the
      *  exclusivity property (the stages plus selling partition the owners) can be checked. */
+    @Transactional(readOnly = true)
     public Map<FollowupStage, Long> rawStageCounts() {
         return computeAll(LocalDateTime.now(ZoneOffset.UTC)).rawStageCounts();
     }

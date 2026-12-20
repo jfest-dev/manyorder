@@ -49,8 +49,7 @@ public class AdminMerchantOrderController {
     public List<OrderResponse> list(@PathVariable Long merchantId,
                                     @RequestParam(required = false) OrderStatus status, Authentication auth) {
         Merchant merchant = store(auth, merchantId);
-        List<OrderResponse> responses = orderService.getOrders(merchant, status).stream()
-                .map(orderService::toResponse).toList();
+        List<OrderResponse> responses = orderService.getOrderResponses(merchant, status);
         // Same channel tag as the merchant's own Orders list: show which orders came from a
         // WhatsApp request. Read-only, like the rest of this admin view.
         whatsappRequestService.attachRefs(merchant, responses);
@@ -60,7 +59,7 @@ public class AdminMerchantOrderController {
     @GetMapping("/{orderId}")
     public OrderResponse get(@PathVariable Long merchantId, @PathVariable Long orderId, Authentication auth) {
         Merchant merchant = store(auth, merchantId);
-        OrderResponse response = orderService.toResponse(orderService.getOrder(merchant, orderId));
+        OrderResponse response = orderService.getOrderResponse(merchant, orderId);
         whatsappRequestService.attachRef(merchant, response);
         return response;
     }

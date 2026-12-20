@@ -7,6 +7,10 @@ spring:
   jpa:
     hibernate:
       ddl-auto: create-drop
+    # Mirror production so the suite exercises the same Hibernate fetch behaviour,
+    # including open-in-view off (the session closes before the response is written,
+    # so any lazy read while mapping a response must run in its own transaction).
+    open-in-view: false
     # Mirror production so the suite exercises the same Hibernate fetch behaviour.
     properties:
       hibernate:

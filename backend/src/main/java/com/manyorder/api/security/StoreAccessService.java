@@ -29,7 +29,7 @@ public class StoreAccessService {
         if (user.getRole() != UserRole.MERCHANT) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Merchant role required");
         }
-        Merchant merchant = merchantRepository.findById(storeId)
+        Merchant merchant = merchantRepository.findWithOwnerById(storeId)
                 .orElseThrow(this::notFound);
         if (!merchant.getOwner().getId().equals(user.getId()) || merchant.isArchived() || merchant.isSuspended()) {
             throw notFound();
@@ -47,7 +47,7 @@ public class StoreAccessService {
             if (staffStore == null || !staffStore.getId().equals(storeId)) {
                 throw notFound();
             }
-            Merchant merchant = merchantRepository.findById(storeId).orElseThrow(this::notFound);
+            Merchant merchant = merchantRepository.findWithOwnerById(storeId).orElseThrow(this::notFound);
             if (merchant.isArchived() || merchant.isSuspended()) {
                 throw notFound();
             }
@@ -66,7 +66,7 @@ public class StoreAccessService {
         if (user.getRole() != UserRole.PLATFORM_ADMIN) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Platform admin role required");
         }
-        return merchantRepository.findById(storeId).orElseThrow(this::notFound);
+        return merchantRepository.findWithOwnerById(storeId).orElseThrow(this::notFound);
     }
 
     private ResponseStatusException notFound() {

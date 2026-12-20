@@ -67,7 +67,7 @@ public class MerchantStoreController {
     @GetMapping
     public StoreListResponse myStores(Authentication authentication) {
         User user = requireMerchant(authentication);
-        List<StoreResponse> stores = merchantRepository.findByOwnerAndArchivedAtIsNullOrderByCreatedAtAsc(user)
+        List<StoreResponse> stores = merchantRepository.findWithOwnerByOwnerAndArchivedAtIsNullOrderByCreatedAtAsc(user)
                 .stream()
                 .map(StoreResponse::new)
                 .toList();

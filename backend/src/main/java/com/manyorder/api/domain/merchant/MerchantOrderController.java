@@ -61,10 +61,7 @@ public class MerchantOrderController {
                                          Authentication authentication) {
         User user = currentUserService.require(authentication);
         Merchant merchant = storeAccessService.requireStoreMembership(user, storeId);
-        List<OrderResponse> responses = orderService.getOrders(merchant, status)
-                .stream()
-                .map(orderService::toResponse)
-                .toList();
+        List<OrderResponse> responses = orderService.getOrderResponses(merchant, status);
         whatsappRequestService.attachRefs(merchant, responses);
         return responses;
     }
@@ -75,7 +72,7 @@ public class MerchantOrderController {
                                   Authentication authentication) {
         User user = currentUserService.require(authentication);
         Merchant merchant = storeAccessService.requireStoreMembership(user, storeId);
-        OrderResponse response = orderService.toResponse(orderService.getOrder(merchant, orderId));
+        OrderResponse response = orderService.getOrderResponse(merchant, orderId);
         whatsappRequestService.attachRef(merchant, response);
         return response;
     }

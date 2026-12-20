@@ -17,6 +17,14 @@ spring:
     hibernate:
       ddl-auto: update
     show-sql: false
+    # Keep the persistence session inside the service transaction only. With this on
+    # (the default), the request scoped session stays open for the whole request and
+    # pins one database connection for the whole life of a long lived SSE stream
+    # (the live order stream), which exhausts the pool. Off, each read releases its
+    # connection as soon as its transaction commits. Every place that reads a lazy
+    # association does so inside a transaction, so nothing lazy loads during view
+    # rendering.
+    open-in-view: false
     properties:
       hibernate:
         # Collapse one-query-per-row lazy loading into a few batched IN (...)

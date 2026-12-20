@@ -45,34 +45,22 @@ public class AdminOrderController {
 
    @GetMapping
     public List<OrderResponse> getAllOrders() {
-    return orderService.getAllOrders()
-            .stream()
-            .map(orderService::toResponse)
-            .toList();
+    return orderService.getAllOrderResponses();
     }
 
     @GetMapping("/merchant")
     public List<OrderResponse> getOrdersByMerchant(@RequestParam Long merchantId) {
-        return orderService.getOrdersForAdminByMerchantId(merchantId)
-            .stream()
-            .map(orderService::toResponse)
-            .toList();
+        return orderService.getAdminOrderResponsesByMerchantId(merchantId);
     }
 
     @GetMapping("/customer")
     public List<OrderResponse> getOrdersByCustomer(@RequestParam Long customerId) {
-        return orderService.getOrdersForAdminByCustomerId(customerId)
-            .stream()
-            .map(orderService::toResponse)
-            .toList();
+        return orderService.getAdminOrderResponsesByCustomerId(customerId);
     }
 
     @GetMapping("/status")
     public List<OrderResponse> getOrdersByStatus(@RequestParam OrderStatus status) {
-        return orderService.getOrdersForAdminByStatus(status)
-            .stream()
-            .map(orderService::toResponse)
-            .toList();
+        return orderService.getAdminOrderResponsesByStatus(status);
     }
 
     @GetMapping("/date-range")
@@ -80,12 +68,8 @@ public class AdminOrderController {
         @RequestParam String start,
         @RequestParam String end
     )  {
-        return orderService.getOrdersForAdminByDateRange(
+        return orderService.getAdminOrderResponsesByDateRange(
             LocalDateTime.parse(start),
-            LocalDateTime.parse(end)
-    )
-    .stream()
-    .map(orderService::toResponse)
-    .toList();
+            LocalDateTime.parse(end));
     }
 }

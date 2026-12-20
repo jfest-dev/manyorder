@@ -28,7 +28,10 @@ public class CustomerService {
         this.orderRepository = orderRepository;
     }
 
-    /** A store's customers, each with derived order count, spend and first/last order. */
+    /** A store's customers, each with derived order count, spend and first/last order.
+     *  Read only transaction so the response mapping can read each customer's lazy tags
+     *  within an open session (needed with open-in-view off). */
+    @Transactional(readOnly = true)
     public List<CustomerResponse> listForStore(Merchant merchant) {
         Map<Long, CustomerOrderStats> statsById = orderRepository
                 .aggregateCustomerStats(merchant, OrderStatus.CANCELLED)

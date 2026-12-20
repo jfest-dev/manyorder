@@ -230,7 +230,10 @@ public class AuthService {
     private void requireNotSuspended(User user) {
         boolean suspended = switch (user.getRole()) {
             case MERCHANT -> merchantRepository.existsByOwnerAndSuspendedAtIsNotNull(user);
-            case STAFF -> user.getStaffStore() != null && user.getStaffStore().isSuspended();
+            // Check by store id (getId on the lazy proxy does not initialize it) so this
+            // needs no lazy load of the store, which would fail with open-in-view off.
+            case STAFF -> user.getStaffStore() != null
+                    && merchantRepository.existsByIdAndSuspendedAtIsNotNull(user.getStaffStore().getId());
             default -> false;
         };
         if (suspended) {

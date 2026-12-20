@@ -6,6 +6,7 @@ import java.util.Optional;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -26,12 +27,26 @@ public interface MerchantRepository extends JpaRepository<Merchant, Long> {
     List<Merchant> findByOwnerAndArchivedAtIsNullOrderByCreatedAtAsc(User owner);
     long countByOwnerAndArchivedAtIsNull(User owner);
 
+    // Owner fetched eagerly: the store resolvers and the owner's store list feed
+    // StoreResponse, which reads the owner (to decide email verification) while
+    // mapping. With open-in-view off the mapping happens on a detached entity, so
+    // the owner must already be loaded. Same rows as the plain finders, one join added.
+    @EntityGraph(attributePaths = "owner")
+    Optional<Merchant> findWithOwnerById(Long id);
+
+    @EntityGraph(attributePaths = "owner")
+    List<Merchant> findWithOwnerByOwnerAndArchivedAtIsNullOrderByCreatedAtAsc(User owner);
+
     // Public/staff slug lookup: a store must be neither archived (merchant closed
     // it) nor suspended (admin blocked it) to be reachable.
     Optional<Merchant> findBySlugAndArchivedAtIsNullAndSuspendedAtIsNull(String slug);
 
     /** True if this owner has at least one admin-suspended store (drives the login gate). */
     boolean existsByOwnerAndSuspendedAtIsNotNull(User owner);
+
+    /** True if this store is admin-suspended (drives the staff login gate), checked by
+     *  id so the staff login path needs no lazy load of the store association. */
+    boolean existsByIdAndSuspendedAtIsNotNull(Long id);
 
     // Admin dashboard: every shop that still exists (active, suspended or protected),
     // so the shops table lists them all including those with zero orders.

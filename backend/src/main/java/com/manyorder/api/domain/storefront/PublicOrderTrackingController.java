@@ -6,6 +6,7 @@ import java.util.Comparator;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -38,7 +39,13 @@ public class PublicOrderTrackingController {
         this.orderItemRepository = orderItemRepository;
     }
 
+    // Read only transaction so the whole mapping (which reads lazy order items,
+    // their modifiers and the store) runs inside one session; the returned DTO
+    // holds only plain values, so serialization after this method touches nothing
+    // lazy. With open-in-view off this is required, and it releases the connection
+    // as soon as the method returns.
     @PostMapping("/track")
+    @Transactional(readOnly = true)
     public TrackingResponse track(@Valid @RequestBody TrackOrderRequest request) {
         List<Order> orders = orderRepository.findByTrackingToken(request.getToken());
         if (orders.isEmpty()) {

@@ -64,6 +64,24 @@ public class OrderService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
     }
 
+    /** Load one order and map it in a single read only transaction, so the response
+     *  mapping can read the order's lazy items, their modifiers and the customer tags
+     *  within an open session. Callers that only need the response use this instead of
+     *  calling toResponse on a detached order, which would lazy load outside a session
+     *  once open-in-view is off. */
+    @Transactional(readOnly = true)
+    public OrderResponse getOrderResponse(Merchant merchant, Long orderId) {
+        return toResponse(getOrder(merchant, orderId));
+    }
+
+    /** List a store's orders and map them in one read only transaction, so each
+     *  response can read its order's lazy items, modifiers and customer tags with an
+     *  open session (needed with open-in-view off). */
+    @Transactional(readOnly = true)
+    public List<OrderResponse> getOrderResponses(Merchant merchant, OrderStatus status) {
+        return getOrders(merchant, status).stream().map(this::toResponse).toList();
+    }
+
     /** How many orders are still waiting for the merchant to act: storefront orders
      *  (not the merchant's own manual entries) still in the first status (PENDING).
      *  Not tied to the "seen" timestamp, so it drops only when the merchant moves an
@@ -396,6 +414,35 @@ public class OrderService {
 
     public List<Order> getOrdersForAdminByDateRange(LocalDateTime start, LocalDateTime end) {
         return orderRepository.findByCreatedAtBetween(start, end);
+    }
+
+    // Admin list endpoints map to responses inside a read only transaction, so each
+    // order's lazy items, modifiers and customer tags load within an open session
+    // (needed with open-in-view off).
+
+    @Transactional(readOnly = true)
+    public List<OrderResponse> getAllOrderResponses() {
+        return getAllOrders().stream().map(this::toResponse).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<OrderResponse> getAdminOrderResponsesByMerchantId(Long merchantId) {
+        return getOrdersForAdminByMerchantId(merchantId).stream().map(this::toResponse).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<OrderResponse> getAdminOrderResponsesByCustomerId(Long customerId) {
+        return getOrdersForAdminByCustomerId(customerId).stream().map(this::toResponse).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<OrderResponse> getAdminOrderResponsesByStatus(OrderStatus status) {
+        return getOrdersForAdminByStatus(status).stream().map(this::toResponse).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<OrderResponse> getAdminOrderResponsesByDateRange(LocalDateTime start, LocalDateTime end) {
+        return getOrdersForAdminByDateRange(start, end).stream().map(this::toResponse).toList();
     }
 
     // ---- Mapping ----
