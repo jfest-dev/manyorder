@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { ArrowLeft, Tag, Clock } from 'lucide-react';
 import { formatMoney } from '../../lib/currency';
 import { formatPreorderReady } from '../../lib/datetime';
@@ -88,7 +88,59 @@ export function CheckoutView({ store, items, onBack, onPlaced, offers = [] }: Ch
   const [checkingCode, setCheckingCode] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
+  // A non-field error (network, store closed, no WhatsApp number): shown just above the buttons.
   const [error, setError] = useState<string | null>(null);
+
+  // Per-field messages for the required fields. Empty until the first submit attempt,
+  // and each one clears as soon as the customer edits that field.
+  type FieldKey = 'name' | 'phone' | 'address';
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<FieldKey, string>>>({});
+  const clearFieldError = (key: FieldKey) =>
+    setFieldErrors((prev) => (prev[key] ? { ...prev, [key]: undefined } : prev));
+
+  const headerRef = useRef<HTMLDivElement>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
+  const phoneRef = useRef<HTMLInputElement>(null);
+  const addressRef = useRef<HTMLTextAreaElement>(null);
+  const fieldRefs: Record<FieldKey, RefObject<HTMLElement>> = { name: nameRef, phone: phoneRef, address: addressRef };
+
+  const prefersReducedMotion = () =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Scroll an invalid field into view so it sits just below the sticky header.
+  const scrollFieldBelowHeader = (el: HTMLElement) => {
+    const headerBottom = headerRef.current ? headerRef.current.getBoundingClientRect().bottom : 0;
+    let p = el.parentElement;
+    let scroller: HTMLElement | null = null;
+    while (p) {
+      const oy = getComputedStyle(p).overflowY;
+      if ((oy === 'auto' || oy === 'scroll') && p.scrollHeight > p.clientHeight) { scroller = p; break; }
+      p = p.parentElement;
+    }
+    const delta = el.getBoundingClientRect().top - headerBottom - 12;
+    const behavior: ScrollBehavior = prefersReducedMotion() ? 'auto' : 'smooth';
+    const target: { scrollBy?: (o: ScrollToOptions) => void } = scroller ?? window;
+    // Never let a scroll quirk break submission; focusing the field already reveals it.
+    try { target.scrollBy?.({ top: delta, behavior }); } catch { /* ignore */ }
+  };
+
+  // Shared validation for both buttons. On failure it fills the field messages, then
+  // focuses and reveals the first invalid field (name, then phone, then address).
+  const validateFields = (): boolean => {
+    const errs: Partial<Record<FieldKey, string>> = {};
+    if (!name.trim()) errs.name = 'Please enter your name.';
+    if (phone.replace(/\D/g, '').length < 7) errs.phone = 'Please enter a valid phone number.';
+    if (fulfilment === 'DELIVERY' && !address.trim()) errs.address = 'Please enter a delivery address.';
+    setFieldErrors(errs);
+    const first = (['name', 'phone', 'address'] as FieldKey[]).find((k) => errs[k]);
+    if (first) {
+      const el = fieldRefs[first].current;
+      if (el) { scrollFieldBelowHeader(el); el.focus({ preventScroll: true }); }
+      return false;
+    }
+    return true;
+  };
 
   const subtotal = useMemo(() => items.reduce((s, l) => s + l.lineSubtotal, 0), [items]);
   // Preview the split: ready (in-stock) vs pre-order lines. Two non-empty groups
@@ -223,9 +275,7 @@ export function CheckoutView({ store, items, onBack, onPlaced, offers = [] }: Ch
 
   const submit = async () => {
     setError(null);
-    if (!name.trim()) { setError('Please enter your name.'); return; }
-    if (phone.replace(/\D/g, '').length < 7) { setError('Please enter a valid phone number.'); return; }
-    if (fulfilment === 'DELIVERY' && !address.trim()) { setError('Please enter a delivery address.'); return; }
+    if (!validateFields()) return;
 
     setSubmitting(true);
     try {
@@ -258,9 +308,7 @@ export function CheckoutView({ store, items, onBack, onPlaced, offers = [] }: Ch
    */
   const submitWhatsapp = () => {
     setError(null);
-    if (!name.trim()) { setError('Please enter your name.'); return; }
-    if (phone.replace(/\D/g, '').length < 7) { setError('Please enter a valid phone number.'); return; }
-    if (fulfilment === 'DELIVERY' && !address.trim()) { setError('Please enter a delivery address.'); return; }
+    if (!validateFields()) return;
     if (precheck && !precheck.ok) { setError(precheck.reasons[0] ?? "This order can't be placed right now."); return; }
 
     const refCode = generateRefCode();
@@ -297,10 +345,13 @@ export function CheckoutView({ store, items, onBack, onPlaced, offers = [] }: Ch
 
   const labelStyle = { fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: '6px' } as const;
   const inputStyle = { width: '100%', height: '42px', padding: '0 12px', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-field)', background: 'white', fontSize: '14px', outline: 'none' } as const;
+  // An invalid field keeps its radius but takes a red outline.
+  const fieldStyle = (invalid: boolean) => (invalid ? { ...inputStyle, border: '1px solid #DC2626' } : inputStyle);
+  const errMsgStyle = { fontSize: '12px', fontWeight: 600, color: '#B91C1C', margin: '6px 0 0' } as const;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100%', background: 'var(--bg-app)' }}>
-      <div style={{ position: 'sticky', top: 0, zIndex: 20, padding: '12px 16px', background: 'white', borderBottom: '1px solid var(--border-subtle)', display: 'flex', alignItems: 'center', gap: '10px' }}>
+      <div ref={headerRef} style={{ position: 'sticky', top: 0, zIndex: 20, padding: '12px 16px', background: 'white', borderBottom: '1px solid var(--border-subtle)', display: 'flex', alignItems: 'center', gap: '10px' }}>
         <button onClick={onBack} aria-label="Back" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)', display: 'flex' }}><ArrowLeft size={20} /></button>
         <h1 style={{ fontSize: '16px', fontWeight: 700, margin: 0 }}>Checkout</h1>
       </div>
@@ -308,8 +359,20 @@ export function CheckoutView({ store, items, onBack, onPlaced, offers = [] }: Ch
       <div style={{ flex: 1, padding: '16px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
         {/* Contact */}
         <section style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          <div><label style={labelStyle}>Name *</label><input style={inputStyle} value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" /></div>
-          <div><label style={labelStyle}>Phone *</label><input style={inputStyle} type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value.replace(/[^\d+\-\s]/g, ''))} placeholder="8123 4567" /></div>
+          <div>
+            <label style={labelStyle} htmlFor="co-name">Name *</label>
+            <input id="co-name" ref={nameRef} style={fieldStyle(!!fieldErrors.name)}
+              aria-invalid={fieldErrors.name ? true : undefined} aria-describedby={fieldErrors.name ? 'co-name-err' : undefined}
+              value={name} onChange={(e) => { setName(e.target.value); clearFieldError('name'); }} placeholder="Your name" />
+            {fieldErrors.name && <p id="co-name-err" style={errMsgStyle}>{fieldErrors.name}</p>}
+          </div>
+          <div>
+            <label style={labelStyle} htmlFor="co-phone">Phone *</label>
+            <input id="co-phone" ref={phoneRef} style={fieldStyle(!!fieldErrors.phone)} type="tel" inputMode="tel"
+              aria-invalid={fieldErrors.phone ? true : undefined} aria-describedby={fieldErrors.phone ? 'co-phone-err' : undefined}
+              value={phone} onChange={(e) => { setPhone(e.target.value.replace(/[^\d+\-\s]/g, '')); clearFieldError('phone'); }} placeholder="8123 4567" />
+            {fieldErrors.phone && <p id="co-phone-err" style={errMsgStyle}>{fieldErrors.phone}</p>}
+          </div>
           <div><label style={labelStyle}>Email (optional)</label><input style={inputStyle} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" /></div>
           {whatsappCheckout && (
             <div><label style={labelStyle}>Preferred time (optional)</label><input style={inputStyle} value={requestedTime} onChange={(e) => setRequestedTime(e.target.value)} placeholder="e.g. Today 5pm" /></div>
@@ -339,8 +402,11 @@ export function CheckoutView({ store, items, onBack, onPlaced, offers = [] }: Ch
           )}
           {fulfilment === 'DELIVERY' && (
             <div style={{ marginTop: '10px' }}>
-              <label style={labelStyle}>Delivery address *</label>
-              <textarea style={{ ...inputStyle, height: '64px', padding: '10px 12px', resize: 'vertical' }} value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Unit, street, postal code" />
+              <label style={labelStyle} htmlFor="co-address">Delivery address *</label>
+              <textarea id="co-address" ref={addressRef} style={{ ...fieldStyle(!!fieldErrors.address), height: '64px', padding: '10px 12px', resize: 'vertical' }}
+                aria-invalid={fieldErrors.address ? true : undefined} aria-describedby={fieldErrors.address ? 'co-address-err' : undefined}
+                value={address} onChange={(e) => { setAddress(e.target.value); clearFieldError('address'); }} placeholder="Unit, street, postal code" />
+              {fieldErrors.address && <p id="co-address-err" style={errMsgStyle}>{fieldErrors.address}</p>}
             </div>
           )}
         </section>
@@ -498,10 +564,10 @@ export function CheckoutView({ store, items, onBack, onPlaced, offers = [] }: Ch
           )}
         </section>
 
-        {error && <p style={{ fontSize: '13px', color: '#B91C1C' }}>{error}</p>}
       </div>
 
       <div style={{ position: 'sticky', bottom: 0, padding: '16px', background: 'white', borderTop: '1px solid var(--border-subtle)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+        {error && <p role="alert" style={{ fontSize: '13px', fontWeight: 600, color: '#B91C1C', margin: 0 }}>{error}</p>}
         {appCheckout && (
           <button onClick={submit} disabled={submitting}
             style={{ width: '100%', height: '48px', borderRadius: '12px', border: 'none', cursor: submitting ? 'not-allowed' : 'pointer', background: 'var(--primary-solid)', color: 'white', fontSize: '15px', fontWeight: 700, opacity: submitting ? 0.7 : 1 }}>
