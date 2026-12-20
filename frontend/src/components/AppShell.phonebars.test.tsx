@@ -73,4 +73,10 @@ describe('AppShell phone bars', () => {
     expect(topBar().style.height).toBe('56px');  // forced full while typing
     expect(bar().style.height).toBe('56px');
   });
+
+  it('reserves bottom room for the full pill plus its 12px margins and the safe area', () => {
+    const sc = renderShell();
+    // 56 + 12 + 12 = 80 (the pill height plus its two 12px margins), plus the safe area.
+    expect(sc.style.paddingBottom).toBe('calc(80px + env(safe-area-inset-bottom))');
+  });
 });

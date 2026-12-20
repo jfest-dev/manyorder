@@ -312,8 +312,11 @@ export function AppShell({
               overflowX: 'hidden',
               background: 'var(--bg-app)',
               padding: PAGE_PAD,
+              // Room so the last item clears the floating pill: its 56 height plus the
+              // 12 top and 12 bottom margins plus the safe area. The pill shrinking only
+              // frees more room, so the padding stays constant and the page never reflows.
               paddingBottom: showBottomBarArea
-                ? 'calc(56px + env(safe-area-inset-bottom) + 16px)'
+                ? 'calc(56px + 12px + 12px + env(safe-area-inset-bottom))'
                 : undefined,
             }}
           >

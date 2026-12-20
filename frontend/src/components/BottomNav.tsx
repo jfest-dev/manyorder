@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { MoreHorizontal, LogOut, type LucideIcon } from 'lucide-react';
 import { BOTTOM_TABS, MORE_ITEMS, activeBottomTab } from './merchantMenu';
 import { useConfirm } from './ConfirmDialog';
@@ -81,6 +81,15 @@ export function BottomNav({ activeItem, onNavigate, unseenCount = 0, compact = f
   // Close the sheet whenever we navigate elsewhere.
   useEffect(() => { setMoreOpen(false); }, [activeItem]);
 
+  // Swipe down anywhere on the sheet to close it (closes once dragged past ~60px).
+  const dragStartY = useRef<number | null>(null);
+  const onSheetTouchStart = (e: React.TouchEvent) => { dragStartY.current = e.touches[0]?.clientY ?? null; };
+  const onSheetTouchMove = (e: React.TouchEvent) => {
+    if (dragStartY.current == null) return;
+    if ((e.touches[0]?.clientY ?? 0) - dragStartY.current > 60) { dragStartY.current = null; setMoreOpen(false); }
+  };
+  const onSheetTouchEnd = () => { dragStartY.current = null; };
+
   const go = (screen: string) => { setMoreOpen(false); onNavigate(screen); };
 
   const signOut = async () => {
@@ -126,7 +135,7 @@ export function BottomNav({ activeItem, onNavigate, unseenCount = 0, compact = f
             label="More"
             compact={compact}
             active={current === 'more' || moreOpen}
-            onClick={() => setMoreOpen(true)}
+            onClick={() => setMoreOpen((o) => !o)}
             ariaLabel="More menu"
           />
         </nav>
@@ -145,6 +154,9 @@ export function BottomNav({ activeItem, onNavigate, unseenCount = 0, compact = f
         >
           <div
             onClick={(e) => e.stopPropagation()}
+            onTouchStart={onSheetTouchStart}
+            onTouchMove={onSheetTouchMove}
+            onTouchEnd={onSheetTouchEnd}
             style={{
               width: '100%', background: 'var(--bg-card)', borderTopLeftRadius: '16px',
               borderTopRightRadius: '16px', borderTop: '1px solid var(--border-subtle)',

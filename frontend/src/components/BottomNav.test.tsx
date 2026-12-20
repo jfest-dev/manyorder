@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, cleanup, waitFor } from '@testing-library/react';
+import { render, screen, cleanup, waitFor, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ConfirmProvider } from './ConfirmDialog';
 
@@ -88,6 +88,26 @@ describe('BottomNav', () => {
   it('marks More as active when on a screen behind it', () => {
     mount({ activeItem: 'settings' });
     expect(screen.getByRole('button', { name: 'More menu' }).getAttribute('aria-current')).toBe('page');
+  });
+
+  it('closes the More sheet when the More tab is tapped again', async () => {
+    const user = userEvent.setup();
+    mount();
+    await user.click(screen.getByRole('button', { name: 'More menu' }));
+    expect(await screen.findByRole('dialog', { name: 'More menu' })).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'More menu' }));
+    expect(screen.queryByRole('dialog', { name: 'More menu' })).toBeNull();
+  });
+
+  it('closes the More sheet when it is swiped down', async () => {
+    const user = userEvent.setup();
+    mount();
+    await user.click(screen.getByRole('button', { name: 'More menu' }));
+    await screen.findByRole('dialog', { name: 'More menu' });
+    const panel = screen.getByText('ManyOrder').closest('div') as HTMLElement;
+    fireEvent.touchStart(panel, { touches: [{ clientY: 100 }] });
+    fireEvent.touchMove(panel, { touches: [{ clientY: 180 }] }); // dragged down 80px
+    expect(screen.queryByRole('dialog', { name: 'More menu' })).toBeNull();
   });
 
   it('is a glass pill 56 tall with visible labels in the full state', () => {
