@@ -1,7 +1,9 @@
 /**
  * Remembers a customer's recent checkouts per store, so the shop can show an
  * order strip and a "My orders" list. A customer may have several orders on the
- * go, so we keep up to 5 per store, newest first, each for 7 days.
+ * go, so we keep up to 5 per store, newest first. An unfinished order stays until
+ * it is finished (with a 60 day safety limit for orders the merchant never
+ * completed); a finished order stays only 24 hours after it was first seen done.
  *
  * One record per checkout: the tracking token, the order numbers, when it was
  * saved, and whether its strip has been hidden (hiding keeps the order in the
@@ -22,17 +24,20 @@ export interface SavedOrder {
 }
 
 const MAX = 5;
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** Safety limit: an unfinished order the merchant never completed is dropped 60
+ *  days after it was saved, so stale records cannot pile up forever. */
+const UNFINISHED_SAFETY_LIMIT_MS = 60 * DAY_MS;
 
 /**
- * A record is kept while unfinished for 7 days from savedAt; once it has been
- * seen finished it is kept only 24 hours from finishedAt, so finished orders
- * leave sooner. Old records without finishedAt keep the 7 day rule.
+ * An unfinished record is kept until it is finished, with the 60 day safety
+ * limit from savedAt as a backstop. Once it has been seen finished it is kept
+ * only 24 hours from finishedAt, so finished orders leave sooner. Old records
+ * without finishedAt follow the unfinished rule.
  */
 function isKept(r: SavedOrder, now: number): boolean {
   if (typeof r.finishedAt === 'number') return now - r.finishedAt <= DAY_MS;
-  return now - r.savedAt <= WEEK_MS;
+  return now - r.savedAt <= UNFINISHED_SAFETY_LIMIT_MS;
 }
 
 const keyFor = (slug: string) => `mo_orders_${slug}`;

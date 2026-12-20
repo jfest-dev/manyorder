@@ -77,7 +77,7 @@ beforeEach(() => {
 });
 
 describe('shop strip on the home page', () => {
-  it('shows the strip card for an unfinished order saved within 7 days', async () => {
+  it('shows the strip card for a recent unfinished order', async () => {
     localStorage.setItem(KEY, JSON.stringify([{ token: 'tok1', orderNumbers: [128], savedAt: Date.now() - 2 * DAY }]));
     renderShop();
     await screen.findByText('Latte');
@@ -93,8 +93,8 @@ describe('shop strip on the home page', () => {
     expect(localStorage.getItem(LEGACY)).toBeNull(); // migrated away
   });
 
-  it('shows no strip for an order older than 7 days, and checks no status', async () => {
-    localStorage.setItem(KEY, JSON.stringify([{ token: 'old', orderNumbers: [1], savedAt: Date.now() - 8 * DAY }]));
+  it('shows no strip for an order past the 60 day safety limit, and checks no status', async () => {
+    localStorage.setItem(KEY, JSON.stringify([{ token: 'old', orderNumbers: [1], savedAt: Date.now() - 61 * DAY }]));
     renderShop();
     await screen.findByText('Latte');
     expect(screen.queryByText(/Your order/)).toBeNull();

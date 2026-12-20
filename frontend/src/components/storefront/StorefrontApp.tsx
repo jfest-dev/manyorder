@@ -42,8 +42,9 @@ export function StorefrontApp() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [offers, setOffers] = useState<PublicOffer[]>([]);
   const [orderResult, setOrderResult] = useState<GuestCheckoutResult | null>(null);
-  // Recent app-checkout orders kept for this store (newest first, up to 5, within
-  // 7 days); loadOrders also migrates the old single-order key and drops expired.
+  // Recent app-checkout orders kept for this store (newest first, up to 5): an
+  // unfinished order until it finishes (60 day safety limit), a finished one for
+  // 24 hours; loadOrders also migrates the old single-order key and drops expired.
   const [orders, setOrders] = useState<SavedOrder[]>([]);
   // Product whose "already in cart?" decision sheet is open (shop grid). null = closed.
   const [decisionProductId, setDecisionProductId] = useState<number | null>(null);
@@ -57,7 +58,7 @@ export function StorefrontApp() {
   useEffect(() => { purgeRecentOrderRecall(); }, []);
 
   // Read the saved orders when the shop loads; expired ones are dropped inside
-  // loadOrders, so this also enforces the 7 day cutoff.
+  // loadOrders, so this also enforces the finished and safety-limit cutoffs.
   useEffect(() => { setOrders(loadOrders(slug)); }, [slug]);
 
   // The strip candidate: the newest order that is not hidden and not already

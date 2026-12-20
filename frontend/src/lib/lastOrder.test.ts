@@ -34,12 +34,21 @@ describe('lastOrder multi-order storage', () => {
     expect(list[0].savedAt).toBe(5000);
   });
 
-  it('drops orders older than 7 days on load', () => {
+  it('keeps an unfinished order at 10 days and at 59 days, drops it past 60 days', () => {
     const now = Date.now();
-    saveOrder(SLUG, 'old', [1], now - 8 * DAY);
-    saveOrder(SLUG, 'new', [2], now - 1 * DAY);
-    const list = loadOrders(SLUG, now);
-    expect(list.map((o) => o.token)).toEqual(['new']);
+    expect(loadOrders(SLUG, now).length).toBe(0);
+    saveOrder(SLUG, 'd10', [1], now - 10 * DAY);
+    expect(loadOrders(SLUG, now).map((o) => o.token)).toContain('d10');
+    localStorage.clear();
+    saveOrder(SLUG, 'd59', [2], now - 59 * DAY);
+    expect(loadOrders(SLUG, now).map((o) => o.token)).toContain('d59');
+    localStorage.clear();
+    // The 60 day safety limit is inclusive; just past it the record is dropped.
+    saveOrder(SLUG, 'edge', [3], now - 60 * DAY);
+    expect(loadOrders(SLUG, now).map((o) => o.token)).toContain('edge');
+    localStorage.clear();
+    saveOrder(SLUG, 'old', [4], now - 60 * DAY - 1);
+    expect(loadOrders(SLUG, now)).toEqual([]);
   });
 
   it('migrates the old single-order key into the list, then removes it', () => {
@@ -91,9 +100,9 @@ describe('lastOrder multi-order storage', () => {
     expect(loadOrders(SLUG, 2000 + DAY + 1)).toEqual([]); // just past 24h: gone
   });
 
-  it('keeps an unfinished order up to 7 days even when another is finished', () => {
+  it('keeps an unfinished order while a finished one drops after 24 hours', () => {
     const now = Date.now();
-    saveOrder(SLUG, 'live', [1], now - 3 * DAY); // unfinished, within 7 days
+    saveOrder(SLUG, 'live', [1], now - 3 * DAY); // unfinished, well within the safety limit
     saveOrder(SLUG, 'done', [2], now - 3 * DAY);
     markOrderFinished(SLUG, 'done', now - 2 * DAY); // finished more than 24h ago
     const tokens = loadOrders(SLUG, now).map((o) => o.token);
@@ -101,9 +110,9 @@ describe('lastOrder multi-order storage', () => {
     expect(tokens).not.toContain('done');
   });
 
-  it('still reads an old record that has no finishedAt field', () => {
+  it('keeps a record without finishedAt at 10 days (the unfinished rule)', () => {
     const now = Date.now();
-    localStorage.setItem(KEY, JSON.stringify([{ token: 'old', orderNumbers: [1], savedAt: now - 1 * DAY }]));
+    localStorage.setItem(KEY, JSON.stringify([{ token: 'old', orderNumbers: [1], savedAt: now - 10 * DAY }]));
     expect(loadOrders(SLUG, now).map((o) => o.token)).toEqual(['old']);
   });
 
