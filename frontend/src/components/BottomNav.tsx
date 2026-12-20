@@ -10,13 +10,18 @@ interface Props {
   onNavigate: (screen: string) => void;
   /** Unseen new-order count for the active store (badges the Orders tab). */
   unseenCount?: number;
+  /** Small floating pill (icons only) when the page is scrolled down. */
+  compact?: boolean;
 }
 
-const BAR_HEIGHT = 56;
+const FULL_HEIGHT = 56;
+const COMPACT_HEIGHT = 44;
 
-/** One tab button: icon over a short label, with an optional count badge. */
-function Tab({ icon: Icon, label, active, onClick, badge, ariaLabel }: {
-  icon: LucideIcon; label: string; active: boolean; onClick: () => void; badge?: number; ariaLabel?: string;
+/** One tab button: icon over a short label (hidden in the compact pill), with an
+ *  optional count badge. The tap area stays at least 44 tall in both states. */
+function Tab({ icon: Icon, label, active, onClick, badge, ariaLabel, compact }: {
+  icon: LucideIcon; label: string; active: boolean; onClick: () => void;
+  badge?: number; ariaLabel?: string; compact: boolean;
 }) {
   const color = active ? 'var(--primary-solid)' : 'var(--text-muted)';
   return (
@@ -26,13 +31,13 @@ function Tab({ icon: Icon, label, active, onClick, badge, ariaLabel }: {
       aria-label={ariaLabel ?? label}
       aria-current={active ? 'page' : undefined}
       style={{
-        flex: 1, minWidth: 0, height: BAR_HEIGHT, border: 'none', background: 'transparent',
+        flex: 1, minWidth: '44px', height: '100%', border: 'none', background: 'transparent',
         cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center',
-        justifyContent: 'center', gap: '3px', color, padding: '4px 0',
+        justifyContent: 'center', gap: '4px', color, padding: 0,
       }}
     >
       <span style={{ position: 'relative', display: 'inline-flex' }}>
-        <Icon size={22} strokeWidth={active ? 2.4 : 2} />
+        <Icon size={compact ? 20 : 22} strokeWidth={active ? 2.4 : 2} />
         {badge != null && badge > 0 && (
           <span
             aria-hidden="true"
@@ -46,17 +51,28 @@ function Tab({ icon: Icon, label, active, onClick, badge, ariaLabel }: {
           </span>
         )}
       </span>
-      <span style={{ fontSize: '11px', fontWeight: active ? 700 : 500, lineHeight: 1 }}>{label}</span>
+      <span
+        className="mo-bottombar-label"
+        style={{
+          fontSize: '11px', fontWeight: 600, lineHeight: 1, whiteSpace: 'nowrap',
+          opacity: compact ? 0 : 1, height: compact ? 0 : 'auto', overflow: 'hidden',
+        }}
+      >
+        {label}
+      </span>
     </button>
   );
 }
 
 /**
- * Phone bottom navigation: Home, Orders (with the new-order badge), Products,
- * Customers, and More. More opens a sheet with the remaining destinations and
- * Log out. Respects the bottom safe area; uses only existing colour tokens.
+ * Phone bottom navigation: a floating glass pill with Home, Orders (with the
+ * new-order badge), Products, Customers and More. Full it is a rounded 56 tall
+ * pill inset 12 from the edges; scrolled down it shrinks to a centred icon-only
+ * pill. More opens a sheet with the remaining destinations and Log out. The pill
+ * floats 12 above the safe area; the area beside it is not tappable so the page
+ * shows through.
  */
-export function BottomNav({ activeItem, onNavigate, unseenCount = 0 }: Props) {
+export function BottomNav({ activeItem, onNavigate, unseenCount = 0, compact = false }: Props) {
   const [moreOpen, setMoreOpen] = useState(false);
   const confirm = useConfirm();
   const { logout } = useAuth();
@@ -76,34 +92,45 @@ export function BottomNav({ activeItem, onNavigate, unseenCount = 0 }: Props) {
 
   return (
     <>
-      <nav
-        aria-label="Primary"
+      <div
         style={{
-          position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 80,
-          background: 'var(--bg-card)', borderTop: '1px solid var(--border-subtle)',
-          paddingBottom: 'env(safe-area-inset-bottom)',
-          display: 'flex', alignItems: 'stretch',
+          position: 'fixed', left: 0, right: 0, bottom: 'calc(12px + env(safe-area-inset-bottom))',
+          zIndex: 80, display: 'flex', justifyContent: 'center', pointerEvents: 'none',
         }}
       >
-        {BOTTOM_TABS.map((t) => (
+        <nav
+          aria-label="Primary"
+          className="mo-bottombar"
+          style={{
+            pointerEvents: 'auto',
+            height: compact ? COMPACT_HEIGHT : FULL_HEIGHT,
+            width: compact ? '280px' : 'calc(100% - 24px)',
+            border: '1px solid #DDDDDD', borderRadius: '999px', boxShadow: 'var(--shadow-overlay)',
+            padding: '0 8px', display: 'flex', alignItems: 'stretch', overflow: 'hidden',
+          }}
+        >
+          {BOTTOM_TABS.map((t) => (
+            <Tab
+              key={t.screen}
+              icon={t.icon}
+              label={t.label}
+              compact={compact}
+              active={current === activeBottomTab(t.screen)}
+              onClick={() => go(t.screen)}
+              badge={t.screen === 'orders-all' ? unseenCount : undefined}
+              ariaLabel={t.screen === 'orders-all' && unseenCount > 0 ? `Orders, ${unseenCount} new` : t.label}
+            />
+          ))}
           <Tab
-            key={t.screen}
-            icon={t.icon}
-            label={t.label}
-            active={current === activeBottomTab(t.screen)}
-            onClick={() => go(t.screen)}
-            badge={t.screen === 'orders-all' ? unseenCount : undefined}
-            ariaLabel={t.screen === 'orders-all' && unseenCount > 0 ? `Orders, ${unseenCount} new` : t.label}
+            icon={MoreHorizontal}
+            label="More"
+            compact={compact}
+            active={current === 'more' || moreOpen}
+            onClick={() => setMoreOpen(true)}
+            ariaLabel="More menu"
           />
-        ))}
-        <Tab
-          icon={MoreHorizontal}
-          label="More"
-          active={current === 'more' || moreOpen}
-          onClick={() => setMoreOpen(true)}
-          ariaLabel="More menu"
-        />
-      </nav>
+        </nav>
+      </div>
 
       {moreOpen && (
         <div
@@ -183,4 +210,4 @@ export function BottomNav({ activeItem, onNavigate, unseenCount = 0 }: Props) {
   );
 }
 
-export { BAR_HEIGHT as BOTTOM_NAV_HEIGHT };
+export { FULL_HEIGHT as BOTTOM_NAV_HEIGHT };

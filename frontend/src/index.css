@@ -1016,3 +1016,26 @@ select:autofill {
   pointer-events: none;
   padding-top: env(safe-area-inset-top, 0px);
 }
+
+/* Phone floating bottom bar (BottomNav). The same glass in the full and the small
+   state: white at 82 percent with a 14px blur. Where blur is unsupported, or the
+   phone asks for reduced transparency, it falls back to solid white so labels stay
+   readable. The size and label changes animate in 200ms, off under reduced motion. */
+.mo-bottombar {
+  background: rgba(255, 255, 255, 0.82);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  transition: width 200ms ease, height 200ms ease;
+}
+.mo-bottombar-label { transition: opacity 200ms ease; }
+@supports not ((backdrop-filter: blur(14px)) or (-webkit-backdrop-filter: blur(14px))) {
+  .mo-bottombar { background: #FFFFFF; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .mo-bottombar { background: #FFFFFF; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+/* The phone top bar slides away on scroll down; height and opacity animate in 200ms. */
+.mo-topbar { transition: height 200ms ease, opacity 200ms ease; }
+@media (prefers-reduced-motion: reduce) {
+  .mo-bottombar, .mo-bottombar-label, .mo-topbar { transition: none; }
+}

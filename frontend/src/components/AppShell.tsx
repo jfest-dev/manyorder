@@ -8,6 +8,8 @@ import {
   useBottomNavForcedHidden, useReportBottomBarVisible,
 } from './bottomNavVisibility';
 import { useMediaQuery } from '../hooks/useMediaQuery';
+import { useScrollShrink } from '../hooks/useScrollShrink';
+import { useBarsForcedFull } from '../hooks/useBarsForcedFull';
 import { pagePadding } from '../lib/layout';
 import { useAuth } from '../context/AuthContext';
 import { authApi } from '../lib/api';
@@ -39,8 +41,8 @@ const BAR_HIDDEN_SCREENS = new Set<string>(['orders-add', 'orders-edit']);
 
 /** The phone bottom bar, hidden while the keyboard is open or a full-screen overlay
  *  (e.g. the long-text editor) is up, and on the screens listed above. */
-function PhoneBottomBar({ activeItem, onNavigate, unseenCount }: {
-  activeItem: string; onNavigate: (s: string) => void; unseenCount: number;
+function PhoneBottomBar({ activeItem, onNavigate, unseenCount, compact }: {
+  activeItem: string; onNavigate: (s: string) => void; unseenCount: number; compact: boolean;
 }) {
   const forcedHidden = useBottomNavForcedHidden();
   const [keyboardOpen, setKeyboardOpen] = useState(false);
@@ -58,7 +60,7 @@ function PhoneBottomBar({ activeItem, onNavigate, unseenCount }: {
   // Report the bar's real on-screen state so a toast can lift above it only here.
   useReportBottomBarVisible(visible);
   if (!visible) return null;
-  return <BottomNav activeItem={activeItem} onNavigate={onNavigate} unseenCount={unseenCount} />;
+  return <BottomNav activeItem={activeItem} onNavigate={onNavigate} unseenCount={unseenCount} compact={compact} />;
 }
 
 export function AppShell({
@@ -97,6 +99,11 @@ export function AppShell({
   const hasStores = stores.length > 0;
   const showBottomBarArea = !isDesktop && hasStores && !BAR_HIDDEN_SCREENS.has(activeItem);
   const unseenForActive = (unseenCounts ?? {})[activeStoreId] ?? 0;
+
+  // Phone only: shrink the bars when the page is scrolled down, but never while a
+  // field is focused or a dialog, sheet or the More menu is open.
+  const forcedFull = useBarsForcedFull();
+  const compact = useScrollShrink(activeItem, !isDesktop && !forcedFull);
 
   const openStorePreview = () => {
     const s = stores.find((x) => x.id === activeStoreId);
@@ -351,7 +358,7 @@ export function AppShell({
 
         {/* Phone bottom navigation (replaces the sidebar on small screens). */}
         {!isDesktop && hasStores && (
-          <PhoneBottomBar activeItem={activeItem} onNavigate={onNavigate} unseenCount={unseenForActive} />
+          <PhoneBottomBar activeItem={activeItem} onNavigate={onNavigate} unseenCount={unseenForActive} compact={compact} />
         )}
 
         {copyNotice && <Toast message={copyNotice} />}

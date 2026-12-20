@@ -89,4 +89,28 @@ describe('BottomNav', () => {
     mount({ activeItem: 'settings' });
     expect(screen.getByRole('button', { name: 'More menu' }).getAttribute('aria-current')).toBe('page');
   });
+
+  it('is a glass pill 56 tall with visible labels in the full state', () => {
+    mount({ activeItem: 'dashboard' });
+    const nav = screen.getByRole('navigation', { name: 'Primary' });
+    expect(nav.className).toContain('mo-bottombar'); // glass + motion + solid fallback live here
+    expect(nav.style.height).toBe('56px');
+    const homeLabel = screen.getByText('Home');
+    expect(homeLabel.style.opacity).toBe('1');
+  });
+
+  it('compacts to 44 tall with hidden labels, keeping the icons and the badge', () => {
+    mount({ activeItem: 'dashboard', compact: true, unseenCount: 3 });
+    const nav = screen.getByRole('navigation', { name: 'Primary' });
+    expect(nav.style.height).toBe('44px');
+    expect(nav.style.width).toBe('280px');
+    const homeLabel = screen.getByText('Home');
+    expect(homeLabel.style.opacity).toBe('0'); // labels faded away
+    expect(homeLabel.style.height).toBe('0px');
+    expect(screen.getByText('3')).toBeTruthy(); // the count badge stays
+    // Every tab keeps at least a 44px tap width.
+    for (const name of ['Home', 'Orders, 3 new', 'Products', 'Customers', 'More menu']) {
+      expect(screen.getByRole('button', { name }).style.minWidth).toBe('44px');
+    }
+  });
 });
