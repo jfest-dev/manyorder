@@ -104,6 +104,8 @@ export function AppShell({
   // field is focused or a dialog, sheet or the More menu is open.
   const forcedFull = useBarsForcedFull();
   const compact = useScrollShrink(activeItem, !isDesktop && !forcedFull);
+  // Phone only: the top bar collapses together with the bottom pill shrinking.
+  const topBarCollapsed = !isDesktop && compact;
 
   const openStorePreview = () => {
     const s = stores.find((x) => x.id === activeStoreId);
@@ -179,18 +181,27 @@ export function AppShell({
 
         {/* Main Content Area */}
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', minWidth: 0 }}>
-          {/* Top Bar */}
+          {/* Top Bar. On phones it slides up out of view when the page is scrolled
+              down (height and opacity to 0, 200ms, off under reduced motion) and the
+              content area grows into the freed space with no gap. Sticky headers and
+              rows inside screens are positioned against this scroll container, whose
+              top moves with the bar, so their offsets stay correct without change. */}
           <div
+            className="mo-topbar"
             style={{
-              height: '56px',
+              height: topBarCollapsed ? '0px' : '56px',
+              opacity: topBarCollapsed ? 0 : 1,
+              overflow: 'hidden',
+              pointerEvents: topBarCollapsed ? 'none' : undefined,
               background: 'var(--bg-card)',
-              borderBottom: '1px solid var(--border-subtle)',
+              borderBottom: topBarCollapsed ? 'none' : '1px solid var(--border-subtle)',
               display: 'flex',
               alignItems: 'center',
               // Phone: trim the left pad by the switcher button's own 8px inset so the
               // shop picture lines up with the page's 16px side margin.
               padding: isDesktop ? '0 16px' : '0 16px 0 8px',
               gap: '12px',
+              flexShrink: 0,
             }}
           >
             {/* ManyOrder logo + wordmark, desktop only. On phones the store switcher
