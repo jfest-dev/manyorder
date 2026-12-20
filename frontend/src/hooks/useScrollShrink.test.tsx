@@ -17,16 +17,21 @@ function setup(enabled = true, resetKey = 'orders') {
     </>,
   );
   container = document.querySelector('[data-app-content]') as HTMLElement;
-  Object.defineProperty(container, 'clientHeight', { configurable: true, value: 500 });
-  Object.defineProperty(container, 'scrollHeight', { configurable: true, value: 2000 }); // max = 1500
+  sizeAsScroller(container);
   return utils;
 }
 
-function scrollTo(top: number) {
-  Object.defineProperty(container, 'scrollTop', { configurable: true, value: top });
-  act(() => { container.dispatchEvent(new Event('scroll')); });
+/** Make an element look like a 2000px tall scroller in a 500px viewport (max = 1500). */
+function sizeAsScroller(el: HTMLElement) {
+  Object.defineProperty(el, 'clientHeight', { configurable: true, value: 500 });
+  Object.defineProperty(el, 'scrollHeight', { configurable: true, value: 2000 });
 }
 
+function scrollEl(el: HTMLElement, top: number) {
+  Object.defineProperty(el, 'scrollTop', { configurable: true, value: top });
+  act(() => { el.dispatchEvent(new Event('scroll', { bubbles: false })); });
+}
+const scrollTo = (top: number) => scrollEl(container, top);
 const state = () => screen.getByTestId('state').textContent;
 
 beforeEach(() => {
@@ -91,5 +96,37 @@ describe('useScrollShrink', () => {
       </>,
     );
     expect(state()).toBe('full');
+  });
+
+  // Regression: the hook must not bind to one element it found once. These would
+  // fail if it attached a listener to a single container by query.
+  it('reacts to an inner scroller that is not the app content container', () => {
+    setup();
+    const inner = document.createElement('div'); // a screen's own overflow area
+    document.body.appendChild(inner);
+    sizeAsScroller(inner);
+    scrollEl(inner, 300);
+    expect(state()).toBe('compact');
+    inner.remove();
+  });
+
+  it('keeps working on a scroller that appears after mount', () => {
+    setup();
+    scrollTo(300);
+    expect(state()).toBe('compact');
+    scrollTo(0);
+    expect(state()).toBe('full');
+
+    // A brand new scroll container appears after the hook mounted (as happens when
+    // a screen or the shell swaps its content), with no screen change: the listener
+    // must react to it, not to a single element captured once at mount.
+    const replacement = document.createElement('div');
+    replacement.setAttribute('data-app-content', '');
+    document.body.appendChild(replacement);
+    sizeAsScroller(replacement);
+
+    scrollEl(replacement, 300);
+    expect(state()).toBe('compact'); // still reacts on the new element
+    replacement.remove();
   });
 });
