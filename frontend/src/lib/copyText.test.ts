@@ -51,4 +51,21 @@ describe('copyText', () => {
     (document as unknown as { execCommand: unknown }).execCommand = vi.fn().mockReturnValue(false);
     expect(await copyText('x')).toBe(false);
   });
+
+  it('leaves no helper focused and restores the previous focus (fallback path)', async () => {
+    setClipboard(undefined); // force the textarea fallback
+    setSecure(false);
+    (document as unknown as { execCommand: unknown }).execCommand = vi.fn().mockReturnValue(true);
+    const button = document.createElement('button');
+    document.body.appendChild(button);
+    button.focus();
+    expect(document.activeElement).toBe(button);
+
+    await copyText('http://shop.example/track/abc');
+
+    // No stray textarea is left behind, and focus returns to the trigger.
+    expect(document.querySelector('textarea')).toBeNull();
+    expect(document.activeElement).toBe(button);
+    button.remove();
+  });
 });

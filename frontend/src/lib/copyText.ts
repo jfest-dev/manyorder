@@ -17,9 +17,17 @@ export async function copyText(text: string): Promise<boolean> {
     }
   }
   try {
+    // Remember what was focused so we can restore it. Selecting the helper
+    // textarea focuses it; on iOS removing a still-focused element fires no
+    // focusout, so anything watching focus (the bars' forced-full state) would
+    // stay stuck. We blur the helper and restore the previous focus before
+    // removing it, and the helper is readonly so focus watchers ignore it.
+    const previouslyFocused = document.activeElement as HTMLElement | null;
     const textarea = document.createElement('textarea');
     textarea.value = text;
     textarea.setAttribute('readonly', '');
+    textarea.setAttribute('aria-hidden', 'true');
+    textarea.tabIndex = -1;
     textarea.style.position = 'fixed';
     textarea.style.top = '-9999px';
     textarea.style.opacity = '0';
@@ -27,6 +35,12 @@ export async function copyText(text: string): Promise<boolean> {
     textarea.select();
     textarea.setSelectionRange(0, text.length);
     const ok = document.execCommand('copy');
+    // Leave no focus behind: blur the helper, then restore the previous focus,
+    // all before removing the node.
+    textarea.blur();
+    if (previouslyFocused && previouslyFocused !== textarea && typeof previouslyFocused.focus === 'function') {
+      try { previouslyFocused.focus({ preventScroll: true }); } catch { /* ignore */ }
+    }
     document.body.removeChild(textarea);
     return ok;
   } catch {

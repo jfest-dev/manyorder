@@ -5,11 +5,22 @@ const FIELD = ['input', 'textarea', 'select'];
  *  or dismissing the keyboard does not make the layout jump. */
 const BLUR_GRACE_MS = 250;
 
+/**
+ * A real, user-editable field. Readonly, disabled, aria-hidden or unfocusable
+ * (tabIndex -1) inputs are NOT fields: the copy-link fallback focuses an
+ * off-screen readonly textarea, and treating that as a field is what used to
+ * leave the bars stuck full.
+ */
 function isField(node: EventTarget | null): boolean {
   const el = node as HTMLElement | null;
   if (!el || !el.tagName) return false;
-  if (FIELD.includes(el.tagName.toLowerCase())) return true;
-  return el.isContentEditable === true;
+  const tag = el.tagName.toLowerCase();
+  if (!FIELD.includes(tag) && el.isContentEditable !== true) return false;
+  const input = el as HTMLInputElement & HTMLTextAreaElement;
+  if (input.readOnly === true || input.disabled === true) return false;
+  if (el.getAttribute('aria-hidden') === 'true') return false;
+  if (el.tabIndex === -1) return false;
+  return true;
 }
 
 /**
@@ -24,22 +35,37 @@ export function useBarsForcedFull(): boolean {
 
   useEffect(() => {
     let graceTimer = 0;
+    let focused = false; // mirror of fieldFocused, readable inside the observer
+    const set = (v: boolean) => { focused = v; setFieldFocused(v); };
+    const clearGrace = () => window.clearTimeout(graceTimer);
+
     const onFocusIn = (e: FocusEvent) => {
-      if (isField(e.target)) { window.clearTimeout(graceTimer); setFieldFocused(true); }
+      if (isField(e.target)) { clearGrace(); set(true); }
     };
     const onFocusOut = (e: FocusEvent) => {
       if (!isField(e.target)) return;
-      window.clearTimeout(graceTimer);
-      graceTimer = window.setTimeout(() => setFieldFocused(false), BLUR_GRACE_MS);
+      clearGrace();
+      graceTimer = window.setTimeout(() => set(false), BLUR_GRACE_MS);
     };
     document.addEventListener('focusin', onFocusIn);
     document.addEventListener('focusout', onFocusOut);
     // In case a field is already focused when this mounts.
-    if (isField(document.activeElement)) setFieldFocused(true);
+    if (isField(document.activeElement)) set(true);
+
+    // A focused field removed from the DOM fires no focusout on iOS, which would
+    // leave the bars stuck full. When the DOM changes and nothing editable is
+    // focused any more, clear at once (no grace: the field is already gone).
+    const observer = new MutationObserver(() => {
+      if (typeof document === 'undefined') return;
+      if (focused && !isField(document.activeElement)) { clearGrace(); set(false); }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+
     return () => {
-      window.clearTimeout(graceTimer);
+      clearGrace();
       document.removeEventListener('focusin', onFocusIn);
       document.removeEventListener('focusout', onFocusOut);
+      observer.disconnect();
     };
   }, []);
 

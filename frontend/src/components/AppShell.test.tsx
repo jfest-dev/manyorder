@@ -59,6 +59,10 @@ describe('AppShell header: phone vs desktop logo', () => {
     const user = userEvent.setup();
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { configurable: true, writable: true, value: { writeText } });
+    // The shared copyText helper uses navigator.clipboard only in a secure
+    // context (https or localhost), so mark this one secure.
+    const secure = Object.getOwnPropertyDescriptor(window, 'isSecureContext');
+    Object.defineProperty(window, 'isSecureContext', { configurable: true, value: true });
     try {
       renderShell();
       await user.click(screen.getByRole('button', { name: 'Copy store link' }));
@@ -66,6 +70,7 @@ describe('AppShell header: phone vs desktop logo', () => {
     } finally {
       // @ts-expect-error - optional at runtime
       delete (navigator as Navigator).clipboard;
+      if (secure) Object.defineProperty(window, 'isSecureContext', secure);
     }
   });
 });

@@ -13,6 +13,7 @@ import { pagePadding } from '../lib/layout';
 import { useAuth } from '../context/AuthContext';
 import { authApi } from '../lib/api';
 import { shopUrl } from '../lib/shopUrl';
+import { copyText } from '../lib/copyText';
 
 interface Store {
   id: string;
@@ -97,42 +98,11 @@ export function AppShell({
     const s = stores.find((x) => x.id === activeStoreId);
     if (!s) return;
     const url = shopUrl(s.slug);
-
-    if (navigator.clipboard?.writeText) {
-      navigator.clipboard
-        .writeText(url)
-        .then(() => showCopyNotice('Store link copied'))
-        .catch(() => {
-          const textarea = document.createElement('textarea');
-          textarea.value = url;
-          textarea.style.position = 'fixed';
-          textarea.style.opacity = '0';
-          document.body.appendChild(textarea);
-          textarea.select();
-          try {
-            document.execCommand('copy');
-            showCopyNotice('Store link copied');
-          } catch {
-            showCopyNotice(`Copy this link: ${url}`);
-          }
-          document.body.removeChild(textarea);
-        });
-      return;
-    }
-
-    const textarea = document.createElement('textarea');
-    textarea.value = url;
-    textarea.style.position = 'fixed';
-    textarea.style.opacity = '0';
-    document.body.appendChild(textarea);
-    textarea.select();
-    try {
-      document.execCommand('copy');
-      showCopyNotice('Store link copied');
-    } catch {
-      showCopyNotice(`Copy this link: ${url}`);
-    }
-    document.body.removeChild(textarea);
+    // One shared helper for every address: it leaves no focused helper element
+    // behind, so the floating bars never get stuck full after a copy.
+    void copyText(url).then((ok) => {
+      showCopyNotice(ok ? 'Store link copied' : `Copy this link: ${url}`);
+    });
   };
 
   // Dynamic viewport height (100dvh) so the shell matches the visible area as the
