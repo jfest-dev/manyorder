@@ -34,7 +34,7 @@ function scrollTo(sc: HTMLElement, top: number) {
   act(() => { sc.dispatchEvent(new Event('scroll')); });
 }
 
-const topBar = () => document.querySelector('.mo-topbar') as HTMLElement;
+const chipBar = () => document.querySelector('.mo-chipbar') as HTMLElement;
 const bar = () => screen.getByRole('navigation', { name: 'Primary' });
 
 beforeEach(() => {
@@ -50,28 +50,31 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe('AppShell phone bars', () => {
-  it('collapses the top bar and shrinks the pill on scroll down, restores on scroll up', () => {
+  it('shrinks the pill on scroll down and restores on scroll up, while the chip row stays put', () => {
     const sc = renderShell();
-    expect(topBar().style.height).toBe('56px');
+    // The chip row is sticky and never collapses; only the pill reacts to scroll.
+    expect(chipBar()).toBeTruthy();
+    expect(chipBar().style.position).toBe('sticky');
+    expect(chipBar().style.minHeight).toBe('56px');
     expect(bar().style.height).toBe('56px');
 
     scrollTo(sc, 300);
-    expect(topBar().style.height).toBe('0px');   // top bar slides away
-    expect(bar().style.height).toBe('44px');     // pill shrinks
+    expect(chipBar().style.minHeight).toBe('56px'); // chip row unchanged
+    expect(bar().style.height).toBe('44px');        // pill shrinks
     expect(bar().style.width).toBe('280px');
 
-    scrollTo(sc, 150);                            // scroll up
-    expect(topBar().style.height).toBe('56px');
+    scrollTo(sc, 150);                              // scroll up
+    expect(chipBar().style.minHeight).toBe('56px');
     expect(bar().style.height).toBe('56px');
   });
 
-  it('stays full while a form field is focused, even after scrolling down', () => {
+  it('keeps the pill full while a form field is focused, even after scrolling down', () => {
     const sc = renderShell();
     scrollTo(sc, 300);
-    expect(topBar().style.height).toBe('0px');
+    expect(bar().style.height).toBe('44px');
     act(() => { screen.getByLabelText('search').focus(); });
-    expect(topBar().style.height).toBe('56px');  // forced full while typing
-    expect(bar().style.height).toBe('56px');
+    expect(bar().style.height).toBe('56px');  // forced full while typing
+    expect(chipBar().style.minHeight).toBe('56px');
   });
 
   it('reserves bottom room for the full pill plus its 12px margins and the safe area', () => {

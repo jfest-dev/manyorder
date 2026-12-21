@@ -1002,12 +1002,12 @@ select:autofill {
 @keyframes mo-new-order-pill-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .mo-new-order-pill { animation: none; } }
 
-/* The global new-order notice: pinned just below the top bar, centered in the content
-   area, floating over content (height 0, so it never shifts the page) and scrolling
-   with it. Below dialogs and sheets. */
+/* The global new-order notice: pinned just below the floating chip row, centered in
+   the content area, floating over content (height 0, so it never shifts the page)
+   and scrolling with it. Below dialogs and sheets. */
 .mo-order-notice-wrap {
   position: sticky;
-  top: 8px;
+  top: 64px;
   z-index: 30;
   height: 0;
   overflow: visible;
@@ -1034,8 +1034,11 @@ select:autofill {
 @media (prefers-reduced-transparency: reduce) {
   .mo-bottombar { background: #FFFFFF; -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
-/* The phone top bar slides away on scroll down; height and opacity animate in 200ms. */
-.mo-topbar { transition: height 200ms ease, opacity 200ms ease; }
+/* Floating chips (ChipBar). The white surface is set inline; here we add the press
+   feel: a quick scale-down while pressed, off under reduced motion. */
+.mo-chip { transition: transform 120ms ease; }
+.mo-chip:active { transform: scale(0.98); }
 @media (prefers-reduced-motion: reduce) {
-  .mo-bottombar, .mo-bottombar-label, .mo-topbar { transition: none; }
+  .mo-bottombar, .mo-bottombar-label, .mo-chip { transition: none; }
+  .mo-chip:active { transform: none; }
 }

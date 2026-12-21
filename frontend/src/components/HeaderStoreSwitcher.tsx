@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Check } from 'lucide-react';
 import { ShopPicture } from './ShopPicture';
+import { chipSurface } from './ChipBar';
 
 interface StoreData {
   id: string;
@@ -18,9 +19,10 @@ interface Props {
 }
 
 /**
- * Compact store switcher for the phone top header (the desktop sidebar keeps its
- * own). Shows the active store's logo + name and opens a list to switch; mirrors
- * the sidebar switcher's visuals without introducing new colours.
+ * Compact store switcher for the phone chip row (the desktop sidebar keeps its
+ * own). A floating chip showing the active store's logo + name that opens a list
+ * to switch. Its menu floats above everything and is never clipped, because the
+ * chip row has no overflow:hidden (unlike the old top bar, which hid it).
  */
 export function HeaderStoreSwitcher({ stores, activeStoreId, onStoreChange, unseenCounts = {} }: Props) {
   const [open, setOpen] = useState(false);
@@ -42,16 +44,17 @@ export function HeaderStoreSwitcher({ stores, activeStoreId, onStoreChange, unse
   if (!active) return null;
 
   return (
-    <div ref={ref} style={{ position: 'relative', minWidth: 0, flex: 1 }}>
+    <div ref={ref} style={{ position: 'relative', minWidth: 0, maxWidth: '62vw', pointerEvents: 'auto' }}>
       <button
+        className="mo-chip"
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`Current store ${active.name}. Switch store`}
         style={{
+          ...chipSurface,
           display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, maxWidth: '100%',
-          background: open ? 'var(--bg-card-subtle)' : 'transparent', border: 'none',
-          borderRadius: 'var(--radius-field)', cursor: 'pointer', padding: '6px 8px',
+          height: '44px', cursor: 'pointer', padding: '0 12px',
         }}
       >
         <ShopPicture as="span" size={28} name={active.name} logoUrl={active.logo} color={active.color} bordered />

@@ -1,12 +1,11 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useRef } from 'react';
 import { Toast } from './Toast';
 import { Eye, Link2, MailWarning } from 'lucide-react';
 import { Sidebar } from './Sidebar';
 import { BottomNav } from './BottomNav';
+import { PhoneBottomBar } from './PhoneBottomBar';
 import { HeaderStoreSwitcher } from './HeaderStoreSwitcher';
-import {
-  useBottomNavForcedHidden, useReportBottomBarVisible,
-} from './bottomNavVisibility';
+import { ChipBar, ChipButton } from './ChipBar';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { useScrollShrink } from '../hooks/useScrollShrink';
 import { useBarsForcedFull } from '../hooks/useBarsForcedFull';
@@ -14,7 +13,6 @@ import { pagePadding } from '../lib/layout';
 import { useAuth } from '../context/AuthContext';
 import { authApi } from '../lib/api';
 import { shopUrl } from '../lib/shopUrl';
-import logoImage from '../assets/manyorder-logo.png';
 
 interface Store {
   id: string;
@@ -38,30 +36,6 @@ interface AppShellProps {
 /** Screens with their own full-width action buttons at the bottom; the phone bar
  *  steps aside on these so it never collides with Save / Create. */
 const BAR_HIDDEN_SCREENS = new Set<string>(['orders-add', 'orders-edit']);
-
-/** The phone bottom bar, hidden while the keyboard is open or a full-screen overlay
- *  (e.g. the long-text editor) is up, and on the screens listed above. */
-function PhoneBottomBar({ activeItem, onNavigate, unseenCount, compact }: {
-  activeItem: string; onNavigate: (s: string) => void; unseenCount: number; compact: boolean;
-}) {
-  const forcedHidden = useBottomNavForcedHidden();
-  const [keyboardOpen, setKeyboardOpen] = useState(false);
-
-  useEffect(() => {
-    const vv = window.visualViewport;
-    if (!vv) return;
-    const onResize = () => setKeyboardOpen(window.innerHeight - vv.height > 150);
-    vv.addEventListener('resize', onResize);
-    onResize();
-    return () => vv.removeEventListener('resize', onResize);
-  }, []);
-
-  const visible = !(BAR_HIDDEN_SCREENS.has(activeItem) || forcedHidden || keyboardOpen);
-  // Report the bar's real on-screen state so a toast can lift above it only here.
-  useReportBottomBarVisible(visible);
-  if (!visible) return null;
-  return <BottomNav activeItem={activeItem} onNavigate={onNavigate} unseenCount={unseenCount} compact={compact} />;
-}
 
 export function AppShell({
   children,
@@ -100,12 +74,11 @@ export function AppShell({
   const showBottomBarArea = !isDesktop && hasStores && !BAR_HIDDEN_SCREENS.has(activeItem);
   const unseenForActive = (unseenCounts ?? {})[activeStoreId] ?? 0;
 
-  // Phone only: shrink the bars when the page is scrolled down, but never while a
-  // field is focused or a dialog, sheet or the More menu is open.
+  // Phone only: shrink the bottom pill when the page is scrolled down, but never
+  // while a field is focused or a dialog, sheet or the More menu is open. The chips
+  // at the top never move or hide; only the pill shrinks.
   const forcedFull = useBarsForcedFull();
   const compact = useScrollShrink(activeItem, !isDesktop && !forcedFull);
-  // Phone only: the top bar collapses together with the bottom pill shrinking.
-  const topBarCollapsed = !isDesktop && compact;
 
   const openStorePreview = () => {
     const s = stores.find((x) => x.id === activeStoreId);
@@ -179,128 +152,10 @@ export function AppShell({
           />
         )}
 
-        {/* Main Content Area */}
+        {/* Main Content Area. No top bar: what lived there is now floating chips at
+            the top of the scroll area (see ChipBar below), so the content scrolls
+            underneath them. */}
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', minWidth: 0 }}>
-          {/* Top Bar. On phones it slides up out of view when the page is scrolled
-              down (height and opacity to 0, 200ms, off under reduced motion) and the
-              content area grows into the freed space with no gap. Sticky headers and
-              rows inside screens are positioned against this scroll container, whose
-              top moves with the bar, so their offsets stay correct without change. */}
-          <div
-            className="mo-topbar"
-            style={{
-              height: topBarCollapsed ? '0px' : '56px',
-              opacity: topBarCollapsed ? 0 : 1,
-              overflow: 'hidden',
-              pointerEvents: topBarCollapsed ? 'none' : undefined,
-              background: 'var(--bg-card)',
-              borderBottom: topBarCollapsed ? 'none' : '1px solid var(--border-subtle)',
-              display: 'flex',
-              alignItems: 'center',
-              // Phone: trim the left pad by the switcher button's own 8px inset so the
-              // shop picture lines up with the page's 16px side margin.
-              padding: isDesktop ? '0 16px' : '0 16px 0 8px',
-              gap: '12px',
-              flexShrink: 0,
-            }}
-          >
-            {/* ManyOrder logo + wordmark, desktop only. On phones the store switcher
-                takes the far-left slot instead, so the logo is not shown there. */}
-            {isDesktop && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flexShrink: 0 }}>
-                <img
-                  src={logoImage}
-                  alt="ManyOrder"
-                  style={{ width: '32px', height: '32px', borderRadius: 'var(--radius-field)', flexShrink: 0 }}
-                />
-                <span style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-primary)' }}>ManyOrder</span>
-              </div>
-            )}
-
-            {/* Phone: store switcher where the store name belongs. */}
-            {!isDesktop && hasStores && (
-              <HeaderStoreSwitcher
-                stores={stores}
-                activeStoreId={activeStoreId}
-                onStoreChange={onStoreChange}
-                unseenCounts={unseenCounts}
-              />
-            )}
-
-            {/* On desktop this spacer pushes the actions right; on phone the store
-                switcher already fills the row. */}
-            {isDesktop && <div style={{ flex: 1 }} />}
-
-            {/* Preview and Copy Link Buttons. On mobile they collapse to icon-only
-                squares; text returns on desktop. */}
-            <div style={{ display: 'flex', gap: '8px', flexShrink: 0 }}>
-              <button
-                onClick={openStorePreview}
-                aria-label="Preview store page"
-                title="Preview store page"
-                style={{
-                  height: '36px',
-                  width: isDesktop ? undefined : '36px',
-                  padding: isDesktop ? '0 14px' : '0',
-                  fontSize: '13px',
-                  fontWeight: 500,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '6px',
-                  border: '1px solid var(--border-subtle)',
-                  borderRadius: 'var(--radius-field)',
-                  background: 'transparent',
-                  cursor: 'pointer',
-                  transition: 'all 0.15s ease',
-                  whiteSpace: 'nowrap',
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.background = 'var(--bg-card-subtle)';
-                  e.currentTarget.style.borderColor = 'var(--border-strong)';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.background = 'transparent';
-                  e.currentTarget.style.borderColor = 'var(--border-subtle)';
-                }}
-              >
-                {isDesktop ? 'Preview store page' : <Eye size={18} />}
-              </button>
-
-              <button
-                onClick={copyStoreLink}
-                aria-label="Copy store link"
-                title="Copy store link"
-                style={{
-                  height: '36px',
-                  width: isDesktop ? undefined : '36px',
-                  padding: isDesktop ? '0 14px' : '0',
-                  fontSize: '13px',
-                  fontWeight: 500,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '6px',
-                  background: '#000000',
-                  color: 'white',
-                  border: '1px solid #000000',
-                  borderRadius: 'var(--radius-field)',
-                  cursor: 'pointer',
-                  transition: 'all 0.15s ease',
-                  whiteSpace: 'nowrap',
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.background = '#333333';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.background = '#000000';
-                }}
-              >
-                {isDesktop ? 'Copy store link' : <Link2 size={18} />}
-              </button>
-            </div>
-          </div>
-
           {/* Content. overflowX hidden so a too-wide child can't pan the whole
               screen; overflowY auto for scrolling + sticky headers. On phones the
               bottom padding leaves room so nothing hides behind the bottom bar. */}
@@ -320,6 +175,33 @@ export function AppShell({
                 : undefined,
             }}
           >
+            {/* The floating chips. Phone: the store switcher on the left and Preview
+                and Copy link as round icon chips on the right. Desktop: the logo
+                moved to the sidebar, so only the Preview and Copy link pill chips sit
+                at the top right. The row stays put while the content scrolls under it
+                and is never clipped, so the switcher menu opens freely. */}
+            <ChipBar
+              left={!isDesktop && hasStores ? (
+                <HeaderStoreSwitcher
+                  stores={stores}
+                  activeStoreId={activeStoreId}
+                  onStoreChange={onStoreChange}
+                  unseenCounts={unseenCounts}
+                />
+              ) : undefined}
+              right={
+                <>
+                  <ChipButton onClick={openStorePreview} ariaLabel="Preview store page" iconOnly={!isDesktop}>
+                    <Eye size={isDesktop ? 16 : 20} />
+                    {isDesktop && 'Preview store page'}
+                  </ChipButton>
+                  <ChipButton onClick={copyStoreLink} ariaLabel="Copy store link" iconOnly={!isDesktop}>
+                    <Link2 size={isDesktop ? 16 : 20} />
+                    {isDesktop && 'Copy store link'}
+                  </ChipButton>
+                </>
+              }
+            />
             {showVerifyNag && (
               <div
                 role="status"
@@ -372,7 +254,9 @@ export function AppShell({
 
         {/* Phone bottom navigation (replaces the sidebar on small screens). */}
         {!isDesktop && hasStores && (
-          <PhoneBottomBar activeItem={activeItem} onNavigate={onNavigate} unseenCount={unseenForActive} compact={compact} />
+          <PhoneBottomBar hidden={BAR_HIDDEN_SCREENS.has(activeItem)}>
+            <BottomNav activeItem={activeItem} onNavigate={onNavigate} unseenCount={unseenForActive} compact={compact} />
+          </PhoneBottomBar>
         )}
 
         {copyNotice && <Toast message={copyNotice} />}

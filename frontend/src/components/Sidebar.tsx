@@ -5,7 +5,7 @@ import { MENU } from './merchantMenu';
 import { ShopPicture } from './ShopPicture';
 import { useConfirm } from './ConfirmDialog';
 import { useAuth } from '../context/AuthContext';
-import logoImage from 'figma:asset/656d97789c4d3f72628639902518b8fbf366d5ba.png';
+import logoImage from '../assets/manyorder-logo.png';
 
 interface StoreData {
   id: string;
@@ -118,6 +118,17 @@ export function Sidebar({
         flexShrink: 0,
       }}
     >
+      {/* Brand lockup at the top of the sidebar (the top bar is gone). */}
+      {isOpen && (
+        <div style={{
+          display: 'flex', alignItems: 'center', gap: '10px',
+          padding: '14px 16px', borderBottom: '1px solid var(--border-subtle)', flexShrink: 0,
+        }}>
+          <img src={logoImage} alt="ManyOrder" style={{ width: '32px', height: '32px', borderRadius: 'var(--radius-field)', flexShrink: 0 }} />
+          <span style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-primary)' }}>ManyOrder</span>
+        </div>
+      )}
+
       {isOpen && stores.length > 0 && (
         <>
           {/* //Store Switcher */}

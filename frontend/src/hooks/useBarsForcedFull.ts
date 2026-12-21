@@ -44,7 +44,12 @@ export function useBarsForcedFull(): boolean {
   }, []);
 
   useEffect(() => {
-    const check = () => setModalOpen(document.querySelector('[aria-modal="true"], [role="dialog"]') != null);
+    const check = () => {
+      // Guard against a mutation firing after the test environment (or page) tore
+      // the document down.
+      if (typeof document === 'undefined') return;
+      setModalOpen(document.querySelector('[aria-modal="true"], [role="dialog"]') != null);
+    };
     check();
     const observer = new MutationObserver(check);
     observer.observe(document.body, { childList: true, subtree: true });
