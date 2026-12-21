@@ -1,13 +1,19 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useSearchParams, useLocation, useNavigationType } from 'react-router-dom';
-import { Menu, X, LayoutDashboard, HeartHandshake, Store, Activity, type LucideIcon } from 'lucide-react';
+import { LayoutDashboard, HeartHandshake, Store, Activity, type LucideIcon } from 'lucide-react';
 import { adminApi, AdminMetrics, AdminMerchantSummary, ApiError } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { useScrollShrink } from '../../hooks/useScrollShrink';
+import { useBarsForcedFull } from '../../hooks/useBarsForcedFull';
 import { PAGE_PAD_DESKTOP, PAGE_PAD_PHONE } from '../../lib/layout';
 import { useConfirmReason } from '../ConfirmDialog';
 import { Button } from '../Button';
 import { Toast } from '../Toast';
+import { ChipBar, ChipButton } from '../ChipBar';
+import { PhoneBottomBar } from '../PhoneBottomBar';
+import { TabBar, type TabDef } from '../TabBar';
+import { BottomNavVisibilityProvider } from '../bottomNavVisibility';
 import { PageSkeleton, useSkeletonDelay } from '../Skeleton';
 import { Customers } from '../screens/Customers';
 import { ProductsList } from '../screens/ProductsList';
@@ -33,13 +39,31 @@ const NAV: { key: Section; label: string; icon: LucideIcon }[] = [
   { key: 'activity', label: 'Activity', icon: Activity },
 ];
 
-/** The sidebar/drawer brand block: "Platform Admin" at the top, mirroring where the
- *  merchant sidebar shows its store switcher. */
+/** The phone bottom bar tabs: the same four sections (plus More, added by TabBar),
+ *  with the same icons as the sidebar. Overview reads as "Overview" here. */
+const ADMIN_TABS: TabDef[] = [
+  { key: 'overview', screen: 'overview', icon: LayoutDashboard, label: 'Overview' },
+  { key: 'followups', screen: 'followups', icon: HeartHandshake, label: 'Follow-ups' },
+  { key: 'merchants', screen: 'merchants', icon: Store, label: 'Merchants' },
+  { key: 'activity', screen: 'activity', icon: Activity, label: 'Activity' },
+];
+
+/** The sidebar brand: the ManyOrder logo and name at the top (the top bar is gone),
+ *  then the "Platform Admin" label, mirroring the merchant sidebar. */
 function SidebarBrand() {
   return (
-    <div style={{ padding: '4px 12px 12px', marginBottom: 8 }}>
-      <div style={{ ...adminText.heading, color: 'var(--text-primary)' }}>Platform Admin</div>
-    </div>
+    <>
+      <div style={{
+        display: 'flex', alignItems: 'center', gap: 10,
+        padding: '4px 12px 14px', marginBottom: 6, borderBottom: '1px solid var(--border-subtle)',
+      }}>
+        <img src={logoImage} alt="ManyOrder" style={{ width: 32, height: 32, borderRadius: 'var(--radius-field)', flexShrink: 0 }} />
+        <span style={{ fontSize: 16, fontWeight: 600, color: 'var(--text-primary)' }}>ManyOrder</span>
+      </div>
+      <div style={{ padding: '4px 12px 12px', marginBottom: 8 }}>
+        <div style={{ ...adminText.heading, color: 'var(--text-primary)' }}>Platform Admin</div>
+      </div>
+    </>
   );
 }
 
@@ -89,10 +113,15 @@ export function AdminApp() {
   const [busyId, setBusyId] = useState<number | null>(null);
   const [merchantsReload, setMerchantsReload] = useState(0);
   const isMobile = useMediaQuery('(max-width: 767px)');
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  // One shared side gap for the top bar and the page body (24 desktop, 16 phone), so the
-  // logo lines up with the sidebar and the Log out button with the right edge of content.
+  // One shared side gap for the page body (24 desktop, 16 phone), so the content lines
+  // up with the sidebar on desktop and the chip on phone.
   const pad = isMobile ? PAGE_PAD_PHONE : PAGE_PAD_DESKTOP;
+
+  // Phone only: shrink the bottom pill when the page is scrolled down, but stay full
+  // while a field is focused or a dialog, sheet or the More menu is open. The logo
+  // chip at the top never moves or hides; only the pill shrinks.
+  const forcedFull = useBarsForcedFull();
+  const compact = useScrollShrink(screenKey, isMobile && !forcedFull);
 
   // Scroll restoration for Back/forward. The admin screens (a dashboard section, a list,
   // a store) are history entries that swap in and out; opening a store unmounts the
@@ -233,60 +262,48 @@ export function AdminApp() {
   };
 
   return (
+    <BottomNavVisibilityProvider>
     <div className="admin-console" style={{ minHeight: '100vh', background: 'var(--bg-app)', display: isMobile ? 'block' : 'flex', alignItems: isMobile ? undefined : 'flex-start' }}>
       {/* Desktop: the sidebar is a 256 white column flush to the left screen edge, with a
           1px right border, like the merchant sidebar. It is sticky and 100dvh so the window
           keeps scrolling (the admin scroll restoration relies on the document scroller)
-          while the menu stays in view. On phones the drawer replaces it. */}
+          while the menu stays in view. The logo and name sit at the top and Log out at the
+          bottom. On phones the chip + bottom bar replace it. */}
       {!isMobile && (
         <nav aria-label="Admin sections" style={{ position: 'sticky', top: 0, alignSelf: 'flex-start', height: '100dvh', width: 256, flexShrink: 0, background: 'var(--bg-card)', borderRight: '1px solid var(--border-subtle)', padding: `${pad}px 8px`, display: 'flex', flexDirection: 'column', gap: 4, overflowY: 'auto' }}>
           <SidebarBrand />
           {NAV.map((n) => (
             <NavItem key={n.key} icon={n.icon} label={n.label} active={!selected && section === n.key} onClick={() => goSection(n.key)} />
           ))}
+          <div style={{ flex: 1 }} />
+          <div style={{ padding: '8px 4px' }}>
+            <Button variant="secondary" onClick={logout}>Log out</Button>
+          </div>
         </nav>
       )}
 
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-        {/* Phone: the full-width header strip with the hamburger, the logo and Log out. */}
-        {isMobile && (
-          <header style={{ borderBottom: '1px solid var(--border-subtle)', background: 'var(--bg-card)' }}>
-            <div style={{ width: '100%', padding: `14px ${pad}px`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                <button type="button" aria-label="Open navigation" onClick={() => setDrawerOpen(true)}
-                  style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 44, height: 44,
-                    margin: '-10px 0', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-primary)' }}>
-                  <Menu size={22} />
-                </button>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flexShrink: 0 }}>
-                  <img src={logoImage} alt="ManyOrder" style={{ width: 32, height: 32, borderRadius: 'var(--radius-field)', flexShrink: 0 }} />
-                </div>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
-                <Button variant="secondary" onClick={logout}>Log out</Button>
-              </div>
-            </div>
-          </header>
-        )}
-
-        {/* Desktop: a 56px top bar matching the merchant top bar (white, 1px bottom border,
-            logo and wordmark on the left), sticky at the top of the right column, with
-            Log out on the right. */}
-        {!isMobile && (
-          <div style={{ position: 'sticky', top: 0, zIndex: 10, height: 56, background: 'var(--bg-card)', borderBottom: '1px solid var(--border-subtle)', display: 'flex', alignItems: 'center', padding: '0 16px', gap: 12 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flexShrink: 0 }}>
-              <img src={logoImage} alt="ManyOrder" style={{ width: 32, height: 32, borderRadius: 'var(--radius-field)', flexShrink: 0 }} />
-              <span style={{ fontSize: 16, fontWeight: 600, color: 'var(--text-primary)' }}>ManyOrder</span>
-            </div>
-            <div style={{ flex: 1 }} />
-            <Button variant="secondary" onClick={logout}>Log out</Button>
-          </div>
-        )}
 
         {/* overflow-anchor: none stops the browser's scroll anchoring from nudging the
             viewport when the dashboard's data (and a reopened drill-down) load in above
-            the fold after Back, which would otherwise fight the scroll restoration. */}
-        <main data-app-content style={{ flex: 1, minWidth: 0, overflowAnchor: 'none', padding: `${pad}px` }}>
+            the fold after Back, which would otherwise fight the scroll restoration.
+            On phones the content keeps bottom room so the last item clears the floating
+            pill (56 + its 12 + 12 margins + safe area). */}
+        <main data-app-content style={{
+          flex: 1, minWidth: 0, overflowAnchor: 'none', padding: `${pad}px`,
+          ...(isMobile ? { paddingBottom: 'calc(56px + 12px + 12px + env(safe-area-inset-bottom))' } : {}),
+        }}>
+          {/* Phone: the logo chip floats at the top left, sticky, never clipped. The
+              desktop sidebar holds the logo instead. */}
+          {isMobile && (
+            <ChipBar
+              left={
+                <ChipButton onClick={() => goSection('overview')} ariaLabel="ManyOrder admin home" iconOnly>
+                  <img src={logoImage} alt="ManyOrder" style={{ width: 28, height: 28, borderRadius: 'var(--radius-field)' }} />
+                </ChipButton>
+              }
+            />
+          )}
           {loading && (showSkeleton ? <PageSkeleton /> : null)}
           {error && <p style={{ ...adminText.body, color: 'var(--error-color)' }}>{error}</p>}
 
@@ -370,28 +387,25 @@ export function AdminApp() {
         </main>
       </div>
 
-      {isMobile && drawerOpen && (
-        <div role="dialog" aria-label="Admin navigation" aria-modal="true" onClick={() => setDrawerOpen(false)}
-          style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', zIndex: 1100, display: 'flex' }}>
-          <div onClick={(e) => e.stopPropagation()}
-            style={{ width: 240, maxWidth: '80%', height: '100%', background: 'var(--bg-card)', padding: '16px 12px',
-              display: 'flex', flexDirection: 'column', gap: 4, boxShadow: 'var(--shadow-overlay)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', padding: '0 4px 8px' }}>
-              <button type="button" aria-label="Close navigation" onClick={() => setDrawerOpen(false)}
-                style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 44, height: 44,
-                  background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)' }}>
-                <X size={20} />
-              </button>
-            </div>
-            <SidebarBrand />
-            {NAV.map((n) => (
-              <NavItem key={n.key} icon={n.icon} label={n.label} active={!selected && section === n.key} onClick={() => { goSection(n.key); setDrawerOpen(false); }} />
-            ))}
-          </div>
-        </div>
+      {/* Phone: the floating bottom bar, the same glass pill as the merchant one, with
+          the four admin sections and More (holding Log out). No tab reads as active
+          while a store is open. */}
+      {isMobile && (
+        <PhoneBottomBar>
+          <TabBar
+            tabs={ADMIN_TABS}
+            moreItems={[]}
+            activeKey={selected ? null : section}
+            isScreenActive={() => false}
+            onNavigate={(screen) => goSection(screen as Section)}
+            resetKey={screenKey}
+            compact={compact}
+          />
+        </PhoneBottomBar>
       )}
 
       {notice && <Toast message={notice} />}
     </div>
+    </BottomNavVisibilityProvider>
   );
 }

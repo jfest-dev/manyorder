@@ -2,6 +2,7 @@
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, cleanup, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { mockMatchMedia } from '../../test-utils/matchMedia';
 
 // The admin top bar and the page body share one centred 1200px frame with the same side
@@ -89,30 +90,71 @@ describe('AdminApp desktop layout matches the merchant shell', () => {
     expect(nav.style.padding).toBe('24px 8px');
   });
 
-  it('puts a 56px sticky top bar in the right column and the merchant page padding on the content, with no centred 1200 frame or full-width header strip', async () => {
+  it('has no top bar on desktop: the content starts at the top, with the brand and Log out in the sidebar', async () => {
     const { container } = renderAdmin();
     await screen.findByText('What happened');
 
-    // No full-width header strip on desktop any more.
+    // No full-width header strip and no top bar on desktop any more.
     expect(container.querySelector('header')).toBeNull();
 
     const main = container.querySelector('main[data-app-content]') as HTMLElement;
     // Merchant page padding on all sides (24 on desktop), not just the vertical.
     expect(main.style.padding).toBe('24px');
     expect(main.style.overflowAnchor).toBe('none');
+    // Nothing sits above the content in the right column (the top bar is gone).
+    expect(main.previousElementSibling).toBeNull();
 
-    // The top bar sits just above the content in the right column: 56px, white, sticky.
-    const topbar = main.previousElementSibling as HTMLElement;
-    expect(topbar.style.height).toBe('56px');
-    expect(topbar.style.position).toBe('sticky');
-    expect(topbar.style.top).toBe('0px');
-    expect(topbar.style.background).toBe('var(--bg-card)');
-    // The brand and Log out live in the top bar.
-    expect(within(topbar).getByText('ManyOrder')).toBeTruthy();
-    expect(within(topbar).getByRole('button', { name: 'Log out' })).toBeTruthy();
+    // The logo, name and Log out now live in the sidebar.
+    const nav = screen.getByRole('navigation', { name: 'Admin sections' }) as HTMLElement;
+    expect(within(nav).getByAltText('ManyOrder')).toBeTruthy();
+    expect(within(nav).getByText('ManyOrder')).toBeTruthy();
+    expect(within(nav).getByRole('button', { name: 'Log out' })).toBeTruthy();
 
     // Nothing is capped at the old centred 1200 width any more.
     const capped = [...container.querySelectorAll<HTMLElement>('*')].some((el) => el.style?.maxWidth === '1200px');
     expect(capped).toBe(false);
+  });
+});
+
+describe('AdminApp phone frame: floating bar, no hamburger or drawer', () => {
+  beforeEach(() => mockMatchMedia(true)); // phone
+
+  it('shows the five-tab floating bottom bar (Overview, Follow-ups, Merchants, Activity, More) and a logo chip, with no hamburger or drawer', async () => {
+    renderAdmin();
+    await screen.findByText('What happened');
+
+    const bar = screen.getByRole('navigation', { name: 'Primary' });
+    for (const name of ['Overview', 'Follow-ups', 'Merchants', 'Activity']) {
+      expect(within(bar).getByRole('button', { name })).toBeTruthy();
+    }
+    expect(within(bar).getByRole('button', { name: 'More menu' })).toBeTruthy();
+
+    // The logo chip is at the top, tappable to the home section.
+    expect(screen.getByRole('button', { name: 'ManyOrder admin home' })).toBeTruthy();
+
+    // The old hamburger and drawer are gone.
+    expect(screen.queryByRole('button', { name: 'Open navigation' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Admin navigation' })).toBeNull();
+  });
+
+  it('More opens a sheet with Log out', async () => {
+    const user = userEvent.setup();
+    renderAdmin();
+    await screen.findByText('What happened');
+
+    await user.click(screen.getByRole('button', { name: 'More menu' }));
+    const sheet = await screen.findByRole('dialog', { name: 'More menu' });
+    expect(within(sheet).getByRole('button', { name: 'Log out' })).toBeTruthy();
+  });
+
+  it('a bottom-bar tab navigates to its section and reads as active', async () => {
+    const user = userEvent.setup();
+    renderAdmin();
+    await screen.findByText('What happened');
+
+    const merchantsTab = screen.getByRole('button', { name: 'Merchants' });
+    expect(merchantsTab.getAttribute('aria-current')).toBeNull();
+    await user.click(merchantsTab);
+    expect(screen.getByRole('button', { name: 'Merchants' }).getAttribute('aria-current')).toBe('page');
   });
 });

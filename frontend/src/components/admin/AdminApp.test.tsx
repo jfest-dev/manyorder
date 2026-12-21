@@ -121,18 +121,18 @@ describe('AdminApp', () => {
     await waitFor(() => expect(suspendMock).toHaveBeenCalledWith(7, 'Spam listings'));
   });
 
-  it('on mobile, a menu button opens the nav drawer', async () => {
+  it('on mobile, the floating bottom bar navigates between sections (no drawer)', async () => {
     mockMatchMedia(true);
     const user = userEvent.setup();
     renderAdmin();
     await screen.findByText('What happened'); // Overview loaded
 
-    // No persistent sidebar on mobile; a menu button opens a drawer.
-    await user.click(screen.getByRole('button', { name: 'Open navigation' }));
-    const drawer = await screen.findByRole('dialog', { name: 'Admin navigation' });
-    await user.click(within(drawer).getByRole('button', { name: 'Merchants' }));
+    // No hamburger or drawer on mobile; the floating bottom bar carries the sections.
+    expect(screen.queryByRole('button', { name: 'Open navigation' })).toBeNull();
+    const bar = screen.getByRole('navigation', { name: 'Primary' });
+    await user.click(within(bar).getByRole('button', { name: 'Merchants' }));
 
-    expect(await screen.findByText('Kiri Brew')).toBeTruthy(); // navigated, drawer closed
+    expect(await screen.findByText('Kiri Brew')).toBeTruthy(); // navigated
   });
 
   it('left nav switches between Dashboard, Merchants and Activity', async () => {
