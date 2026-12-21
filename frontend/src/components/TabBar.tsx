@@ -227,7 +227,14 @@ export function TabBar({
                 </button>
               );
             })}
-            <div style={{ borderTop: '1px solid var(--border-subtle)', margin: '6px 4px', paddingTop: '6px' }}>
+            {/* Exactly one divider between any two groups. The lockup already draws
+                a line below it, so Log out adds its own top line ONLY when menu rows
+                sit between them (merchant). With no menu rows (admin) the lockup's
+                line is the single divider, so Log out draws none. */}
+            <div style={{
+              borderTop: moreItems.length > 0 ? '1px solid var(--border-subtle)' : 'none',
+              margin: '6px 4px', paddingTop: moreItems.length > 0 ? '6px' : '0',
+            }}>
               <button
                 type="button"
                 onClick={signOut}

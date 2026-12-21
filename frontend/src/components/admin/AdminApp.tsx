@@ -10,7 +10,6 @@ import { PAGE_PAD_DESKTOP, PAGE_PAD_PHONE } from '../../lib/layout';
 import { useConfirmReason } from '../ConfirmDialog';
 import { Button } from '../Button';
 import { Toast } from '../Toast';
-import { ChipBar, ChipButton } from '../ChipBar';
 import { PhoneBottomBar } from '../PhoneBottomBar';
 import { TabBar, type TabDef } from '../TabBar';
 import { BottomNavVisibilityProvider } from '../bottomNavVisibility';
@@ -293,17 +292,8 @@ export function AdminApp() {
           flex: 1, minWidth: 0, overflowAnchor: 'none', padding: `${pad}px`,
           ...(isMobile ? { paddingBottom: 'calc(56px + 12px + 12px + env(safe-area-inset-bottom))' } : {}),
         }}>
-          {/* Phone: the logo chip floats at the top left, sticky, never clipped. The
-              desktop sidebar holds the logo instead. */}
-          {isMobile && (
-            <ChipBar
-              left={
-                <ChipButton onClick={() => goSection('overview')} ariaLabel="ManyOrder admin home" iconOnly>
-                  <img src={logoImage} alt="ManyOrder" style={{ width: 28, height: 28, borderRadius: 'var(--radius-field)' }} />
-                </ChipButton>
-              }
-            />
-          )}
+          {/* Phone: nothing floats at the top. The ManyOrder logo lives in the More
+              sheet; the desktop sidebar holds the logo and name. */}
           {loading && (showSkeleton ? <PageSkeleton /> : null)}
           {error && <p style={{ ...adminText.body, color: 'var(--error-color)' }}>{error}</p>}
 

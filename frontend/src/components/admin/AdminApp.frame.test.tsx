@@ -119,7 +119,7 @@ describe('AdminApp desktop layout matches the merchant shell', () => {
 describe('AdminApp phone frame: floating bar, no hamburger or drawer', () => {
   beforeEach(() => mockMatchMedia(true)); // phone
 
-  it('shows the five-tab floating bottom bar (Overview, Follow-ups, Merchants, Activity, More) and a logo chip, with no hamburger or drawer', async () => {
+  it('shows the five-tab floating bottom bar (Overview, Follow-ups, Merchants, Activity, More) with no top chip row, hamburger or drawer', async () => {
     renderAdmin();
     await screen.findByText('What happened');
 
@@ -129,8 +129,9 @@ describe('AdminApp phone frame: floating bar, no hamburger or drawer', () => {
     }
     expect(within(bar).getByRole('button', { name: 'More menu' })).toBeTruthy();
 
-    // The logo chip is at the top, tappable to the home section.
-    expect(screen.getByRole('button', { name: 'ManyOrder admin home' })).toBeTruthy();
+    // Nothing floats at the top on admin phone: no logo chip, no chip row.
+    expect(screen.queryByRole('button', { name: 'ManyOrder admin home' })).toBeNull();
+    expect(document.querySelector('.mo-chipbar')).toBeNull();
 
     // The old hamburger and drawer are gone.
     expect(screen.queryByRole('button', { name: 'Open navigation' })).toBeNull();
@@ -145,6 +146,8 @@ describe('AdminApp phone frame: floating bar, no hamburger or drawer', () => {
     await user.click(screen.getByRole('button', { name: 'More menu' }));
     const sheet = await screen.findByRole('dialog', { name: 'More menu' });
     expect(within(sheet).getByRole('button', { name: 'Log out' })).toBeTruthy();
+    // The ManyOrder logo lives inside the More sheet (as the merchant one does).
+    expect(within(sheet).getByAltText('ManyOrder')).toBeTruthy();
   });
 
   it('a bottom-bar tab navigates to its section and reads as active', async () => {
