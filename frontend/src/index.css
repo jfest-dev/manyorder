@@ -1041,11 +1041,15 @@ select:autofill {
    flash on tap. */
 .mo-chip { transition: transform 120ms ease; -webkit-tap-highlight-color: transparent; }
 .mo-chip:active { transform: scale(0.98); }
+/* The chip row hides on scroll down and returns on scroll up: it slides up and
+   fades (transform and opacity only, 200ms ease), so the reserved space never
+   changes and the content never jumps. */
+.mo-chipbar { transition: transform 200ms ease, opacity 200ms ease; }
 /* Menu rows (store switcher and other floating menus): neutral grey hover and
    pressed fill, with the iOS tap highlight turned off so it never reads pink. */
 .mo-menu-row { transition: background 120ms ease; -webkit-tap-highlight-color: transparent; }
 .mo-menu-row:hover, .mo-menu-row:active { background: var(--bg-card-subtle); }
 @media (prefers-reduced-motion: reduce) {
-  .mo-bottombar, .mo-bottombar-label, .mo-chip, .mo-menu-row { transition: none; }
+  .mo-bottombar, .mo-bottombar-label, .mo-chip, .mo-chipbar, .mo-menu-row { transition: none; }
   .mo-chip:active { transform: none; }
 }

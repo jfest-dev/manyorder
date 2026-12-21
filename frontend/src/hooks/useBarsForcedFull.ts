@@ -24,10 +24,11 @@ function isField(node: EventTarget | null): boolean {
 }
 
 /**
- * True while the phone bars must stay full: a form field is focused (with a short
- * grace after it blurs), or any dialog, sheet or the More menu is open (detected
- * by an aria-modal or role=dialog node anywhere in the document). One light
- * MutationObserver watches for overlays so no overlay needs to opt in.
+ * True while the bars must stay full: a form field is focused (with a short grace
+ * after it blurs), or any dialog, sheet, the More menu or a menu opened from a chip
+ * (the store switcher, the date range panel) is open, detected by an aria-modal,
+ * role=dialog or role=menu node anywhere in the document. One light MutationObserver
+ * watches for overlays so no overlay needs to opt in.
  */
 export function useBarsForcedFull(): boolean {
   const [fieldFocused, setFieldFocused] = useState(false);
@@ -74,7 +75,7 @@ export function useBarsForcedFull(): boolean {
       // Guard against a mutation firing after the test environment (or page) tore
       // the document down.
       if (typeof document === 'undefined') return;
-      setModalOpen(document.querySelector('[aria-modal="true"], [role="dialog"]') != null);
+      setModalOpen(document.querySelector('[aria-modal="true"], [role="dialog"], [role="menu"]') != null);
     };
     check();
     const observer = new MutationObserver(check);

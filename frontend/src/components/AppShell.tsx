@@ -75,11 +75,14 @@ export function AppShell({
   const showBottomBarArea = !isDesktop && hasStores && !BAR_HIDDEN_SCREENS.has(activeItem);
   const unseenForActive = (unseenCounts ?? {})[activeStoreId] ?? 0;
 
-  // Phone only: shrink the bottom pill when the page is scrolled down, but never
-  // while a field is focused or a dialog, sheet or the More menu is open. The chips
-  // at the top never move or hide; only the pill shrinks.
+  // One scroll signal drives both bars: scrolled down shrinks/hides, scrolled up
+  // or at the top restores. It is held full while a field is focused or a dialog,
+  // sheet, the More menu or a chip menu is open (useBarsForcedFull). The chips hide
+  // on every screen size; the bottom pill is phone only.
   const forcedFull = useBarsForcedFull();
-  const compact = useScrollShrink(activeItem, !isDesktop && !forcedFull);
+  const scrolledDown = useScrollShrink(activeItem, !forcedFull);
+  const chipsHidden = scrolledDown;
+  const compact = !isDesktop && scrolledDown;
 
   const openStorePreview = () => {
     const s = stores.find((x) => x.id === activeStoreId);
@@ -136,13 +139,18 @@ export function AppShell({
               overflowY: 'auto',
               overflowX: 'hidden',
               background: 'var(--bg-app)',
-              padding: PAGE_PAD,
+              // The ChipBar owns the top gap (16 above the chips, then 16 below), so
+              // the content has no top padding of its own and the page title starts
+              // 76 from the top on every screen. Side gap stays the shared page pad.
+              paddingTop: 0,
+              paddingLeft: PAGE_PAD,
+              paddingRight: PAGE_PAD,
               // Room so the last item clears the floating pill: its 56 height plus the
               // 12 top and 12 bottom margins plus the safe area. The pill shrinking only
               // frees more room, so the padding stays constant and the page never reflows.
               paddingBottom: showBottomBarArea
                 ? 'calc(56px + 12px + 12px + env(safe-area-inset-bottom))'
-                : undefined,
+                : PAGE_PAD,
             }}
           >
             {/* The floating chips. Phone: the store switcher on the left and Preview
@@ -151,6 +159,7 @@ export function AppShell({
                 at the top right. The row stays put while the content scrolls under it
                 and is never clipped, so the switcher menu opens freely. */}
             <ChipBar
+              hidden={chipsHidden}
               left={!isDesktop && hasStores ? (
                 <HeaderStoreSwitcher
                   stores={stores}
