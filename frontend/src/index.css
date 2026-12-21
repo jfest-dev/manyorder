@@ -1035,10 +1035,17 @@ select:autofill {
   .mo-bottombar { background: #FFFFFF; -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 /* Floating chips (ChipBar). The white surface is set inline; here we add the press
-   feel: a quick scale-down while pressed, off under reduced motion. */
-.mo-chip { transition: transform 120ms ease; }
+   feel: a quick scale-down while pressed, off under reduced motion. The tap
+   highlight is set on the element itself (not just inherited) because iOS Safari
+   does not reliably inherit it onto buttons, which is what showed a grey/pink
+   flash on tap. */
+.mo-chip { transition: transform 120ms ease; -webkit-tap-highlight-color: transparent; }
 .mo-chip:active { transform: scale(0.98); }
+/* Menu rows (store switcher and other floating menus): neutral grey hover and
+   pressed fill, with the iOS tap highlight turned off so it never reads pink. */
+.mo-menu-row { transition: background 120ms ease; -webkit-tap-highlight-color: transparent; }
+.mo-menu-row:hover, .mo-menu-row:active { background: var(--bg-card-subtle); }
 @media (prefers-reduced-motion: reduce) {
-  .mo-bottombar, .mo-bottombar-label, .mo-chip { transition: none; }
+  .mo-bottombar, .mo-bottombar-label, .mo-chip, .mo-menu-row { transition: none; }
   .mo-chip:active { transform: none; }
 }

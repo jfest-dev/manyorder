@@ -79,8 +79,8 @@ export function HeaderStoreSwitcher({ stores, activeStoreId, onStoreChange, unse
           role="menu"
           style={{
             position: 'absolute', top: 'calc(100% + 6px)', left: 0, minWidth: '240px', maxWidth: '80vw',
-            background: 'var(--bg-card)', border: '1px solid var(--border-subtle)', borderRadius: '12px',
-            boxShadow: 'var(--shadow-overlay)', zIndex: 100, overflow: 'hidden', padding: '6px',
+            background: 'var(--bg-card)', border: '1px solid var(--border-subtle)', borderRadius: '16px',
+            boxShadow: 'var(--shadow-overlay)', zIndex: 100, overflow: 'hidden', padding: '4px',
           }}
         >
           <div style={{ maxHeight: '240px', overflowY: 'auto' }}>
@@ -92,6 +92,7 @@ export function HeaderStoreSwitcher({ stores, activeStoreId, onStoreChange, unse
                   key={store.id}
                   role="menuitemradio"
                   aria-checked={isActive}
+                  className="mo-menu-row"
                   onClick={() => { onStoreChange(store.id); setOpen(false); }}
                   style={{
                     width: '100%', display: 'flex', gap: '10px', alignItems: 'center', padding: '8px 10px',
@@ -101,7 +102,7 @@ export function HeaderStoreSwitcher({ stores, activeStoreId, onStoreChange, unse
                 >
                   <ShopPicture as="span" size={28} name={store.name} logoUrl={store.logo} color={store.color} />
                   <span className="text-small" style={{
-                    flex: 1, minWidth: 0, fontWeight: isActive ? 600 : 500, color: 'var(--text-primary)',
+                    flex: 1, minWidth: 0, fontWeight: isActive ? 600 : 400, color: 'var(--text-primary)',
                     overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                   }}>
                     {store.name}
