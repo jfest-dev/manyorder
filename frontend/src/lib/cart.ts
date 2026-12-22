@@ -189,23 +189,51 @@ export function productTotals(cart: CartItem[]): Record<number, number> {
  * removed) - a safety net, not the primary fix.
  */
 export function healCart(cart: CartItem[], products: ProductResponse[]): CartItem[] {
+  return settleAgainstProducts(cart, products, false);
+}
+
+/**
+ * Like {@link healCart}, but also DROPS any line whose product is absent from the
+ * list. Only safe when the list is a successful, complete storefront load: there an
+ * absent product genuinely means "no longer sold", so the line is removed. healCart
+ * keeps such lines because its list may be partial or stale (a failed, empty or
+ * in-flight fetch); settleCart's caller must know the list is the full live set.
+ * Returns the same reference when nothing changed.
+ */
+export function settleCart(cart: CartItem[], products: ProductResponse[]): CartItem[] {
+  return settleAgainstProducts(cart, products, true);
+}
+
+/**
+ * Shared core for {@link healCart} and {@link settleCart}: heal each line's option
+ * ids against its product and merge lines that become identical. `dropMissing`
+ * decides the one difference: whether a line whose product is not in the list is
+ * dropped (a known-complete load) or kept as-is (a possibly-partial load).
+ */
+function settleAgainstProducts(
+  cart: CartItem[], products: ProductResponse[], dropMissing: boolean,
+): CartItem[] {
   const productById = new Map(products.map((p) => [p.id, p]));
-  const healed: CartItem[] = [];
+  const out: CartItem[] = [];
   let changed = false;
   for (const it of cart) {
     const product = productById.get(it.productId);
-    if (!product) { healed.push(it); continue; } // can't see it -> leave as-is
+    if (!product) {
+      if (dropMissing) { changed = true; continue; } // no longer sold -> drop
+      out.push(it); // can't see it -> leave as-is
+      continue;
+    }
     const live = new Set<number>();
     for (const g of product.modifierGroups ?? []) for (const o of g.options) live.add(o.id);
     const surviving = normalizeOptionIds(it.modifierOptionIds.filter((id) => live.has(id)));
     if (surviving.length !== it.modifierOptionIds.length) changed = true;
     const item: CartItem = { ...it, modifierOptionIds: surviving };
     const sig = lineSignature(item);
-    const existing = healed.find((h) => lineSignature(h) === sig);
+    const existing = out.find((h) => lineSignature(h) === sig);
     if (existing) { existing.quantity += item.quantity; changed = true; } // merge duplicates
-    else healed.push(item);
+    else out.push(item);
   }
-  return changed ? healed : cart;
+  return changed ? out : cart;
 }
 
 /** One product whose cart quantity was clamped to available stock. */

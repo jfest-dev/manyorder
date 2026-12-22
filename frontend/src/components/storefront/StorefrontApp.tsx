@@ -21,7 +21,7 @@ import { purgeRecentOrderRecall } from '../../lib/legacyCleanup';
 import { saveOrder, loadOrders, hideOrderStrip, markOrderFinished, type SavedOrder } from '../../lib/lastOrder';
 import { isFinished } from './OrderProgress';
 import {
-  parseCart, addLine, setLineQty, removeLine, updateLine, hydrateCart, healCart, reconcileStock,
+  parseCart, addLine, setLineQty, removeLine, updateLine, hydrateCart, settleCart, reconcileStock,
   cartLineCount, plainQuantities, productTotals, plainSignature, lineSignature,
   type CartItem, type CartLine, type StockAdjustment,
 } from '../../lib/cart';
@@ -105,12 +105,7 @@ export function StorefrontApp() {
     return () => { cancelled = true; };
   }, [slug]);
 
-  // Keep the latest cart for the quiet reload's heal step without re-creating the
-  // reload (which would tear the stream down) on every cart change.
-  const cartRef = useRef(cart);
-  useEffect(() => { cartRef.current = cart; }, [cart]);
-
-  // One calm notice, shown in the shared toast when a live update changed the cart.
+  // One calm notice, shown in the shared toast when settling changed the cart.
   const [cartNotice, setCartNotice] = useState<string | null>(null);
   useEffect(() => {
     if (!cartNotice) return;
@@ -119,28 +114,17 @@ export function StorefrontApp() {
   }, [cartNotice]);
 
   // A quiet reload: refetch store, products and offers with no skeleton, no blank
-  // state and no scroll change (the open page, its search, filter and cart all stay),
-  // then re-heal the cart. When healing removed or changed a line (a deactivated or
-  // deleted product, or a dropped modifier option) the cart reference changes, so we
-  // adopt it and show one calm notice; an unchanged cart is left exactly as it is and
-  // nothing is shown. Price and promotion changes flow through the cart's live
-  // re-hydration against the fresh products, no notice needed.
+  // state and no scroll change (the open page, its search, filter and cart all stay).
+  // Publishing the fresh products drives the settle effect below, which heals the
+  // cart, drops any no-longer-sold line and shows the one calm notice. Price and
+  // promotion changes flow through the cart's live re-hydration, no notice needed.
   const quietReload = useCallback(async () => {
     const s = await storefrontApi.getStore(slug);
     const list = await storefrontApi.getProducts(s.id);
     const offs = await storefrontApi.getOffers(s.id).catch(() => null);
-    // Read the pre-reload cart BEFORE publishing the fresh products: setProducts also
-    // drives the self-heal effect, so capturing after it would race that heal and miss
-    // the change we are meant to notice.
-    const current = cartRef.current;
-    const healed = healCart(current, list);
     setStore(s);
     setProducts(list);
     if (offs) setOffers(offs);
-    if (healed !== current) {
-      setCart(healed);
-      setCartNotice('Some items in your cart were updated.');
-    }
   }, [slug]);
 
   // Serialise reloads: never two at once. A signal arriving mid-reload queues exactly
@@ -188,13 +172,22 @@ export function StorefrontApp() {
     if (cartKey) localStorage.setItem(cartKey, JSON.stringify(cart));
   }, [cart, cartKey]);
 
-  // Once products are loaded, self-heal any cart lines orphaned by a product edit
-  // (drop dead option ids + merge lines that become identical). healCart returns
-  // the same reference when nothing changed, so this is a no-op on a healthy cart.
+  // Settle the cart against a successful, non-empty product load: heal orphaned
+  // modifier options, merge lines, and drop any line whose product is no longer sold
+  // (absent from a complete live list). The empty-list guard keeps the behaviour of
+  // healCart's "leave as-is" for a failed, empty or in-flight load, where absence is
+  // ambiguous: products is only ever set from a resolved fetch, so a non-empty list
+  // here is a full load and an absent product truly means removed. Keyed on the cart
+  // too, so a cart restored from storage after the products arrive still gets settled.
+  // settleCart returns the same reference when nothing changed, so a healthy cart does
+  // not re-render; when it did change we adopt it and show one calm notice.
   useEffect(() => {
     if (products.length === 0) return;
-    setCart((prev) => healCart(prev, products));
-  }, [products]);
+    const settled = settleCart(cart, products);
+    if (settled === cart) return;
+    setCart(settled);
+    setCartNotice('Some items in your cart were updated.');
+  }, [cart, products]);
 
 
   // Resolve cart lines against the freshly-fetched products every render, so

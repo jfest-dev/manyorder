@@ -3,7 +3,7 @@ import type { ProductResponse } from './api';
 import {
   lineSignature, plainSignature, normalizeOptionIds, normalizeNotes,
   parseCart, addLine, setLineQty, removeLine, updateLine, cartCount, cartLineCount, plainQuantities, productTotals,
-  hydrateCart, healCart, reconcileStock, cartLineToCheckoutItem, type CartItem,
+  hydrateCart, healCart, settleCart, reconcileStock, cartLineToCheckoutItem, type CartItem,
 } from './cart';
 
 // --- product factory -------------------------------------------------------
@@ -301,6 +301,35 @@ describe('healCart', () => {
   it('leaves a line untouched when its product is not currently visible', () => {
     const cart: CartItem[] = [{ productId: 999, quantity: 1, modifierOptionIds: [42] }];
     expect(healCart(cart, [product()])).toBe(cart);
+  });
+});
+
+describe('settleCart', () => {
+  it('drops a line whose product is absent from a complete load', () => {
+    const cart: CartItem[] = [
+      { productId: 1, quantity: 1, modifierOptionIds: [101] },
+      { productId: 999, quantity: 2, modifierOptionIds: [] }, // no longer sold
+    ];
+    const settled = settleCart(cart, [product()]);
+    expect(settled).toHaveLength(1);
+    expect(settled[0].productId).toBe(1);
+  });
+  it('still heals orphaned options like healCart', () => {
+    const settled = settleCart([{ productId: 1, quantity: 1, modifierOptionIds: [101, 999] }], [product()]);
+    expect(settled[0].modifierOptionIds).toEqual([101]);
+  });
+  it('is a no-op (same reference) when every product is still sold and healthy', () => {
+    const cart: CartItem[] = [{ productId: 1, quantity: 1, modifierOptionIds: [101] }];
+    expect(settleCart(cart, [product()])).toBe(cart);
+  });
+  it('drops every line when the only product is gone', () => {
+    const cart: CartItem[] = [{ productId: 999, quantity: 1, modifierOptionIds: [] }];
+    expect(settleCart(cart, [product()])).toEqual([]);
+  });
+  it('differs from healCart: healCart keeps the absent line, settleCart drops it', () => {
+    const cart: CartItem[] = [{ productId: 999, quantity: 1, modifierOptionIds: [] }];
+    expect(healCart(cart, [product()])).toBe(cart);      // kept (possibly-partial list)
+    expect(settleCart(cart, [product()])).toHaveLength(0); // dropped (complete list)
   });
 });
 
