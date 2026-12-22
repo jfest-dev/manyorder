@@ -213,7 +213,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
      * framework}, {@code getRemoteAddr()} itself already reflects the leftmost
      * forwarded value, so the fallback and step 2 agree.
      */
-    static String clientKey(HttpServletRequest request) {
+    public static String clientKey(HttpServletRequest request) {
         String realIp = request.getHeader("X-Real-IP");
         if (realIp != null && isValidIp(realIp.trim())) {
             return realIp.trim();

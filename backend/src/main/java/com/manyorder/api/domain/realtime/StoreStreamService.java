@@ -110,7 +110,7 @@ public class StoreStreamService {
     /** Thrown when a new open is refused by a cap. The controller maps it to a status. */
     public static final class StreamLimitExceededException extends RuntimeException {
         private final boolean global;
-        StreamLimitExceededException(boolean global) { this.global = global; }
+        public StreamLimitExceededException(boolean global) { this.global = global; }
         /** True when the global ceiling was hit (overloaded), false for the per IP cap. */
         public boolean isGlobal() { return global; }
     }
