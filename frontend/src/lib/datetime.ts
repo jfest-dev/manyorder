@@ -27,7 +27,27 @@ export function formatTime12(hhmm: string | null | undefined): string | null {
 }
 
 /**
+ * True when a pre-order ready date is set and falls before today's local date.
+ * The single source of truth for "this pre-order date has passed", so the ready
+ * line and the merchant note are hidden together. Uses the browser's local date
+ * (the app has no store timezone, and the same local date drives the merchant's
+ * ready-date picker and the sale-window checks). A missing or unparseable date is
+ * never "past".
+ */
+export function isPreorderDatePast(date: string | null | undefined, now: Date = new Date()): boolean {
+  if (!date) return false;
+  const m = date.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return false;
+  const [, y, mo, d] = m;
+  const ready = new Date(Number(y), Number(mo) - 1, Number(d));
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return ready.getTime() < today.getTime();
+}
+
+/**
  * Pre-order ready line: "09 Aug 2026 | 2pm - 6pm".
+ * - A date in the past is never shown: returns null (no date and no time window),
+ *   so the caller falls back to a plain "Pre-order".
  * - Time range shown only when BOTH start and end are set.
  * - Date-only when there's a date but not a full time range.
  * - null when there's nothing to show (so the caller can omit the line entirely).
@@ -37,6 +57,9 @@ export function formatPreorderReady(
   start: string | null | undefined,
   end: string | null | undefined,
 ): string | null {
+  // A passed ready date (and its window) is stale: show nothing for it.
+  if (isPreorderDatePast(date)) return null;
+
   const dateStr = formatDate(date);
   const startStr = formatTime12(start);
   const endStr = formatTime12(end);

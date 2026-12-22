@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Package, ArrowLeft } from 'lucide-react';
 import { formatMoney } from '../../lib/currency';
 import { cloudinaryImage, cloudinarySrcSet } from '../../lib/cloudinary';
-import { formatPreorderReady } from '../../lib/datetime';
+import { formatPreorderReady, isPreorderDatePast } from '../../lib/datetime';
 import type { ProductResponse, ModifierGroupView } from '../../lib/api';
 import { isOrderable, maxOrderQuantity, lowStockRemaining } from './storefrontTypes';
 import { QuantityStepper } from './QuantityStepper';
@@ -166,7 +166,7 @@ export function ProductDetailView({
             <div style={{ fontSize: '12px', fontWeight: 700, color: '#92400E' }}>
               Pre-order{readyLine ? ` · Ready ${readyLine}` : ''}
             </div>
-            {product.preOrderNote && (
+            {product.preOrderNote && !isPreorderDatePast(product.preOrderReadyDate) && (
               <div style={{ fontSize: '12px', color: '#92400E', opacity: 0.9, marginTop: '4px', lineHeight: 1.45, whiteSpace: 'pre-wrap' }}>{product.preOrderNote}</div>
             )}
           </div>

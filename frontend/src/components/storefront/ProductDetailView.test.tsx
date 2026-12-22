@@ -32,3 +32,28 @@ describe('ProductDetailView selected option', () => {
     expect(row.style.border).not.toContain('sf-accent');
   });
 });
+
+describe('ProductDetailView pre-order date and note', () => {
+  const preorder = (readyDate: string | null): ProductResponse => ({
+    ...product,
+    preOrder: true,
+    preOrderReadyDate: readyDate,
+    preOrderReadyTimeStart: '11:00',
+    preOrderReadyTimeEnd: '15:30',
+    preOrderNote: 'Baked fresh to order',
+  });
+
+  it('shows the ready date and the note for a future date', () => {
+    render(<ProductDetailView product={preorder('2099-12-31')} currency="SGD" onAddToCart={() => {}} />);
+    expect(screen.getByText(/Ready 31 Dec 2099/)).toBeTruthy();
+    expect(screen.getByText('Baked fresh to order')).toBeTruthy();
+  });
+
+  it('hides the passed date, its window and the note for a past date, keeping plain Pre-order', () => {
+    render(<ProductDetailView product={preorder('2020-01-01')} currency="SGD" onAddToCart={() => {}} />);
+    expect(screen.getByText('Pre-order')).toBeTruthy();
+    expect(screen.queryByText(/Ready/)).toBeNull();
+    expect(screen.queryByText(/2020/)).toBeNull();
+    expect(screen.queryByText('Baked fresh to order')).toBeNull();
+  });
+});
