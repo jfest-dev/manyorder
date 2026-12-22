@@ -123,9 +123,13 @@ export function handleInvalidSession() {
 
 export class ApiError extends Error {
   status: number;
-  constructor(status: number, message: string) {
+  /** Stable machine code from the error body, when the server sent one (e.g.
+   *  PRODUCT_UNAVAILABLE), so callers can branch without parsing the message. */
+  code: string | null;
+  constructor(status: number, message: string, code: string | null = null) {
     super(message);
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -147,9 +151,11 @@ async function request<T>(
 
   if (!response.ok) {
     let message = `Request failed (${response.status})`;
+    let code: string | null = null;
     try {
       const data = await response.json();
       if (data?.message) message = data.message;
+      if (typeof data?.code === 'string') code = data.code;
     } catch {
       /* non-JSON error body */
     }
@@ -158,7 +164,7 @@ async function request<T>(
     if (response.status === 401 && auth) {
       handleInvalidSession();
     }
-    throw new ApiError(response.status, message);
+    throw new ApiError(response.status, message, code);
   }
 
   if (response.status === 204) return undefined as T;

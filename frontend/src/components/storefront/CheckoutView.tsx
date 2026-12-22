@@ -25,6 +25,10 @@ interface CheckoutViewProps {
   /** Public offers the merchant chose to surface; picked from a sheet and applied
    *  like any code. Empty = the voucher row is hidden entirely. */
   offers?: PublicOffer[];
+  /** A line went stale at submit (the server rejected a now-unavailable product):
+   *  the parent quietly reloads and re-heals the cart, so the dead line drops and the
+   *  rest, and whatever the customer typed, stay. */
+  onStaleCart?: () => void;
 }
 
 const PAYMENT_METHODS = ['PayNow', 'Cash', 'Bank Transfer'];
@@ -38,7 +42,7 @@ const FIRST_ORDER_PILL = {
   fontSize: '11px', fontWeight: 600, padding: '2px 8px', whiteSpace: 'nowrap',
 } as const;
 
-export function CheckoutView({ store, items, onBack, onPlaced, offers = [] }: CheckoutViewProps) {
+export function CheckoutView({ store, items, onBack, onPlaced, offers = [], onStaleCart }: CheckoutViewProps) {
   // Buttons/selection controls use the fixed brand colour, not the store theme.
   const accent = 'var(--primary-solid)';
   const currency = store.currency;
@@ -294,8 +298,16 @@ export function CheckoutView({ store, items, onBack, onPlaced, offers = [] }: Ch
       sessionStorage.removeItem(formKey); // order placed - don't restore the stale form
       onPlaced(result);
     } catch (e) {
-      // A code can go stale between apply and submit; surface it and let them retry.
-      setError(e instanceof ApiError ? e.message : 'Could not place your order. Please try again.');
+      // A product can go unavailable between loading the shop and submitting: show the
+      // server's message, ask the parent to quietly reload and re-heal (dropping the
+      // dead line), and keep the customer here with the rest of the cart and every
+      // field they typed. Any other error: surface it and let them retry.
+      if (e instanceof ApiError && e.code === 'PRODUCT_UNAVAILABLE') {
+        setError(e.message);
+        onStaleCart?.();
+      } else {
+        setError(e instanceof ApiError ? e.message : 'Could not place your order. Please try again.');
+      }
       setSubmitting(false);
     }
   };

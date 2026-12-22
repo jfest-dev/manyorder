@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Toast } from '../Toast';
+import { useStoreStream } from '../../hooks/useStoreStream';
 import {
   storefrontApi, ApiError,
   type PublicStoreResponse, type ProductResponse, type GuestCheckoutResult, type PublicOffer,
@@ -102,6 +104,72 @@ export function StorefrontApp() {
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [slug]);
+
+  // Keep the latest cart for the quiet reload's heal step without re-creating the
+  // reload (which would tear the stream down) on every cart change.
+  const cartRef = useRef(cart);
+  useEffect(() => { cartRef.current = cart; }, [cart]);
+
+  // One calm notice, shown in the shared toast when a live update changed the cart.
+  const [cartNotice, setCartNotice] = useState<string | null>(null);
+  useEffect(() => {
+    if (!cartNotice) return;
+    const t = window.setTimeout(() => setCartNotice(null), 4000);
+    return () => window.clearTimeout(t);
+  }, [cartNotice]);
+
+  // A quiet reload: refetch store, products and offers with no skeleton, no blank
+  // state and no scroll change (the open page, its search, filter and cart all stay),
+  // then re-heal the cart. When healing removed or changed a line (a deactivated or
+  // deleted product, or a dropped modifier option) the cart reference changes, so we
+  // adopt it and show one calm notice; an unchanged cart is left exactly as it is and
+  // nothing is shown. Price and promotion changes flow through the cart's live
+  // re-hydration against the fresh products, no notice needed.
+  const quietReload = useCallback(async () => {
+    const s = await storefrontApi.getStore(slug);
+    const list = await storefrontApi.getProducts(s.id);
+    const offs = await storefrontApi.getOffers(s.id).catch(() => null);
+    // Read the pre-reload cart BEFORE publishing the fresh products: setProducts also
+    // drives the self-heal effect, so capturing after it would race that heal and miss
+    // the change we are meant to notice.
+    const current = cartRef.current;
+    const healed = healCart(current, list);
+    setStore(s);
+    setProducts(list);
+    if (offs) setOffers(offs);
+    if (healed !== current) {
+      setCart(healed);
+      setCartNotice('Some items in your cart were updated.');
+    }
+  }, [slug]);
+
+  // Serialise reloads: never two at once. A signal arriving mid-reload queues exactly
+  // one more run afterwards, so a burst collapses to a single trailing refresh. A
+  // failed reload is swallowed; the next signal or visibility return heals.
+  const reloadingRef = useRef(false);
+  const pendingReloadRef = useRef(false);
+  const runReload = useCallback(async () => {
+    if (reloadingRef.current) { pendingReloadRef.current = true; return; }
+    reloadingRef.current = true;
+    try {
+      do {
+        pendingReloadRef.current = false;
+        try { await quietReload(); } catch { /* quiet: the page stays as it is */ }
+      } while (pendingReloadRef.current);
+    } finally {
+      reloadingRef.current = false;
+    }
+  }, [quietReload]);
+
+  // The live store-changed stream: open while the shop is loaded and the tab is
+  // visible, reload on a signal, and reload once on visibility return (then reopen).
+  // No timer or polling anywhere.
+  useStoreStream({
+    enabled: !loading && !notFound && !!store,
+    slug,
+    onStoreChanged: runReload,
+    onReopen: runReload,
+  });
 
   // Per-shop page title (visible in the tab and to JS-running search engines);
   // restored to the app default when leaving the storefront.
@@ -308,6 +376,7 @@ export function StorefrontApp() {
             hydratedCart.length === 0
               ? <Navigate to={`/${slug}`} replace />
               : <CheckoutView store={store} items={hydratedCart} offers={offers} onBack={goBack}
+                  onStaleCart={() => { void runReload(); }}
                   onPlaced={(result) => {
                     setOrderResult(result);
                     setCart([]);
@@ -352,6 +421,8 @@ export function StorefrontApp() {
           onClose={() => setDecisionProductId(null)}
         />
       )}
+
+      {cartNotice && <Toast message={cartNotice} />}
     </Frame>
   );
 }
