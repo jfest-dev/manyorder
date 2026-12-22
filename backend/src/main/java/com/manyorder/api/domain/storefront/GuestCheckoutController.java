@@ -114,6 +114,11 @@ public class GuestCheckoutController {
             Product product = productRepository.findByMerchantAndId(merchant, itemReq.getProductId())
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST,
                             "Product not found in this store: " + itemReq.getProductId()));
+            // A product deactivated after the shop page loaded is no longer orderable:
+            // reject with a specific, coded error the client can map to a refresh.
+            if (!Boolean.TRUE.equals(product.getIsActive())) {
+                throw new ProductUnavailableException(product.getName());
+            }
             // Re-derive the modifiers server-side: validates the ids against THIS
             // product's groups (min/max/required) and prices them, the client sends
             // only ids, never prices.
@@ -123,7 +128,10 @@ public class GuestCheckoutController {
             BigDecimal effectiveBase = product.effectivePriceAt(now);
             BigDecimal effectiveUnit = effectiveBase.add(resolution.totalPerUnit());
             BigDecimal lineTotal = effectiveUnit.multiply(BigDecimal.valueOf(itemReq.getQuantity()));
-            String lineNotes = itemReq.getNotes() != null && !itemReq.getNotes().isBlank()
+            // Honour the store's item-notes setting server side: if the merchant turned
+            // notes off, a stale page's note is dropped silently rather than failing.
+            String lineNotes = merchant.isItemNotesEnabled()
+                    && itemReq.getNotes() != null && !itemReq.getNotes().isBlank()
                     ? itemReq.getNotes().trim() : null;
             (product.isPreOrder() ? preorder : ready)
                     .add(new Line(product, itemReq.getQuantity(), resolution, lineNotes, lineTotal,

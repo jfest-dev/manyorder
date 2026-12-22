@@ -21,12 +21,16 @@ public class GlobalExceptionHandler {
             ResponseStatusException ex,
             HttpServletRequest request
     ) {
+        // A stable code when the exception carries one, so the client can map the
+        // error; null (and omitted from the body) for a plain ResponseStatusException.
+        String code = (ex instanceof ErrorCoded coded) ? coded.errorCode() : null;
         ApiErrorResponse error = new ApiErrorResponse(
                 LocalDateTime.now(),
                 ex.getStatusCode().value(),
                 ex.getStatusCode().toString(),
                 ex.getReason(),
-                request.getRequestURI()
+                request.getRequestURI(),
+                code
         );
 
         // Carry any headers the exception set (e.g. Retry-After on a 429). Empty for
