@@ -168,6 +168,12 @@ export function CheckoutView({ store, items, onBack, onPlaced, offers = [], onSt
   const freeDelivery = applied?.freeDelivery ?? false;
   const deliveryWaived = applied?.deliveryDiscount ?? 0;
   const total = Math.max(0, subtotal + deliveryFee - discount - deliveryWaived);
+  // The product sale savings on the lines (sum of the same per-line figures shown).
+  const saleSaving = useMemo(() => items.reduce((s, l) => s + l.lineSaving, 0), [items]);
+  // One combined savings figure: product sale savings, plus the applied code amount,
+  // plus any delivery discount. Delivery is left out while the fee is still to be
+  // confirmed, since there is no known fee to have saved against.
+  const youSave = saleSaving + discount + (deliveryPending ? 0 : deliveryWaived);
 
   // The cart as the server sees it; a stable signature drives re-evaluation of an
   // applied code whenever the cart changes (add/remove/quantity/modifiers).
@@ -564,6 +570,7 @@ export function CheckoutView({ store, items, onBack, onPlaced, offers = [], onSt
           )}
           {discount > 0 && <Row label={`Discount (${applied?.code})`} value={`− ${formatMoney(discount, currency)}`} accent="#065F46" />}
           {deliveryWaived > 0 && <Row label={`${freeDelivery ? 'Free delivery' : 'Delivery discount'} (${applied?.code})`} value={`− ${formatMoney(deliveryWaived, currency)}`} accent="#065F46" />}
+          {youSave > 0 && <Row label="You save" value={formatMoney(youSave, currency)} accent="#065F46" />}
           <div style={{ borderTop: '1px solid var(--border-subtle)', marginTop: '8px', paddingTop: '8px' }}>
             <Row label={deliveryPending && !freeDelivery ? 'Estimated total' : 'Total'} value={formatMoney(total, currency)} bold />
           </div>
@@ -628,7 +635,14 @@ function SplitGroup({ title, lines, currency, showReady }: { title: string; line
               )}
               {l.notes && <span style={{ color: 'var(--text-muted)', fontSize: '11px', fontStyle: 'italic' }}> · “{l.notes}”</span>}
             </span>
-            <span style={{ whiteSpace: 'nowrap' }}>{formatMoney(l.lineSubtotal, currency)}</span>
+            {l.lineSaving > 0 ? (
+              <span style={{ whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'baseline', gap: '6px' }}>
+                <span style={{ color: '#DC2626' }}>{formatMoney(l.lineSubtotal, currency)}</span>
+                <span style={{ color: 'var(--text-muted)', textDecoration: 'line-through' }}>{formatMoney(l.originalUnitPrice * l.quantity, currency)}</span>
+              </span>
+            ) : (
+              <span style={{ whiteSpace: 'nowrap' }}>{formatMoney(l.lineSubtotal, currency)}</span>
+            )}
           </div>
         );
       })}

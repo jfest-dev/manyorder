@@ -275,6 +275,20 @@ describe('hydrateCart', () => {
     expect(line.selectedOptions.map((o) => o.optionName)).toEqual(['Large']);
     expect(line.unitPrice).toBe(12); // only the surviving Large delta
   });
+  it('has no saving and equal original price when the product is not on sale', () => {
+    const [line] = hydrateCart([item({ productId: 1, quantity: 3, modifierOptionIds: [101] })], [product()]);
+    expect(line.unitPrice).toBe(12);          // 10 + 2
+    expect(line.originalUnitPrice).toBe(12);  // same, no sale
+    expect(line.lineSaving).toBe(0);
+  });
+  it('exposes the original unit price and the per-line saving on a sale line, with modifiers never discounted', () => {
+    const onSale = product({ onSale: true, salePrice: 7, effectivePrice: 7 });
+    const [line] = hydrateCart([item({ productId: 1, quantity: 2, modifierOptionIds: [101] })], [onSale]);
+    expect(line.unitPrice).toBe(9);           // sale base 7 + Large 2
+    expect(line.originalUnitPrice).toBe(12);  // list base 10 + Large 2
+    expect(line.lineSubtotal).toBe(18);       // 9 * 2
+    expect(line.lineSaving).toBe(6);          // (10 - 7) * 2, modifiers untouched
+  });
 });
 
 // --- self-heal orphaned carts ----------------------------------------------

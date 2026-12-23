@@ -12,6 +12,19 @@ const line = {
   quantity: 2,
   unitPrice: 5,
   lineSubtotal: 10,
+  originalUnitPrice: 5,
+  lineSaving: 0,
+  selectedOptions: [],
+} as unknown as CartLine;
+
+const saleLine = {
+  signature: 'p2',
+  product: { id: 2, name: 'Mocha', stock: 10, preOrder: false },
+  quantity: 2,
+  unitPrice: 5,
+  lineSubtotal: 10,
+  originalUnitPrice: 8,
+  lineSaving: 6,
   selectedOptions: [],
 } as unknown as CartLine;
 
@@ -60,5 +73,21 @@ describe('CartView checkout + background stock check', () => {
     renderCart({ stockAdjustments: adj });
     expect(screen.getByText('Your cart was updated')).toBeTruthy();
     expect(screen.getByText('Latte: 2 left')).toBeTruthy();
+  });
+});
+
+describe('CartView sale price and savings', () => {
+  it('shows one price only and no savings row when nothing is on sale', () => {
+    renderCart();
+    expect(screen.getByText('S$5.00 each')).toBeTruthy();
+    expect(screen.queryByText('You save')).toBeNull();
+  });
+
+  it('shows the promo price with the struck original and a You save row on a sale line', () => {
+    renderCart({ items: [saleLine] });
+    const struck = screen.getByText('S$8.00');
+    expect(struck.style.textDecoration).toContain('line-through');
+    expect(screen.getByText('You save')).toBeTruthy();
+    expect(screen.getByText('S$6.00')).toBeTruthy();
   });
 });

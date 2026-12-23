@@ -23,7 +23,7 @@ const PRODUCT = {
 } as any;
 
 const ITEMS: CartLine[] = [
-  { signature: 'sig1', product: PRODUCT, quantity: 2, modifierOptionIds: [], selectedOptions: [], unitPrice: 6, lineSubtotal: 12 },
+  { signature: 'sig1', product: PRODUCT, quantity: 2, modifierOptionIds: [], selectedOptions: [], unitPrice: 6, lineSubtotal: 12, originalUnitPrice: 6, lineSaving: 0 },
 ];
 
 const FIRST_ORDER_OFFER: PublicOffer = {

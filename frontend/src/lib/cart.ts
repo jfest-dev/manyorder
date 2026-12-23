@@ -40,10 +40,17 @@ export interface CartLine {
   modifierOptionIds: number[];
   notes?: string;
   selectedOptions: SelectedOption[];
-  /** Base price + chosen modifier deltas. */
+  /** Base price + chosen modifier deltas. On a sale line this is the sale price. */
   unitPrice: number;
   /** unitPrice * quantity. */
   lineSubtotal: number;
+  /** The unit price before any sale: the list base price plus modifier deltas.
+   *  Equals unitPrice when the line is not on sale, because modifiers are never
+   *  discounted. */
+  originalUnitPrice: number;
+  /** Money saved on this line by an active sale: (original base minus sale base)
+   *  times quantity, never negative. Zero when the line is not on sale. */
+  lineSaving: number;
 }
 
 /** Dedupe + sort option ids so identity is independent of selection order. */
@@ -321,6 +328,10 @@ export function hydrateCart(cart: CartItem[], products: ProductResponse[]): Cart
     // at checkout, so this is display/estimate only.
     const basePrice = product.effectivePrice ?? product.price;
     const unitPrice = basePrice + modifiersTotal;
+    // A sale only ever reduces the base price; the modifier deltas are never
+    // discounted, so they sit on top of both the original and the sale price.
+    const originalUnitPrice = product.price + modifiersTotal;
+    const lineSaving = Math.max(0, (originalUnitPrice - unitPrice) * it.quantity);
 
     lines.push({
       signature: lineSignature(it),
@@ -331,6 +342,8 @@ export function hydrateCart(cart: CartItem[], products: ProductResponse[]): Cart
       selectedOptions,
       unitPrice,
       lineSubtotal: unitPrice * it.quantity,
+      originalUnitPrice,
+      lineSaving,
     });
   }
   return lines;
