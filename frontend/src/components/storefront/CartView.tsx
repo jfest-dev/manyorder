@@ -129,7 +129,7 @@ export function CartView({ items, currency, onQtyChange, onRemove, onEditLine, o
             <span style={{ fontWeight: 700 }}>{formatMoney(subtotal, currency)}</span>
           </div>
           {totalSaving > 0 && (
-            <p style={{ fontSize: '12px', fontWeight: 600, color: '#065F46', margin: '0 0 12px', textAlign: 'left' }}>
+            <p style={{ fontSize: '12px', fontWeight: 600, color: '#C2410C', margin: '0 0 12px', textAlign: 'left' }}>
               You save {formatMoney(totalSaving, currency)}
             </p>
           )}

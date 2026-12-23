@@ -574,7 +574,7 @@ export function CheckoutView({ store, items, onBack, onPlaced, offers = [], onSt
             <Row label={deliveryPending && !freeDelivery ? 'Estimated total' : 'Total'} value={formatMoney(total, currency)} bold />
           </div>
           {youSave > 0 && (
-            <p style={{ fontSize: '12px', fontWeight: 600, color: '#065F46', margin: '8px 0 0', textAlign: 'left' }}>
+            <p style={{ fontSize: '12px', fontWeight: 600, color: '#C2410C', margin: '8px 0 0', textAlign: 'left' }}>
               You save {formatMoney(youSave, currency)} on this order
             </p>
           )}
