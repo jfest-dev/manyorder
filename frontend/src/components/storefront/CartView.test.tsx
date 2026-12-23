@@ -77,17 +77,16 @@ describe('CartView checkout + background stock check', () => {
 });
 
 describe('CartView sale price and savings', () => {
-  it('shows one price only and no savings row when nothing is on sale', () => {
+  it('shows one price only and no savings line when nothing is on sale', () => {
     renderCart();
     expect(screen.getByText('S$5.00 each')).toBeTruthy();
-    expect(screen.queryByText('You save')).toBeNull();
+    expect(screen.queryByText(/You save/)).toBeNull();
   });
 
-  it('shows the promo price with the struck original and a You save row on a sale line', () => {
+  it('shows the promo price with the struck original and a standalone You save line on a sale line', () => {
     renderCart({ items: [saleLine] });
     const struck = screen.getByText('S$8.00');
     expect(struck.style.textDecoration).toContain('line-through');
-    expect(screen.getByText('You save')).toBeTruthy();
-    expect(screen.getByText('S$6.00')).toBeTruthy();
+    expect(screen.getByText('You save S$6.00')).toBeTruthy();
   });
 });

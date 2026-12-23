@@ -124,16 +124,15 @@ export function CartView({ items, currency, onQtyChange, onRemove, onEditLine, o
 
       {items.length > 0 && (
         <div style={{ position: 'sticky', bottom: 0, padding: '16px', background: 'white', borderTop: '1px solid var(--border-subtle)' }}>
-          {totalSaving > 0 && (
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '14px', marginBottom: '8px' }}>
-              <span style={{ color: '#065F46', fontWeight: 600 }}>You save</span>
-              <span style={{ color: '#065F46', fontWeight: 700 }}>{formatMoney(totalSaving, currency)}</span>
-            </div>
-          )}
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '14px', marginBottom: '12px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '14px', marginBottom: totalSaving > 0 ? '4px' : '12px' }}>
             <span style={{ color: 'var(--text-secondary)' }}>Subtotal</span>
             <span style={{ fontWeight: 700 }}>{formatMoney(subtotal, currency)}</span>
           </div>
+          {totalSaving > 0 && (
+            <p style={{ fontSize: '12px', fontWeight: 600, color: '#065F46', margin: '0 0 12px', textAlign: 'left' }}>
+              You save {formatMoney(totalSaving, currency)}
+            </p>
+          )}
           <button
             onClick={onCheckout}
             style={{ width: '100%', height: '48px', borderRadius: '12px', border: 'none', cursor: 'pointer', background: 'var(--primary-solid)', color: 'white', fontSize: '15px', fontWeight: 700 }}

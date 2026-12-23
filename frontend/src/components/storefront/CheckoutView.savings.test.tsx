@@ -56,15 +56,14 @@ beforeEach(() => { cleanup(); sessionStorage.clear(); });
 afterEach(() => { vi.restoreAllMocks(); });
 
 describe('CheckoutView savings', () => {
-  it('shows a You save row that equals the product sale savings when no code is applied', () => {
+  it('shows a standalone You save line that equals the product sale savings when no code is applied', () => {
     renderCheckout();
-    expect(screen.getByText('You save')).toBeTruthy();
-    expect(screen.getByText('S$6.00')).toBeTruthy();
+    expect(screen.getByText('You save S$6.00 on this order')).toBeTruthy();
   });
 
-  it('shows no You save row when nothing is on sale and no code is applied', () => {
+  it('shows no You save line when nothing is on sale and no code is applied', () => {
     renderCheckout({ items: [plainLine] });
-    expect(screen.queryByText('You save')).toBeNull();
+    expect(screen.queryByText(/You save/)).toBeNull();
   });
 
   it('shows the struck original beside the sale line total in the split preview', () => {
@@ -83,7 +82,7 @@ describe('CheckoutView savings', () => {
     await user.type(screen.getByPlaceholderText('Enter code'), 'SAVE');
     await user.click(screen.getByRole('button', { name: 'Apply' }));
     // 6 (sale) + 2 (code) = 8.
-    expect(await screen.findByText('S$8.00')).toBeTruthy();
+    expect(await screen.findByText('You save S$8.00 on this order')).toBeTruthy();
   });
 
   it('excludes the delivery discount from You save while the delivery fee is still to be confirmed', async () => {
@@ -97,8 +96,7 @@ describe('CheckoutView savings', () => {
     // Delivery discount is shown as its own line but left out of You save,
     // which stays at the 6 of product sale savings (not 9).
     expect(await screen.findByText('Delivery discount (SHIP)')).toBeTruthy();
-    expect(screen.getByText('You save')).toBeTruthy();
-    expect(screen.getByText('S$6.00')).toBeTruthy();
-    expect(screen.queryByText('S$9.00')).toBeNull();
+    expect(screen.getByText('You save S$6.00 on this order')).toBeTruthy();
+    expect(screen.queryByText(/S\$9\.00/)).toBeNull();
   });
 });

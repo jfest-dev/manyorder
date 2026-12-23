@@ -570,10 +570,14 @@ export function CheckoutView({ store, items, onBack, onPlaced, offers = [], onSt
           )}
           {discount > 0 && <Row label={`Discount (${applied?.code})`} value={`− ${formatMoney(discount, currency)}`} accent="#065F46" />}
           {deliveryWaived > 0 && <Row label={`${freeDelivery ? 'Free delivery' : 'Delivery discount'} (${applied?.code})`} value={`− ${formatMoney(deliveryWaived, currency)}`} accent="#065F46" />}
-          {youSave > 0 && <Row label="You save" value={formatMoney(youSave, currency)} accent="#065F46" />}
           <div style={{ borderTop: '1px solid var(--border-subtle)', marginTop: '8px', paddingTop: '8px' }}>
             <Row label={deliveryPending && !freeDelivery ? 'Estimated total' : 'Total'} value={formatMoney(total, currency)} bold />
           </div>
+          {youSave > 0 && (
+            <p style={{ fontSize: '12px', fontWeight: 600, color: '#065F46', margin: '8px 0 0', textAlign: 'left' }}>
+              You save {formatMoney(youSave, currency)} on this order
+            </p>
+          )}
           {deliveryPending && !freeDelivery && (
             <div style={{ marginTop: '8px', background: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: '8px', padding: '8px 10px' }}>
               <p style={{ fontSize: '12px', color: '#92400E', margin: 0, lineHeight: 1.45 }}>
