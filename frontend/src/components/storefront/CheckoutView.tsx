@@ -579,7 +579,15 @@ export function CheckoutView({ store, items, onBack, onPlaced, offers = [], onSt
           {discount > 0 && <Row label={`Discount (${applied?.code})`} value={`− ${formatMoney(discount, currency)}`} accent="#065F46" />}
           {deliveryWaived > 0 && <Row label={`${freeDelivery ? 'Free delivery' : 'Delivery discount'} (${applied?.code})`} value={`− ${formatMoney(deliveryWaived, currency)}`} accent="#065F46" />}
           <div style={{ borderTop: '1px solid var(--border-subtle)', marginTop: '8px', paddingTop: '8px' }}>
-            <Row label={deliveryPending && !freeDelivery ? 'Estimated total' : 'Total'} value={formatMoney(total, currency)} bold />
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '10px', fontSize: '15px', marginBottom: '4px' }}>
+              <span style={{ color: 'var(--text-secondary)', fontWeight: 700, minWidth: 0 }}>{deliveryPending && !freeDelivery ? 'Estimated total' : 'Total'}</span>
+              <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: '6px', whiteSpace: 'nowrap', flexShrink: 0 }}>
+                {youSave > 0 && (
+                  <span style={{ color: 'var(--text-muted)', textDecoration: 'line-through', fontWeight: 400, fontSize: '13px' }}>{formatMoney(total + youSave, currency)}</span>
+                )}
+                <span style={{ color: 'var(--text-primary)', fontWeight: 700 }}>{formatMoney(total, currency)}</span>
+              </span>
+            </div>
           </div>
           {youSave > 0 && (
             <p style={{ fontSize: '12px', fontWeight: 600, color: '#C2410C', margin: '8px 0 0', textAlign: 'left' }}>

@@ -67,8 +67,11 @@ describe('CheckoutView item list', () => {
 
   it('shows the red sale price with the struck original on a sale line in the list', () => {
     renderCheckout([saleLine]);
-    const struck = screen.getByText('S$20.00'); // original 10 * qty 2, only in the list
-    expect(struck.style.textDecoration).toContain('line-through');
+    // S$20.00 (original 10 * qty 2) is struck in the list; the same figure is also the
+    // struck original total now, so there can be more than one. Both are line-through.
+    const struck = screen.getAllByText('S$20.00');
+    expect(struck.length).toBeGreaterThan(0);
+    expect(struck.every((e) => e.style.textDecoration.includes('line-through'))).toBe(true);
     expect(screen.getAllByText('S$14.00').length).toBeGreaterThan(0); // the sale line total
   });
 

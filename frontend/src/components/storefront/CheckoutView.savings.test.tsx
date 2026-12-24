@@ -100,3 +100,47 @@ describe('CheckoutView savings', () => {
     expect(screen.queryByText(/S\$9\.00/)).toBeNull();
   });
 });
+
+describe('CheckoutView total shows the struck original', () => {
+  it('shows the original total struck beside the final total when a sale saves', () => {
+    renderCheckout(); // [saleLine] pickup, no code: total 14, save 6, original 20.
+    const struck = screen.getAllByText('S$20.00').filter((e) => e.style.textDecoration.includes('line-through'));
+    expect(struck.length).toBeGreaterThan(0);
+    expect(screen.getAllByText('S$14.00').length).toBeGreaterThan(0);
+  });
+
+  it('shows the original total struck when only a code saves', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(storefrontApi, 'evaluateDiscount').mockResolvedValue({
+      status: 'APPLIED', code: 'SAVE', discountAmount: 2, deliveryDiscount: 0, freeDelivery: false, reasons: [],
+    } as any);
+    renderCheckout({ items: [plainLine] }); // no sale: total 12 - 2 = 10, save 2, original 12.
+    await user.type(screen.getByPlaceholderText('Enter code'), 'SAVE');
+    await user.click(screen.getByRole('button', { name: 'Apply' }));
+    await screen.findByText('You save S$2.00 on this order');
+    const struck = screen.getAllByText('S$12.00').filter((e) => e.style.textDecoration.includes('line-through'));
+    expect(struck.length).toBe(1); // only the total row is struck; the list and subtotal stay plain
+    expect(screen.getAllByText('S$10.00').length).toBeGreaterThan(0);
+  });
+
+  it('bases the struck original on the estimated total and the saving, with delivery excluded while pending', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(storefrontApi, 'evaluateDiscount').mockResolvedValue({
+      status: 'APPLIED', code: 'SHIP', discountAmount: 0, deliveryDiscount: 3, freeDelivery: false, reasons: [],
+    } as any);
+    renderCheckout({ store: store({ fulfilmentMode: 'DELIVERY_ONLY', deliveryFeeConfigured: false }) });
+    await user.type(screen.getByPlaceholderText('Enter code'), 'SHIP');
+    await user.click(screen.getByRole('button', { name: 'Apply' }));
+    // Estimated total 11, saving 6 (delivery 3 excluded while pending), so original is 17, not 20.
+    const struck = await screen.findByText('S$17.00');
+    expect(struck.style.textDecoration).toContain('line-through');
+    expect(screen.getByText('Estimated total')).toBeTruthy();
+    expect(screen.getAllByText('S$11.00').length).toBeGreaterThan(0);
+  });
+
+  it('shows no struck original on the total when nothing is saved', () => {
+    renderCheckout({ items: [plainLine] }); // no sale, no code.
+    const struck = screen.queryAllByText('S$12.00').filter((e) => e.style.textDecoration.includes('line-through'));
+    expect(struck.length).toBe(0);
+  });
+});

@@ -89,4 +89,18 @@ describe('CartView sale price and savings', () => {
     expect(struck.style.textDecoration).toContain('line-through');
     expect(screen.getByText('You save S$6.00')).toBeTruthy();
   });
+
+  it('shows the original subtotal struck beside the sale subtotal when the cart saves', () => {
+    renderCart({ items: [saleLine] });
+    // subtotal 10, saving 6, so the original subtotal is 16.
+    const struck = screen.getByText('S$16.00');
+    expect(struck.style.textDecoration).toContain('line-through');
+    expect(screen.getAllByText('S$10.00').length).toBeGreaterThan(0);
+  });
+
+  it('shows no struck subtotal when nothing is on sale', () => {
+    renderCart();
+    const struck = screen.queryAllByText('S$10.00').filter((e) => e.style.textDecoration.includes('line-through'));
+    expect(struck.length).toBe(0);
+  });
 });
