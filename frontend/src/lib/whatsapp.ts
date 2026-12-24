@@ -1,4 +1,5 @@
 import { formatMoney } from './currency';
+import type { OrderStatus, OrderType } from './api';
 
 /** One item line in a WhatsApp order message, with its chosen modifiers + note. */
 export interface WaItem {
@@ -14,6 +15,9 @@ export interface WaOrderSection {
   orderId: number;
   /** "Ready now" / "Pre-order" / null (single order). */
   label?: string | null;
+  /** Full replacement for the section's title line, when a caller needs a format the
+   *  label mechanism does not produce (e.g. "Order #12 (ready for pickup)"). */
+  title?: string | null;
   items: WaItem[];
   subtotal: number;
   deliveryFee: number;
@@ -50,7 +54,7 @@ export function orderSummaryLines(sections: WaOrderSection[], currency: string, 
   const lines: string[] = [];
 
   sections.forEach((o) => {
-    lines.push(o.label ? `Order #${o.orderId}: ${o.label}` : `Order #${o.orderId}`);
+    lines.push(o.title ?? (o.label ? `Order #${o.orderId}: ${o.label}` : `Order #${o.orderId}`));
     o.items.forEach((it) => {
       lines.push(`• ${it.quantity} × ${it.productName}: ${formatMoney(it.subtotal, currency)}`);
       // Sub-lines: the chosen modifiers, then the per-item note.
@@ -83,6 +87,66 @@ export function orderSummaryLines(sections: WaOrderSection[], currency: string, 
   lines.push(`${totalLabel}: ${formatMoney(combined.totalAmount, currency)}`);
 
   return lines;
+}
+
+/** Inputs for the merchant "message customer" greeting, kept minimal so the wording is pure. */
+export interface WaStatusLineParams {
+  status: OrderStatus;
+  storeName: string;
+  /** Customer name, or empty/undefined for the no-name variant. */
+  name?: string | null;
+  orderType: OrderType;
+  /** A split group whose orders are at different statuses: use the group header line. */
+  mixed?: boolean;
+}
+
+/**
+ * The first line of the merchant "message customer" WhatsApp text, chosen by the
+ * order status. With a name it opens "Hi {name}! "; without a name it opens with
+ * the sentence itself. PENDING keeps today's wording. When `mixed` is set (a split
+ * group at different statuses) it returns the group header instead of a single status.
+ * Pure so it can be tested on its own.
+ */
+export function whatsappStatusLine(p: WaStatusLineParams): string {
+  const store = p.storeName;
+  const name = (p.name ?? '').trim();
+  const hi = name ? `Hi ${name}! ` : '';
+  if (p.mixed) return `${hi}An update on your orders with ${store}:`;
+  const delivery = p.orderType === 'DELIVERY';
+  switch (p.status) {
+    case 'PENDING':
+      return name ? `Hi ${name}! Here's your order with ${store}:` : `Your order with ${store}:`;
+    case 'CONFIRMED':
+      return `${hi}Your order with ${store} is confirmed.`;
+    case 'PREPARING':
+      return `${hi}We're preparing your order with ${store}.`;
+    case 'READY':
+      return delivery
+        ? `${hi}Your order with ${store} is ready and will be on its way soon.`
+        : `${hi}Your order with ${store} is ready for pickup.`;
+    case 'OUT_FOR_DELIVERY':
+      return `${hi}Your order with ${store} is on its way.`;
+    case 'DELIVERED':
+      return `${hi}Your order with ${store} has been delivered. Enjoy!`;
+    case 'COMPLETED':
+      return `${hi}Thank you for your order with ${store}.`;
+    case 'CANCELLED':
+      return `${hi}Your order with ${store} has been cancelled.`;
+  }
+}
+
+/** The short status word for a split group's per-order section title, e.g. "ready for pickup". */
+export function whatsappSectionStatusText(status: OrderStatus, orderType: OrderType): string {
+  switch (status) {
+    case 'PENDING': return 'received';
+    case 'CONFIRMED': return 'confirmed';
+    case 'PREPARING': return 'preparing';
+    case 'READY': return orderType === 'DELIVERY' ? 'ready for delivery' : 'ready for pickup';
+    case 'OUT_FOR_DELIVERY': return 'on its way';
+    case 'DELIVERED': return 'delivered';
+    case 'COMPLETED': return 'completed';
+    case 'CANCELLED': return 'cancelled';
+  }
 }
 
 /** Build a wa.me deep link to a phone with a pre-filled message, or null if no phone. */

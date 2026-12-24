@@ -12,7 +12,7 @@ import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { ordersApi, adminApi, OrderResponse, OrderStatus, PaymentStatus, OrderType } from '../../lib/api';
 import { WhatsappRequests } from './WhatsappRequests';
 import { formatMoney } from '../../lib/currency';
-import { orderSummaryLines, waLink, type WaOrderSection } from '../../lib/whatsapp';
+import { orderSummaryLines, waLink, whatsappStatusLine, whatsappSectionStatusText, type WaOrderSection } from '../../lib/whatsapp';
 import { computeOrderStats, ordersInDateRange } from '../../lib/orderStats';
 import { DateRangeControl } from '../DateRangeControl';
 import { resolveRange, RANGE_PRESET_LABEL, type DateRangeValue, type RangePreset } from '../../lib/dateRange';
@@ -658,9 +658,13 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
     const group = order.orderGroupId
       ? orders.filter((o) => o.orderGroupId === order.orderGroupId).sort((a, b) => a.id - b.id)
       : [order];
+    // A split group at different statuses gets a status word in each section title;
+    // a single order or a same-status group keeps today's plain titles.
+    const mixed = new Set(group.map((o) => o.status)).size > 1;
     const sections: WaOrderSection[] = group.map((o) => ({
       orderId: o.id,
       label: null,
+      title: mixed ? `Order #${o.id} (${whatsappSectionStatusText(o.status, o.orderType)})` : null,
       items: o.items.map((it) => ({ quantity: it.quantity, productName: it.productName, subtotal: it.lineSubtotal, modifiers: it.modifiers, notes: it.notes })),
       subtotal: o.subtotal,
       deliveryFee: o.deliveryFee,
@@ -677,7 +681,10 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
       totalAmount: group.reduce((n, o) => n + o.totalAmount, 0),
     };
     const name = order.contactName || order.customerName || '';
-    const lines = [name ? `Hi ${name}! Here's your order with ${store.name}:` : `Your order with ${store.name}:`, ''];
+    // The greeting follows the order status (for a mixed split group, the group header);
+    // READY wording uses the fulfilment of the order being messaged.
+    const firstLine = whatsappStatusLine({ status: order.status, storeName: store.name, name, orderType: order.orderType, mixed });
+    const lines = [firstLine, ''];
     lines.push(...orderSummaryLines(sections, store.currency, combined));
     lines.push('');
     lines.push(`Fulfilment: ${fulfilmentLabel(order.orderType)}`);
