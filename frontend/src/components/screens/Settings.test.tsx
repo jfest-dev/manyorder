@@ -166,3 +166,48 @@ describe('Settings store fields', () => {
     expect(container.querySelector('.mo-skeleton')).toBeNull();
   });
 });
+
+describe('Settings payment options grid', () => {
+  const sw = (name: string) => screen.queryByRole('switch', { name });
+  const paymentCard = () => screen.getByText('Payment options').closest('div') as HTMLElement;
+
+  it('shows a switch per option in both columns and saves the enabled lists', async () => {
+    const user = userEvent.setup();
+    renderSettings();
+    await screen.findByText('Payment options');
+    // SGD store, nothing stored, so every option is on in both columns.
+    expect((sw('PayNow for pickup') as HTMLElement).getAttribute('aria-checked')).toBe('true');
+    expect(sw('Cash for delivery')).toBeTruthy();
+
+    // Turn PayNow off for pickup, then save the card.
+    await user.click(sw('PayNow for pickup') as HTMLElement);
+    const save = within(paymentCard()).getByRole('button', { name: 'Save' });
+    await user.click(save);
+    await waitFor(() => expect(updateStore).toHaveBeenCalled());
+    expect(updateStore).toHaveBeenCalledWith(1, expect.objectContaining({
+      pickupPaymentOptions: ['Cash', 'Bank Transfer'],
+      deliveryPaymentOptions: ['PayNow', 'Cash', 'Bank Transfer'],
+    }));
+  });
+
+  it('blocks turning off the last option in a column with a calm note', async () => {
+    const user = userEvent.setup();
+    renderSettings();
+    await screen.findByText('Payment options');
+    await user.click(sw('PayNow for pickup') as HTMLElement);
+    await user.click(sw('Bank Transfer for pickup') as HTMLElement);
+    // Cash is the only pickup option left on; it cannot be turned off.
+    await user.click(sw('Cash for pickup') as HTMLElement);
+    expect((sw('Cash for pickup') as HTMLElement).getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByText(/Keep at least one pickup option on/)).toBeTruthy();
+  });
+
+  it('shows only the pickup column for a pickup-only store', async () => {
+    getStore.mockResolvedValue({ ...STORE, fulfilmentMode: 'PICKUP_ONLY' });
+    renderSettings();
+    await screen.findByText('Payment options');
+    expect(sw('Cash for pickup')).toBeTruthy();
+    expect(sw('Cash for delivery')).toBeNull();
+    expect(sw('PayNow for delivery')).toBeNull();
+  });
+});

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { ArrowLeft, Tag, Clock } from 'lucide-react';
 import { formatMoney } from '../../lib/currency';
+import { FALLBACK_PAYMENT_OPTIONS } from '../../lib/paymentOptions';
 import { formatPreorderReady } from '../../lib/datetime';
 import { DEFAULT_DELIVERY_TBC_MESSAGE } from '../../lib/delivery';
 import { offerValueLabel, offerScopeWord, offerMinSpendLine, offerExpiry } from '../../lib/offers';
@@ -30,8 +31,6 @@ interface CheckoutViewProps {
    *  rest, and whatever the customer typed, stay. */
   onStaleCart?: () => void;
 }
-
-const PAYMENT_METHODS = ['PayNow', 'Cash', 'Bank Transfer'];
 
 // Each offer-card line stays on one line and ends in an ellipsis when too long.
 const OFFER_LINE = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const;
@@ -75,7 +74,20 @@ export function CheckoutView({ store, items, onBack, onPlaced, offers = [], onSt
   }, [store.fulfilmentMode]);
   const [address, setAddress] = useState<string>(saved.address ?? '');
   const [notes, setNotes] = useState<string>(saved.notes ?? '');
-  const [paymentMethod, setPaymentMethod] = useState<string>(saved.paymentMethod ?? PAYMENT_METHODS[0]);
+  // The payment options the customer may pick depend on the chosen fulfilment:
+  // the store's effective list for that type, or today's fixed list when an older
+  // store response carries no lists.
+  const effectivePayments = useMemo(() => {
+    const list = fulfilment === 'DELIVERY' ? store.deliveryPaymentOptions : store.pickupPaymentOptions;
+    return list && list.length > 0 ? list : FALLBACK_PAYMENT_OPTIONS;
+  }, [fulfilment, store.pickupPaymentOptions, store.deliveryPaymentOptions]);
+  const [paymentMethod, setPaymentMethod] = useState<string>(saved.paymentMethod ?? effectivePayments[0]);
+  // When the allowed set changes (fulfilment switched), move off a method that is
+  // no longer offered to the first one that is.
+  useEffect(() => {
+    if (!effectivePayments.includes(paymentMethod)) setPaymentMethod(effectivePayments[0]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [effectivePayments]);
   // Optional preferred pickup/delivery time, only used by the WhatsApp request flow.
   const [requestedTime, setRequestedTime] = useState<string>(saved.requestedTime ?? '');
 
@@ -439,7 +451,7 @@ export function CheckoutView({ store, items, onBack, onPlaced, offers = [], onSt
         <section>
           <label style={labelStyle}>Payment method</label>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-            {PAYMENT_METHODS.map((m) => {
+            {effectivePayments.map((m) => {
               const on = paymentMethod === m;
               return (
                 <button key={m} onClick={() => setPaymentMethod(m)}

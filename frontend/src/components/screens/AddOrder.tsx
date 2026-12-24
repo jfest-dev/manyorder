@@ -12,6 +12,7 @@ import {
 } from '../ManualLineComposer';
 import { ordersApi, productsApi, whatsappRequestsApi, ProductResponse, PaymentStatus, OrderType } from '../../lib/api';
 import { formatMoney } from '../../lib/currency';
+import { paymentOptionsForCurrency } from '../../lib/paymentOptions';
 import { lineSignature } from '../../lib/cart';
 import { resolveSelectedOptions, type ResolvedOption } from '../../lib/modifiers';
 import { takePendingConvert } from '../../lib/whatsappConvert';
@@ -72,6 +73,12 @@ export function AddOrder({ store, onNavigate }: AddOrderProps) {
   const [paymentStatus, setPaymentStatus] = useState<PaymentStatus>('UNPAID');
   const [notes, setNotes] = useState(prefill?.notes ?? '');
   const [busy, setBusy] = useState(false);
+  // Manual-order payment labels follow the store currency's full set (not limited
+  // by the storefront switches), plus a free-form Other.
+  const paymentMethodOptions = useMemo(() => [
+    ...paymentOptionsForCurrency(store.currency).map((o) => ({ value: o, label: o })),
+    { value: 'Other', label: 'Other' },
+  ], [store.currency]);
 
   useEffect(() => {
     productsApi
@@ -299,12 +306,7 @@ export function AddOrder({ store, onNavigate }: AddOrderProps) {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <FieldSelect
                 label="Payment Method"
-                options={[
-                  { value: 'Cash', label: 'Cash' },
-                  { value: 'PayNow', label: 'PayNow' },
-                  { value: 'Bank Transfer', label: 'Bank Transfer' },
-                  { value: 'Other', label: 'Other' },
-                ]}
+                options={paymentMethodOptions}
                 value={paymentMethod}
                 onChange={setPaymentMethod}
               />

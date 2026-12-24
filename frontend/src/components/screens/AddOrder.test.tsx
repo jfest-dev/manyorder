@@ -215,3 +215,32 @@ describe('AddOrder: delivery needs a phone number', () => {
     await waitFor(() => expect(create).toHaveBeenCalled());
   });
 });
+
+describe('AddOrder: payment method options follow the store currency', () => {
+  async function openPaymentOptions(user: ReturnType<typeof userEvent.setup>, store: Store) {
+    render(<ConfirmProvider><AddOrder store={store} onNavigate={vi.fn()} /></ConfirmProvider>);
+    await screen.findByPlaceholderText('Enter customer name');
+    await user.click(screen.getByLabelText('Payment Method'));
+  }
+
+  it('offers the SGD set plus Other for an SGD store', async () => {
+    const user = userEvent.setup();
+    await openPaymentOptions(user, STORE);
+    expect(await screen.findByRole('option', { name: 'PayNow' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'Cash' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'Bank Transfer' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'Other' })).toBeTruthy();
+    expect(screen.queryByRole('option', { name: 'QRIS' })).toBeNull();
+  });
+
+  it('offers the IDR set plus Other for an IDR store', async () => {
+    const user = userEvent.setup();
+    await openPaymentOptions(user, { ...STORE, currency: 'IDR' } as Store);
+    expect(await screen.findByRole('option', { name: 'QRIS' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'E-wallet' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'Bank Transfer' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'Cash' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'Other' })).toBeTruthy();
+    expect(screen.queryByRole('option', { name: 'PayNow' })).toBeNull();
+  });
+});

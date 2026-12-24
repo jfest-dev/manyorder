@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Upload, AlertTriangle, X, Loader2 } from 'lucide-react';
 import { Button } from '../Button';
+import { ToggleSwitch } from '../ToggleSwitch';
+import { paymentOptionsForCurrency } from '../../lib/paymentOptions';
 import { FieldInput, FieldSelect } from '../Field';
 import { Checkbox } from '../Checkbox';
 import { PasswordField } from '../PasswordField';
@@ -106,6 +108,16 @@ export function Settings({ storeId, onSaved, onArchived }: SettingsProps) {
   const [tab, setTab] = useState<'store' | 'account'>('store');
   // Whether the store has any orders yet: once it does, currency is locked.
   const [hasOrders, setHasOrders] = useState(false);
+  // Payment options grid: which labels are on per fulfilment type. The map holds an
+  // explicit on/off per option; a missing key reads as on (so a currency's new
+  // option defaults on). Baselines drive the card's dirty state.
+  const [paymentFulfilment, setPaymentFulfilment] = useState<string>('BOTH');
+  const [pickupOn, setPickupOn] = useState<Record<string, boolean>>({});
+  const [deliveryOn, setDeliveryOn] = useState<Record<string, boolean>>({});
+  const [savedPickupEnabled, setSavedPickupEnabled] = useState<string[]>([]);
+  const [savedDeliveryEnabled, setSavedDeliveryEnabled] = useState<string[]>([]);
+  // Calm inline note when the merchant tries to turn off the last option in a column.
+  const [paymentNote, setPaymentNote] = useState<string | null>(null);
   // Store email verification: the saved address's verified state + the send button.
   const [emailVerified, setEmailVerified] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -200,6 +212,24 @@ export function Settings({ storeId, onSaved, onArchived }: SettingsProps) {
       setSavedCurrency(s.currency);
       setSavedName(s.name);
       setEmailVerified(s.emailVerified);
+      // Payment options grid: seed the on/off maps from the stored lists (empty =
+      // all on) against the currency's full set, and record the enabled baselines.
+      const allPay = s.paymentOptionsForCurrency ?? paymentOptionsForCurrency(s.currency);
+      const toMap = (stored: string[]) => {
+        const lower = new Set((stored ?? []).map((x) => x.toLowerCase()));
+        const m: Record<string, boolean> = {};
+        allPay.forEach((o) => { m[o] = (stored?.length ?? 0) === 0 ? true : lower.has(o.toLowerCase()); });
+        return m;
+      };
+      const enabledOf = (m: Record<string, boolean>) => allPay.filter((o) => m[o]);
+      const pk = toMap(s.pickupPaymentOptions);
+      const dl = toMap(s.deliveryPaymentOptions);
+      setPickupOn(pk);
+      setDeliveryOn(dl);
+      setSavedPickupEnabled(enabledOf(pk));
+      setSavedDeliveryEnabled(enabledOf(dl));
+      setPaymentFulfilment(s.fulfilmentMode);
+      setPaymentNote(null);
       // Currency locks once the store has taken any order.
       ordersApi.list(storeId).then((os) => setHasOrders(os.length > 0)).catch(() => { /* leave editable */ });
     } catch (e: any) {
@@ -308,7 +338,39 @@ export function Settings({ storeId, onSaved, onArchived }: SettingsProps) {
     });
   };
 
-  const savePayment = () => saveCard('payment', { paymentInstruction: form.paymentInstruction });
+  // Payment options grid derivations. The option set follows the saved currency so
+  // it updates after a currency save; a column shows only when the store offers that mode.
+  const paymentOptionsAll = paymentOptionsForCurrency(savedCurrency || form.currency || 'SGD');
+  const offersPickup = paymentFulfilment !== 'DELIVERY_ONLY';
+  const offersDelivery = paymentFulfilment !== 'PICKUP_ONLY';
+  const pickupEnabled = paymentOptionsAll.filter((o) => pickupOn[o] ?? true);
+  const deliveryEnabled = paymentOptionsAll.filter((o) => deliveryOn[o] ?? true);
+  const sameList = (a: string[], b: string[]) => a.length === b.length && a.every((v, i) => v === b[i]);
+  const paymentOptionsDirty =
+    (offersPickup && !sameList(pickupEnabled, savedPickupEnabled)) ||
+    (offersDelivery && !sameList(deliveryEnabled, savedDeliveryEnabled));
+
+  // Toggle one option in one column, blocking the removal of the last one on.
+  const togglePayment = (col: 'pickup' | 'delivery', option: string, next: boolean) => {
+    const enabled = col === 'pickup' ? pickupEnabled : deliveryEnabled;
+    const isOn = (col === 'pickup' ? pickupOn[option] : deliveryOn[option]) ?? true;
+    if (!next && isOn && enabled.length <= 1) {
+      setPaymentNote(`Keep at least one ${col} option on so customers can choose how to pay.`);
+      return;
+    }
+    setPaymentNote(null);
+    const setter = col === 'pickup' ? setPickupOn : setDeliveryOn;
+    setter((prev) => ({ ...prev, [option]: next }));
+  };
+
+  const savePayment = () => saveCard('payment', {
+    paymentInstruction: form.paymentInstruction,
+    ...(offersPickup ? { pickupPaymentOptions: pickupEnabled } : {}),
+    ...(offersDelivery ? { deliveryPaymentOptions: deliveryEnabled } : {}),
+  }, () => {
+    setSavedPickupEnabled(pickupEnabled);
+    setSavedDeliveryEnabled(deliveryEnabled);
+  });
 
   const saveAddress = () => saveCard('address', {
     streetAddress: form.streetAddress,
@@ -661,9 +723,47 @@ export function Settings({ storeId, onSaved, onArchived }: SettingsProps) {
           />
         </div>
 
-        {/* Payment instruction */}
+        {/* Payment */}
         <div style={sectionCard}>
-          <h3 style={{ marginBottom: '4px' }}>Payment Instruction</h3>
+          <h3 style={{ marginBottom: '4px' }}>Payment options</h3>
+          <p className="text-small" style={{ color: 'var(--text-secondary)', marginBottom: '16px' }}>
+            Choose which payment options customers can pick at checkout.
+          </p>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: `1fr${offersPickup ? ' auto' : ''}${offersDelivery ? ' auto' : ''}`,
+              columnGap: '24px', rowGap: '10px', alignItems: 'center',
+            }}
+          >
+            <span />
+            {offersPickup && (
+              <span className="text-xs" style={{ color: 'var(--text-secondary)', fontWeight: 600, textAlign: 'center' }}>Pickup</span>
+            )}
+            {offersDelivery && (
+              <span className="text-xs" style={{ color: 'var(--text-secondary)', fontWeight: 600, textAlign: 'center' }}>Delivery</span>
+            )}
+            {paymentOptionsAll.map((o) => (
+              <Fragment key={o}>
+                <span className="text-small" style={{ color: 'var(--text-primary)' }}>{o}</span>
+                {offersPickup && (
+                  <div style={{ display: 'flex', justifyContent: 'center' }}>
+                    <ToggleSwitch hideLabel label={`${o} for pickup`} checked={pickupOn[o] ?? true} onChange={(v) => togglePayment('pickup', o, v)} />
+                  </div>
+                )}
+                {offersDelivery && (
+                  <div style={{ display: 'flex', justifyContent: 'center' }}>
+                    <ToggleSwitch hideLabel label={`${o} for delivery`} checked={deliveryOn[o] ?? true} onChange={(v) => togglePayment('delivery', o, v)} />
+                  </div>
+                )}
+              </Fragment>
+            ))}
+          </div>
+          {paymentNote && (
+            <p className="text-small" style={{ color: 'var(--text-secondary)', marginTop: '12px' }}>{paymentNote}</p>
+          )}
+
+          <h3 style={{ marginTop: '24px', marginBottom: '4px' }}>Payment Instruction</h3>
           <p className="text-small" style={{ color: 'var(--text-secondary)', marginBottom: '16px' }}>
             Shown to customers at checkout.
           </p>
@@ -681,7 +781,7 @@ export function Settings({ storeId, onSaved, onArchived }: SettingsProps) {
             active={savingKey === 'payment'}
             saved={savedKey === 'payment'}
             error={errorKey?.key === 'payment' ? errorKey.msg : ''}
-            disabled={!isDirty(PAYMENT_KEYS)}
+            disabled={!isDirty(PAYMENT_KEYS) && !paymentOptionsDirty}
             onSave={savePayment}
           />
         </div>

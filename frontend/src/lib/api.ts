@@ -415,6 +415,11 @@ export interface StoreResponse {
   checkoutMode: CheckoutMode;
   showAddressInPreview: boolean;
   suspended: boolean;
+  /** Stored enabled payment options (empty array = all options of the currency are on). */
+  pickupPaymentOptions: string[];
+  deliveryPaymentOptions: string[];
+  /** Every payment option available for this store's currency. */
+  paymentOptionsForCurrency: string[];
   createdAt: string;
 }
 
@@ -465,6 +470,9 @@ export interface UpdateStorePayload {
   itemNotesEnabled?: boolean;
   checkoutMode?: CheckoutMode;
   showAddressInPreview?: boolean;
+  /** Enabled payment options per fulfilment type; omit to leave unchanged. */
+  pickupPaymentOptions?: string[];
+  deliveryPaymentOptions?: string[];
 }
 
 // ---------- Endpoints ----------
@@ -976,6 +984,12 @@ export interface PublicStoreResponse {
   /** Whether the "Order on WhatsApp" request flow is offered: server feature on, mode
    *  allows it, and the store has a WhatsApp number. The button is hidden otherwise. */
   whatsappCheckoutEnabled: boolean;
+  /** Effective payment options the customer can pick for a pickup / delivery order.
+   *  Optional: an older store response may omit these (checkout then falls back). */
+  pickupPaymentOptions?: string[];
+  deliveryPaymentOptions?: string[];
+  /** Every payment option for this store's currency (the full set). */
+  paymentOptions?: string[];
 }
 
 /** How a store takes orders from its storefront. */
