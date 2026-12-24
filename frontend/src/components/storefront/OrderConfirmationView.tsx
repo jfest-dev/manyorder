@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { WhatsAppIcon } from '../icons/WhatsAppIcon';
 import { formatMoney } from '../../lib/currency';
-import { orderSummaryLines, waLink, type WaOrderSection } from '../../lib/whatsapp';
+import { orderSummaryLines, waLink, whatsappCustomerMessage, type WaOrderSection } from '../../lib/whatsapp';
 import { copyText } from '../../lib/copyText';
 import { OrderProgress, CancelledNotice, isCancelled } from './OrderProgress';
 import { storefrontApi } from '../../lib/api';
@@ -57,7 +57,13 @@ function whatsappUrl(result: GuestCheckoutResult, store: PublicStoreResponse): s
     deliveryDiscount: o.deliveryDiscount,
     totalAmount: o.totalAmount,
   }));
-  const lines = [`Hi ${result.storeName}! I've placed an order.`, ''];
+  // First line follows the order status (so a later lookup of a ready, completed
+  // or cancelled order reads right); the summary below is unchanged.
+  const lines = [whatsappCustomerMessage({
+    storeName: result.storeName,
+    orderType: result.fulfilmentMethod,
+    orders: resolveOrders(result).map((o) => ({ number: o.orderId, status: o.orderStatus })),
+  }), ''];
   lines.push(...orderSummaryLines(sections, store.currency, {
     subtotal: result.subtotal,
     deliveryFee: result.deliveryFee,
