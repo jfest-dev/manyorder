@@ -13,6 +13,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.manyorder.api.domain.customer.Customer;
 import com.manyorder.api.domain.customer.CustomerRepository;
 import com.manyorder.api.domain.realtime.NewOrderCreatedEvent;
+import com.manyorder.api.domain.realtime.StoreChangedEvent;
 import com.manyorder.api.domain.merchant.Merchant;
 import com.manyorder.api.util.PhoneNumbers;
 import com.manyorder.api.domain.merchant.MerchantRepository;
@@ -270,6 +271,11 @@ public class OrderService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Only " + product.getStock() + " of " + product.getName() + " left");
         }
+        // Stock for this product just dropped. Tell open shop pages for the store so a
+        // sold out item updates live. Keyed by merchant id, which is the store key the
+        // storefront stream uses. Published inside the caller's transaction, so a later
+        // rollback (for example an oversell on another line) delivers nothing.
+        eventPublisher.publishEvent(new StoreChangedEvent(product.getMerchant().getId()));
         return true;
     }
 
@@ -282,6 +288,9 @@ public class OrderService {
         if (item.isStockDecremented() && item.getProduct() != null) {
             productRepository.restock(item.getProduct().getId(), item.getQuantity());
             item.setStockDecremented(false);
+            // Stock went back up. Tell open shop pages so a restored item reappears live.
+            // Same store key (merchant id) and same in-transaction publish as the decrement.
+            eventPublisher.publishEvent(new StoreChangedEvent(item.getProduct().getMerchant().getId()));
         }
     }
 
