@@ -556,6 +556,14 @@ export function CheckoutView({ store, items, onBack, onPlaced, offers = [], onSt
 
         {/* Summary */}
         <section style={{ background: 'white', border: '1px solid var(--border-subtle)', borderRadius: 'var(--card-radius)', boxShadow: 'var(--shadow-card)', padding: '14px' }}>
+          {/* An unsplit order has no item list of its own (the split view carries its
+              own two lists), so list the ordered items here, above the money rows. */}
+          {!willSplit && (
+            <>
+              <SplitGroup title="Your order" lines={items} currency={currency} />
+              <div style={{ borderTop: '1px solid var(--border-subtle)', margin: '10px 0' }} />
+            </>
+          )}
           <Row label="Subtotal" value={formatMoney(subtotal, currency)} />
           {isDelivery && (
             freeDelivery
