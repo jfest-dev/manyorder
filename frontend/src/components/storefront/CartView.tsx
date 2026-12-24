@@ -136,7 +136,7 @@ export function CartView({ items, currency, onQtyChange, onRemove, onEditLine, o
             </span>
           </div>
           {totalSaving > 0 && (
-            <p style={{ fontSize: '12px', fontWeight: 600, color: '#C2410C', margin: '0 0 12px', textAlign: 'left' }}>
+            <p className="text-small" style={{ color: '#DC2626', margin: '0 0 12px', textAlign: 'left' }}>
               You save {formatMoney(totalSaving, currency)}
             </p>
           )}

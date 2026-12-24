@@ -590,7 +590,7 @@ export function CheckoutView({ store, items, onBack, onPlaced, offers = [], onSt
             </div>
           </div>
           {youSave > 0 && (
-            <p style={{ fontSize: '12px', fontWeight: 600, color: '#C2410C', margin: '8px 0 0', textAlign: 'left' }}>
+            <p className="text-small" style={{ color: '#DC2626', margin: '8px 0 0', textAlign: 'left' }}>
               You save {formatMoney(youSave, currency)} on this order
             </p>
           )}
