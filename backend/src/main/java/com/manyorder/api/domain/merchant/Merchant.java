@@ -172,6 +172,20 @@ public class Merchant {
     @Column(name = "show_address_in_preview")
     private Boolean showAddressInPreview;
 
+    /**
+     * Comma separated payment option labels enabled for pickup orders. Null or
+     * blank means every option of the store's currency is on, so existing stores
+     * are unchanged. Plain nullable column (no columnDefinition) so ddl-auto adds
+     * it with a clean nullable ALTER.
+     */
+    @Column(name = "pickup_payment_options")
+    private String pickupPaymentOptions;
+
+    /** Comma separated payment option labels enabled for delivery orders. Null or
+     *  blank means all options of the store's currency are on. See {@link #pickupPaymentOptions}. */
+    @Column(name = "delivery_payment_options")
+    private String deliveryPaymentOptions;
+
     protected Merchant() {}
 
     public Merchant(User owner, String name, String slug, String email, String phoneNumber) {
@@ -253,4 +267,8 @@ public class Merchant {
     public boolean isSuspended() { return suspendedAt != null; }
     public boolean isProtectedFromDeletion() { return Boolean.TRUE.equals(protectedFromDeletion); }
     public void setProtectedFromDeletion(boolean protectedFromDeletion) { this.protectedFromDeletion = protectedFromDeletion; }
+    public String getPickupPaymentOptions() { return pickupPaymentOptions; }
+    public void setPickupPaymentOptions(String pickupPaymentOptions) { this.pickupPaymentOptions = pickupPaymentOptions; }
+    public String getDeliveryPaymentOptions() { return deliveryPaymentOptions; }
+    public void setDeliveryPaymentOptions(String deliveryPaymentOptions) { this.deliveryPaymentOptions = deliveryPaymentOptions; }
 }

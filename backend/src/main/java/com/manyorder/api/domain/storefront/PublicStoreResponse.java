@@ -1,8 +1,10 @@
 package com.manyorder.api.domain.storefront;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 import com.manyorder.api.domain.merchant.Merchant;
+import com.manyorder.api.domain.merchant.PaymentOptions;
 
 /** Safe public projection of a store for the storefront + Sign In to Store branding. */
 public class PublicStoreResponse {
@@ -47,6 +49,12 @@ public class PublicStoreResponse {
      *  allows it, and the store has a WhatsApp number. The button is hidden otherwise. */
     private boolean whatsappCheckoutEnabled;
 
+    /** Effective payment options the customer can pick for a pickup / delivery order. */
+    private List<String> pickupPaymentOptions;
+    private List<String> deliveryPaymentOptions;
+    /** Every payment option for this store's currency (the full set). */
+    private List<String> paymentOptions;
+
     public PublicStoreResponse(Merchant m, long totalItemsSold) {
         this.id = m.getId();
         this.name = m.getName();
@@ -74,6 +82,9 @@ public class PublicStoreResponse {
         // Shown when the store opts in via its checkout mode and has a WhatsApp number.
         this.whatsappCheckoutEnabled = mode.allowsWhatsapp()
                 && m.getPhoneNumber() != null && !m.getPhoneNumber().isBlank();
+        this.pickupPaymentOptions = PaymentOptions.effective(m.getPickupPaymentOptions(), m.getCurrency());
+        this.deliveryPaymentOptions = PaymentOptions.effective(m.getDeliveryPaymentOptions(), m.getCurrency());
+        this.paymentOptions = PaymentOptions.forCurrency(m.getCurrency());
     }
 
     /** Join the structured address parts into one display line ("Street, City Postal"), or null when empty. */
@@ -111,4 +122,7 @@ public class PublicStoreResponse {
     public String getCheckoutMode() { return checkoutMode; }
     public boolean isAppCheckoutEnabled() { return appCheckoutEnabled; }
     public boolean isWhatsappCheckoutEnabled() { return whatsappCheckoutEnabled; }
+    public List<String> getPickupPaymentOptions() { return pickupPaymentOptions; }
+    public List<String> getDeliveryPaymentOptions() { return deliveryPaymentOptions; }
+    public List<String> getPaymentOptions() { return paymentOptions; }
 }

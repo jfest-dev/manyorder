@@ -1,6 +1,7 @@
 package com.manyorder.api.domain.merchant;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
@@ -49,6 +50,15 @@ public class UpdateStoreRequest {
     private String checkoutMode;
     private Boolean showAddressInPreview;
 
+    /**
+     * Enabled payment option labels for pickup / delivery. Null leaves the stored
+     * value unchanged (PATCH semantics). A provided list is validated against the
+     * store's currency set; it may not be empty for a fulfilment mode the store
+     * offers (the storefront must have at least one option to show).
+     */
+    private List<String> pickupPaymentOptions;
+    private List<String> deliveryPaymentOptions;
+
     public UpdateStoreRequest() {}
 
     public String getStoreName() { return storeName; }
@@ -95,4 +105,8 @@ public class UpdateStoreRequest {
     public void setNotifyNewOrderWhatsapp(Boolean v) { this.notifyNewOrderWhatsapp = v; }
     public Boolean getNotifyUrgentWhatsapp() { return notifyUrgentWhatsapp; }
     public void setNotifyUrgentWhatsapp(Boolean v) { this.notifyUrgentWhatsapp = v; }
+    public List<String> getPickupPaymentOptions() { return pickupPaymentOptions; }
+    public void setPickupPaymentOptions(List<String> v) { this.pickupPaymentOptions = v; }
+    public List<String> getDeliveryPaymentOptions() { return deliveryPaymentOptions; }
+    public void setDeliveryPaymentOptions(List<String> v) { this.deliveryPaymentOptions = v; }
 }

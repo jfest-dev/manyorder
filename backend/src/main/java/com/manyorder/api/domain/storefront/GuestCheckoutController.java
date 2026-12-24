@@ -101,6 +101,18 @@ public class GuestCheckoutController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This store offers delivery only.");
         }
 
+        // A supplied payment method must be one the store offers for this order's
+        // type; a missing method stays allowed, as before. A split checkout (ready
+        // plus pre-order) shares one order type, so this single check covers both.
+        if (request.getPaymentMethod() != null && !request.getPaymentMethod().isBlank()) {
+            java.util.List<String> allowedPayments = orderType == OrderType.DELIVERY
+                    ? com.manyorder.api.domain.merchant.PaymentOptions.effective(merchant.getDeliveryPaymentOptions(), merchant.getCurrency())
+                    : com.manyorder.api.domain.merchant.PaymentOptions.effective(merchant.getPickupPaymentOptions(), merchant.getCurrency());
+            if (!com.manyorder.api.domain.merchant.PaymentOptions.containsIgnoreCase(allowedPayments, request.getPaymentMethod().trim())) {
+                throw new PaymentMethodNotAllowedException();
+            }
+        }
+
         // A single "now" for the whole checkout, so sale windows and the prices
         // snapshotted onto the order are all evaluated against one instant.
         java.time.LocalDateTime now = java.time.LocalDateTime.now();

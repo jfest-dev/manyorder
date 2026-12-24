@@ -1,5 +1,6 @@
 package com.manyorder.api.domain.merchant;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import java.time.LocalDateTime;
@@ -166,6 +167,19 @@ public class MerchantStoreController {
             }
         }
         if (request.getShowAddressInPreview() != null) merchant.setShowAddressInPreview(request.getShowAddressInPreview());
+        // Payment options are validated against the store's (possibly just-changed)
+        // currency. Null leaves the stored value unchanged; a provided list may not
+        // be empty for a fulfilment mode the store actually offers.
+        if (request.getPickupPaymentOptions() != null) {
+            boolean offersPickup = !"DELIVERY_ONLY".equals(merchant.getFulfilmentMode());
+            merchant.setPickupPaymentOptions(resolvePaymentOptions(
+                    request.getPickupPaymentOptions(), merchant.getCurrency(), offersPickup, "pickup"));
+        }
+        if (request.getDeliveryPaymentOptions() != null) {
+            boolean offersDelivery = !"PICKUP_ONLY".equals(merchant.getFulfilmentMode());
+            merchant.setDeliveryPaymentOptions(resolvePaymentOptions(
+                    request.getDeliveryPaymentOptions(), merchant.getCurrency(), offersDelivery, "delivery"));
+        }
 
         merchantRepository.save(merchant);
 
@@ -277,6 +291,32 @@ public class MerchantStoreController {
             candidate = slugService.capBase(base, suf.length()) + suf;
         }
         return candidate;
+    }
+
+    /**
+     * Validate and canonicalise a requested payment option list for the store's
+     * currency. Rejects any name that is not an option of that currency (400), and
+     * rejects an empty list when the store offers that fulfilment mode (the
+     * storefront would have nothing to show). Returns the comma separated store
+     * value, or null when the list is empty for a mode the store does not offer
+     * (which resets it to "all on").
+     */
+    private String resolvePaymentOptions(List<String> requested, String currency, boolean modeOffered, String modeLabel) {
+        List<String> canonical = new ArrayList<>();
+        for (String raw : requested) {
+            if (raw == null || raw.isBlank()) continue;
+            String c = PaymentOptions.canonical(raw.trim(), currency);
+            if (c == null) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "Unknown payment option for this store: " + raw.trim());
+            }
+            if (!PaymentOptions.containsIgnoreCase(canonical, c)) canonical.add(c);
+        }
+        if (canonical.isEmpty() && modeOffered) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Choose at least one " + modeLabel + " payment option.");
+        }
+        return PaymentOptions.join(canonical);
     }
 
     private String normalizeCurrency(String raw) {

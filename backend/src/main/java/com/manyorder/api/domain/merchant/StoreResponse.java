@@ -2,6 +2,7 @@ package com.manyorder.api.domain.merchant;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 public class StoreResponse {
 
@@ -34,6 +35,12 @@ public class StoreResponse {
     private String checkoutMode;
     private boolean showAddressInPreview;
     private boolean suspended;
+    /** Stored enabled payment options (empty = all on). The grid shows a switch on
+     *  when the list is empty or contains the option. */
+    private List<String> pickupPaymentOptions;
+    private List<String> deliveryPaymentOptions;
+    /** Every payment option available for this store's currency. */
+    private List<String> paymentOptionsForCurrency;
     private LocalDateTime createdAt;
 
     public StoreResponse(Merchant m) {
@@ -66,6 +73,9 @@ public class StoreResponse {
         this.checkoutMode = (m.getCheckoutMode() == null ? CheckoutMode.APP_ONLY : m.getCheckoutMode()).name();
         this.showAddressInPreview = m.isAddressShownInPreview();
         this.suspended = m.isSuspended();
+        this.pickupPaymentOptions = PaymentOptions.parse(m.getPickupPaymentOptions());
+        this.deliveryPaymentOptions = PaymentOptions.parse(m.getDeliveryPaymentOptions());
+        this.paymentOptionsForCurrency = PaymentOptions.forCurrency(m.getCurrency());
         this.createdAt = m.getCreatedAt();
     }
 
@@ -98,5 +108,8 @@ public class StoreResponse {
     public boolean isShowAddressInPreview() { return showAddressInPreview; }
     public boolean isNotifyNewOrderWhatsapp() { return notifyNewOrderWhatsapp; }
     public boolean isNotifyUrgentWhatsapp() { return notifyUrgentWhatsapp; }
+    public List<String> getPickupPaymentOptions() { return pickupPaymentOptions; }
+    public List<String> getDeliveryPaymentOptions() { return deliveryPaymentOptions; }
+    public List<String> getPaymentOptionsForCurrency() { return paymentOptionsForCurrency; }
     public LocalDateTime getCreatedAt() { return createdAt; }
 }
