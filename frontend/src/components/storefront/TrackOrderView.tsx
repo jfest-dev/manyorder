@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { storefrontApi, ApiError, type TrackingResult } from '../../lib/api';
 import { formatMoney } from '../../lib/currency';
-import { waLink } from '../../lib/whatsapp';
+import { waLink, whatsappCustomerMessage } from '../../lib/whatsapp';
 import { WhatsAppIcon } from '../icons/WhatsAppIcon';
 import { SkeletonBlock, useSkeletonDelay } from '../Skeleton';
 import { OrderProgress, CancelledNotice } from './OrderProgress';
@@ -174,7 +174,11 @@ export function TrackOrderView() {
         <div style={{ position: 'sticky', bottom: 0, padding: '16px 0 0', background: 'var(--bg-app)', display: 'flex', flexDirection: 'column', gap: 10 }}>
           {whatsappShown && (
             <a
-              href={waLink(data.storePhone as string, `Hi ${data.storeName}, I'm checking on order #${data.orderNumbers[0]}.`)}
+              href={waLink(data.storePhone as string, whatsappCustomerMessage({
+                storeName: data.storeName,
+                orderType: data.orderType,
+                orders: data.orders.map((o) => ({ number: o.orderNumber, status: o.status })),
+              }))}
               target="_blank"
               rel="noopener noreferrer"
               style={{ width: '100%', height: 48, borderRadius: 12, border: '1.5px solid #25D366', background: 'white', color: '#075E54', fontSize: 15, fontWeight: 700, textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}

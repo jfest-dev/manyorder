@@ -149,6 +149,77 @@ export function whatsappSectionStatusText(status: OrderStatus, orderType: OrderT
   }
 }
 
+/** Join order numbers as "#12", "#12 and #13", "#12, #13 and #14". */
+function formatOrderNumberList(numbers: number[]): string {
+  const tags = numbers.map((n) => `#${n}`);
+  if (tags.length <= 1) return tags[0] ?? '';
+  if (tags.length === 2) return `${tags[0]} and ${tags[1]}`;
+  return `${tags.slice(0, -1).join(', ')} and ${tags[tags.length - 1]}`;
+}
+
+export interface WaCustomerOrder {
+  number: number;
+  status: string;
+}
+
+export interface WaCustomerMessageParams {
+  storeName: string;
+  /** "DELIVERY" means a delivery order; anything else is treated as pickup. */
+  orderType: string;
+  orders: WaCustomerOrder[];
+}
+
+/**
+ * The customer's pre-filled WhatsApp text on the order tracking page, worded in
+ * the customer's voice with a friendly note for each status. It names every order
+ * of a split checkout. When the orders are at different statuses (a cancelled one
+ * included), the status is unknown, or the list is empty, it uses a neutral
+ * check-in line. Pure so it can be tested on its own.
+ */
+export function whatsappCustomerMessage(p: WaCustomerMessageParams): string {
+  const store = p.storeName;
+  const delivery = p.orderType === 'DELIVERY';
+  const numbers = p.orders.map((o) => o.number);
+  const list = formatOrderNumberList(numbers);
+  const single = p.orders.length === 1;
+  const word = single ? 'order' : 'orders';
+  const checkIn = p.orders.length === 0
+    ? `Hi ${store}, I'm checking in on my order. Thank you!`
+    : `Hi ${store}, I'm checking in on my ${word} ${list}. Thank you!`;
+
+  if (p.orders.length === 0) return checkIn;
+  const statuses = new Set(p.orders.map((o) => o.status));
+  if (statuses.size > 1) return checkIn;
+
+  switch (p.orders[0].status) {
+    case 'PENDING':
+      return `Hi ${store}, I just placed ${word} ${list}. Thank you!`;
+    case 'CONFIRMED':
+      return `Hi ${store}, thanks for confirming my ${word} ${list}!`;
+    case 'PREPARING':
+      return `Hi ${store}, thanks for preparing my ${word} ${list}!`;
+    case 'READY':
+      if (!delivery) return `Hi ${store}, I'll come to collect my ${word} ${list}. Thank you!`;
+      return `Hi ${store}, I saw my ${word} ${list} ${single ? 'is' : 'are'} ready for delivery. Thank you!`;
+    case 'OUT_FOR_DELIVERY':
+      // A pickup order should never reach this status; fall back to the check-in line.
+      if (!delivery) return checkIn;
+      return single
+        ? `Hi ${store}, I saw my order ${list} is on its way. Thank you!`
+        : `Hi ${store}, I saw my orders ${list} are on their way. Thank you!`;
+    case 'DELIVERED':
+      return `Hi ${store}, I received my ${word} ${list}. Thank you!`;
+    case 'COMPLETED':
+      return `Hi ${store}, thank you for my ${word} ${list}!`;
+    case 'CANCELLED':
+      return single
+        ? `Hi ${store}, I noticed my order ${list} was cancelled. Could you let me know what happened? Thank you!`
+        : `Hi ${store}, I noticed my orders ${list} were cancelled. Could you let me know what happened? Thank you!`;
+    default:
+      return checkIn;
+  }
+}
+
 /** Build a wa.me deep link to a phone with a pre-filled message, or null if no phone. */
 export function waLink(phone: string | null | undefined, text: string): string | null {
   const digits = (phone ?? '').replace(/\D/g, '');

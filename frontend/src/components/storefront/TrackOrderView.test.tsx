@@ -134,11 +134,37 @@ describe('TrackOrderView', () => {
     const link = await screen.findByRole('link', { name: /Message on WhatsApp/i });
     const href = link.getAttribute('href') ?? '';
     expect(href.startsWith('https://wa.me/6591234567')).toBe(true);
-    expect(decodeURIComponent(href)).toContain("Hi Kiri Brew, I'm checking on order #12.");
+    expect(decodeURIComponent(href)).toContain('Hi Kiri Brew, thanks for preparing my order #12!');
     expect(href).not.toContain('tok123'); // never the tracking token
     const style = link.getAttribute('style') ?? '';
     expect(style).toContain('1.5px solid rgb(37, 211, 102)');
     expect(style).toContain('rgb(7, 94, 84)');
+  });
+
+  it('Message on WhatsApp follows the status: cancelled order', async () => {
+    trackOrder.mockReset().mockResolvedValue({
+      ...RESULT,
+      orders: [{ ...RESULT.orders[0], status: 'CANCELLED' }],
+    });
+    renderAt('tok123');
+    const link = await screen.findByRole('link', { name: /Message on WhatsApp/i });
+    const href = decodeURIComponent(link.getAttribute('href') ?? '');
+    expect(href).toContain('Hi Kiri Brew, I noticed my order #12 was cancelled. Could you let me know what happened? Thank you!');
+  });
+
+  it('Message on WhatsApp names every order of a split checkout with different statuses', async () => {
+    trackOrder.mockReset().mockResolvedValue({
+      ...RESULT,
+      orderNumbers: [12, 13],
+      orders: [
+        { ...RESULT.orders[0], orderNumber: 12, status: 'PREPARING' },
+        { ...RESULT.orders[0], orderNumber: 13, status: 'READY' },
+      ],
+    });
+    renderAt('tok123');
+    const link = await screen.findByRole('link', { name: /Message on WhatsApp/i });
+    const href = decodeURIComponent(link.getAttribute('href') ?? '');
+    expect(href).toContain("Hi Kiri Brew, I'm checking in on my orders #12 and #13. Thank you!");
   });
 
   it('hides the Contact button when the store has no number', async () => {
