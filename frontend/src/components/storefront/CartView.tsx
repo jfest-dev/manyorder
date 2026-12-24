@@ -99,10 +99,12 @@ export function CartView({ items, currency, onQtyChange, onRemove, onEditLine, o
                     <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '3px', fontStyle: 'italic' }}>“{l.notes}”</div>
                   )}
                   {l.lineSaving > 0 ? (
-                    <div style={{ fontSize: '13px', marginTop: '4px', display: 'flex', alignItems: 'baseline', gap: '6px', flexWrap: 'wrap' }}>
-                      <span style={{ color: '#DC2626', fontWeight: 600 }}>{formatMoney(l.unitPrice, currency)}</span>
+                    <div style={{ fontSize: '13px', marginTop: '4px', display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-start', gap: '2px', whiteSpace: 'nowrap' }}>
+                      <span>
+                        <span style={{ color: '#DC2626', fontWeight: 600 }}>{formatMoney(l.unitPrice, currency)}</span>
+                        <span style={{ color: 'var(--text-secondary)' }}> each</span>
+                      </span>
                       <span style={{ color: 'var(--text-muted)', textDecoration: 'line-through' }}>{formatMoney(l.originalUnitPrice, currency)}</span>
-                      <span style={{ color: 'var(--text-secondary)' }}>each</span>
                     </div>
                   ) : (
                     <div style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '4px' }}>{formatMoney(l.unitPrice, currency)} each</div>
@@ -124,13 +126,13 @@ export function CartView({ items, currency, onQtyChange, onRemove, onEditLine, o
 
       {items.length > 0 && (
         <div style={{ position: 'sticky', bottom: 0, padding: '16px', background: 'white', borderTop: '1px solid var(--border-subtle)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '10px', fontSize: '14px', marginBottom: totalSaving > 0 ? '4px' : '12px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '10px', fontSize: '14px', marginBottom: totalSaving > 0 ? '4px' : '12px' }}>
             <span style={{ color: 'var(--text-secondary)', minWidth: 0 }}>Subtotal</span>
-            <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: '6px', whiteSpace: 'nowrap', flexShrink: 0 }}>
+            <span style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-end', gap: '2px', whiteSpace: 'nowrap', flexShrink: 0 }}>
+              <span style={{ fontWeight: 700 }}>{formatMoney(subtotal, currency)}</span>
               {totalSaving > 0 && (
                 <span style={{ color: 'var(--text-muted)', textDecoration: 'line-through', fontWeight: 400, fontSize: '13px' }}>{formatMoney(subtotal + totalSaving, currency)}</span>
               )}
-              <span style={{ fontWeight: 700 }}>{formatMoney(subtotal, currency)}</span>
             </span>
           </div>
           {totalSaving > 0 && (

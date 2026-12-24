@@ -579,13 +579,13 @@ export function CheckoutView({ store, items, onBack, onPlaced, offers = [], onSt
           {discount > 0 && <Row label={`Discount (${applied?.code})`} value={`− ${formatMoney(discount, currency)}`} accent="#065F46" />}
           {deliveryWaived > 0 && <Row label={`${freeDelivery ? 'Free delivery' : 'Delivery discount'} (${applied?.code})`} value={`− ${formatMoney(deliveryWaived, currency)}`} accent="#065F46" />}
           <div style={{ borderTop: '1px solid var(--border-subtle)', marginTop: '8px', paddingTop: '8px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '10px', fontSize: '15px', marginBottom: '4px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '10px', fontSize: '15px', marginBottom: '4px' }}>
               <span style={{ color: 'var(--text-secondary)', fontWeight: 700, minWidth: 0 }}>{deliveryPending && !freeDelivery ? 'Estimated total' : 'Total'}</span>
-              <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: '6px', whiteSpace: 'nowrap', flexShrink: 0 }}>
+              <span style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-end', gap: '2px', whiteSpace: 'nowrap', flexShrink: 0 }}>
+                <span style={{ color: 'var(--text-primary)', fontWeight: 700 }}>{formatMoney(total, currency)}</span>
                 {youSave > 0 && (
                   <span style={{ color: 'var(--text-muted)', textDecoration: 'line-through', fontWeight: 400, fontSize: '13px' }}>{formatMoney(total + youSave, currency)}</span>
                 )}
-                <span style={{ color: 'var(--text-primary)', fontWeight: 700 }}>{formatMoney(total, currency)}</span>
               </span>
             </div>
           </div>
@@ -646,7 +646,7 @@ function SplitGroup({ title, lines, currency, showReady }: { title: string; line
           ? formatPreorderReady(l.product.preOrderReadyDate, l.product.preOrderReadyTimeStart, l.product.preOrderReadyTimeEnd)
           : null;
         return (
-          <div key={l.signature} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', marginBottom: '4px', gap: '10px' }}>
+          <div key={l.signature} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', fontSize: '13px', marginBottom: '4px', gap: '10px' }}>
             <span style={{ color: 'var(--text-secondary)', minWidth: 0 }}>
               {l.quantity} × {l.product.name}
               {ready && <span style={{ color: 'var(--text-muted)', fontSize: '11px' }}> · ready {ready}</span>}
@@ -656,12 +656,12 @@ function SplitGroup({ title, lines, currency, showReady }: { title: string; line
               {l.notes && <span style={{ color: 'var(--text-muted)', fontSize: '11px', fontStyle: 'italic' }}> · “{l.notes}”</span>}
             </span>
             {l.lineSaving > 0 ? (
-              <span style={{ whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'baseline', gap: '6px' }}>
+              <span style={{ whiteSpace: 'nowrap', display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-end', gap: '2px', flexShrink: 0 }}>
                 <span style={{ color: '#DC2626' }}>{formatMoney(l.lineSubtotal, currency)}</span>
                 <span style={{ color: 'var(--text-muted)', textDecoration: 'line-through' }}>{formatMoney(l.originalUnitPrice * l.quantity, currency)}</span>
               </span>
             ) : (
-              <span style={{ whiteSpace: 'nowrap' }}>{formatMoney(l.lineSubtotal, currency)}</span>
+              <span style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>{formatMoney(l.lineSubtotal, currency)}</span>
             )}
           </div>
         );

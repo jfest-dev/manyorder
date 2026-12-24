@@ -143,4 +143,13 @@ describe('CheckoutView total shows the struck original', () => {
     const struck = screen.queryAllByText('S$12.00').filter((e) => e.style.textDecoration.includes('line-through'));
     expect(struck.length).toBe(0);
   });
+
+  it('stacks the struck original after the final in the total right column', () => {
+    renderCheckout({ items: [saleLine, plainLine] }); // not split; total 26, save 6, original 32
+    const struck = screen.getByText('S$32.00');
+    const col = struck.parentElement as HTMLElement;
+    expect(col.firstElementChild?.textContent).toBe('S$26.00'); // final total on top
+    expect(col.lastElementChild).toBe(struck); // struck original directly below
+    expect(struck.style.textDecoration).toContain('line-through');
+  });
 });

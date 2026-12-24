@@ -103,4 +103,13 @@ describe('CartView sale price and savings', () => {
     const struck = screen.queryAllByText('S$10.00').filter((e) => e.style.textDecoration.includes('line-through'));
     expect(struck.length).toBe(0);
   });
+
+  it('stacks the struck original subtotal after the subtotal in the right column', () => {
+    renderCart({ items: [saleLine] });
+    const struck = screen.getByText('S$16.00');
+    const col = struck.parentElement as HTMLElement;
+    expect(col.firstElementChild?.textContent).toBe('S$10.00'); // subtotal paid on top
+    expect(col.lastElementChild).toBe(struck); // struck original directly below
+    expect(struck.style.textDecoration).toContain('line-through');
+  });
 });

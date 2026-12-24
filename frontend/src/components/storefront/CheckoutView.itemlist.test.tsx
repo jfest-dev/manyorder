@@ -81,6 +81,15 @@ describe('CheckoutView item list', () => {
     expect(screen.getByText(/less ice/)).toBeTruthy();
   });
 
+  it('stacks the struck original after the price in the right column of a sale item line', () => {
+    renderCheckout([saleLine, plainLine]); // both ready so not split; totals differ from the line
+    const struck = screen.getByText('S$20.00'); // saleLine original 10 * qty 2, unique here
+    const col = struck.parentElement as HTMLElement;
+    expect(col.firstElementChild?.textContent).toBe('S$14.00'); // price paid on top
+    expect(col.lastElementChild).toBe(struck); // struck original directly below
+    expect(struck.style.textDecoration).toContain('line-through');
+  });
+
   it('does not add a second list when the order is split', () => {
     renderCheckout([saleLine, preorderLine]); // one ready, one pre-order -> split
     expect(screen.queryByText('Your order')).toBeNull();
