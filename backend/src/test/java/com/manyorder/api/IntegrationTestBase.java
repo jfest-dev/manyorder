@@ -119,6 +119,16 @@ public abstract class IntegrationTestBase {
                 .andExpect(status().is(expected));
     }
 
+    /** Mark an order paid (a sale needs a paid order, so revenue and units-sold counts
+     *  only include paid orders). */
+    protected void payOrder(String token, long storeId, long orderId) throws Exception {
+        mockMvc.perform(patch("/merchant/stores/" + storeId + "/orders/" + orderId + "/payment-status")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"paymentStatus\":\"PAID\"}"))
+                .andExpect(status().isOk());
+    }
+
     protected MvcResult getWithToken(String url, String token, int expected) throws Exception {
         return mockMvc.perform(get(url).header("Authorization", "Bearer " + token))
                 .andExpect(status().is(expected))

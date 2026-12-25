@@ -37,9 +37,7 @@ import com.manyorder.api.security.StoreAccessService;
 @Service
 public class AdminMerchantService {
 
-    /** Revenue counts only money that actually landed: completed + delivered orders. */
-    private static final List<OrderStatus> REVENUE_STATUSES = List.of(OrderStatus.COMPLETED, OrderStatus.DELIVERED);
-
+    /** Revenue counts only money that actually landed: paid orders that are not cancelled. */
     private final MerchantRepository merchantRepository;
     private final ProductRepository productRepository;
     private final OrderRepository orderRepository;
@@ -75,7 +73,7 @@ public class AdminMerchantService {
      *  a listing shows and ranks by sales without a query per shop. */
     private Map<Long, BigDecimal> revenueByMerchant() {
         Map<Long, BigDecimal> m = new java.util.HashMap<>();
-        for (var r : orderRepository.revenueByMerchant(REVENUE_STATUSES)) {
+        for (var r : orderRepository.revenueByMerchant()) {
             m.put(r.getId(), r.getTotal() == null ? BigDecimal.ZERO : r.getTotal());
         }
         return m;
@@ -182,7 +180,7 @@ public class AdminMerchantService {
     @Transactional(readOnly = true)
     public AdminMerchantSummary getMerchant(User admin, Long merchantId) {
         Merchant m = storeAccessService.requireStoreForAdmin(admin, merchantId);
-        return toSummary(m, orderRepository.sumRevenue(m, REVENUE_STATUSES));
+        return toSummary(m, orderRepository.sumRevenue(m));
     }
 
     @Transactional(readOnly = true)
@@ -212,12 +210,12 @@ public class AdminMerchantService {
     public AdminOverviewResponse overview() {
         LocalDateTime since30 = LocalDateTime.now().minusDays(30);
 
-        List<CurrencyValue> value30 = orderRepository.valueByCurrencySince(REVENUE_STATUSES, since30).stream()
+        List<CurrencyValue> value30 = orderRepository.valueByCurrencySince(since30).stream()
                 .map(r -> new CurrencyValue(r.getCurrency(), r.getTotal(), r.getOrders())).toList();
-        List<CurrencyValue> valueAll = orderRepository.valueByCurrencySince(REVENUE_STATUSES, ALL_TIME).stream()
+        List<CurrencyValue> valueAll = orderRepository.valueByCurrencySince(ALL_TIME).stream()
                 .map(r -> new CurrencyValue(r.getCurrency(), r.getTotal(), r.getOrders())).toList();
 
-        List<TopStore> topStores = orderRepository.topStoresSince(REVENUE_STATUSES, since30, PageRequest.of(0, 5)).stream()
+        List<TopStore> topStores = orderRepository.topStoresSince(since30, PageRequest.of(0, 5)).stream()
                 .map(r -> new TopStore(r.getId(), r.getName(), r.getSlug(), r.getCurrency(), r.getOrders(), r.getValue()))
                 .toList();
 
@@ -284,7 +282,7 @@ public class AdminMerchantService {
                 productRepository.countByMerchant(m),
                 orderRepository.countByMerchant(m),
                 customerRepository.countByMerchant(m),
-                orderRepository.sumRevenue(m, REVENUE_STATUSES),
+                orderRepository.sumRevenue(m),
                 m.getCurrency(),
                 orderRepository.findLastOrderAt(m),
                 productRepository.countByMerchantAndIsActiveTrueAndPreOrderFalseAndStockBetween(

@@ -80,7 +80,8 @@ public class PublicOrderTrackingController {
                     .toList();
 
             String kind = o.getOrderGroupId() == null ? "STANDARD" : (i == 0 ? "READY" : "PREORDER");
-            tracked.add(new TrackingResponse.TrackedOrder(o.getId(), kind, o.getStatus().name(), items));
+            tracked.add(new TrackingResponse.TrackedOrder(
+                    o.getId(), kind, o.getStatus().name(), o.getPaymentStatus().name(), items));
 
             subtotal = subtotal.add(o.getSubtotal());
             deliveryFee = deliveryFee.add(o.getDeliveryFee());

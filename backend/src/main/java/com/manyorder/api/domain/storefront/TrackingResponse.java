@@ -27,7 +27,7 @@ public record TrackingResponse(
         BigDecimal total,
         List<TrackedOrder> orders) {
 
-    public record TrackedOrder(Long orderNumber, String kind, String status, List<Item> items) {}
+    public record TrackedOrder(Long orderNumber, String kind, String status, String paymentStatus, List<Item> items) {}
 
     public record Item(String name, int quantity, BigDecimal unitPrice, BigDecimal lineSubtotal,
                        List<Modifier> modifiers, String notes) {}

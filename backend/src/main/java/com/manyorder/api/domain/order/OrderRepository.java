@@ -25,19 +25,24 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     /** Orders placed for this store at or after the given time (admin shops list: last 30 days). */
     long countByMerchantAndCreatedAtGreaterThanEqual(Merchant merchant, LocalDateTime since);
 
-    /** Total revenue for a store, counting only the given statuses (completed + delivered). */
-    @Query("SELECT COALESCE(SUM(o.totalAmount), 0) FROM Order o WHERE o.merchant = :merchant AND o.status IN :statuses")
-    BigDecimal sumRevenue(@Param("merchant") Merchant merchant, @Param("statuses") Collection<OrderStatus> statuses);
+    /** Total revenue for a store: a sale is a paid order that is not cancelled, whatever its
+     *  order status, so unpaid and refunded orders never count. */
+    @Query("SELECT COALESCE(SUM(o.totalAmount), 0) FROM Order o WHERE o.merchant = :merchant"
+            + " AND o.paymentStatus = com.manyorder.api.domain.order.PaymentStatus.PAID"
+            + " AND o.status <> com.manyorder.api.domain.order.OrderStatus.CANCELLED")
+    BigDecimal sumRevenue(@Param("merchant") Merchant merchant);
 
-    /** Recorded revenue per merchant for the given statuses, grouped in the database, so the
-     *  admin list can rank by sales and show a sales figure with one query, never one per shop. */
+    /** Recorded revenue per merchant, grouped in the database, so the admin list can rank by
+     *  sales and show a sales figure with one query, never one per shop. A sale is a paid order
+     *  that is not cancelled, so unpaid and refunded orders never count. */
     @Query("""
             SELECT o.merchant.id AS id, COALESCE(SUM(o.totalAmount), 0) AS total
             FROM Order o
-            WHERE o.status IN :statuses
+            WHERE o.paymentStatus = com.manyorder.api.domain.order.PaymentStatus.PAID
+              AND o.status <> com.manyorder.api.domain.order.OrderStatus.CANCELLED
             GROUP BY o.merchant.id
             """)
-    List<MerchantRevenueRow> revenueByMerchant(@Param("statuses") Collection<OrderStatus> statuses);
+    List<MerchantRevenueRow> revenueByMerchant();
 
     /** When the store's most recent order was placed, or null if it has none. */
     @Query("SELECT MAX(o.createdAt) FROM Order o WHERE o.merchant = :merchant")
@@ -78,10 +83,14 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     @Query("UPDATE Order o SET o.customer = null WHERE o.customer = :customer")
     int detachCustomer(@Param("customer") Customer customer);
 
-    /** Per-customer order aggregate for a store, excluding one status (cancelled). */
+    /** Per-customer order aggregate for a store. Order count and the first/last order span every
+     *  non-cancelled order; total spent counts only sales (a paid order that is not cancelled), so
+     *  unpaid and refunded orders add nothing to spend. */
     @Query("""
         SELECT o.customer.id AS customerId, COUNT(o) AS orderCount,
-               COALESCE(SUM(o.totalAmount), 0) AS totalSpent,
+               COALESCE(SUM(CASE WHEN o.paymentStatus = com.manyorder.api.domain.order.PaymentStatus.PAID
+                                  AND o.status <> com.manyorder.api.domain.order.OrderStatus.CANCELLED
+                                 THEN o.totalAmount ELSE 0 END), 0) AS totalSpent,
                MIN(o.createdAt) AS firstOrderAt, MAX(o.createdAt) AS lastOrderAt
         FROM Order o
         WHERE o.merchant = :merchant AND o.customer IS NOT NULL AND o.status <> :excludedStatus
@@ -135,40 +144,45 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 
     // --- Admin Overview: grouped aggregates, never a per-store loop. ---
 
-    /** Recorded order value grouped by store currency, for the given statuses since a cutoff. */
+    /** Recorded order value grouped by store currency since a cutoff. A sale is a paid order that
+     *  is not cancelled, so both the value and the order count ignore unpaid and refunded orders. */
     @Query("""
             SELECT o.merchant.currency AS currency, COALESCE(SUM(o.totalAmount), 0) AS total, COUNT(o) AS orders
             FROM Order o
-            WHERE o.status IN :statuses AND o.createdAt >= :since
+            WHERE o.paymentStatus = com.manyorder.api.domain.order.PaymentStatus.PAID
+              AND o.status <> com.manyorder.api.domain.order.OrderStatus.CANCELLED
+              AND o.createdAt >= :since
             GROUP BY o.merchant.currency
             ORDER BY o.merchant.currency
             """)
-    List<CurrencyValueRow> valueByCurrencySince(@Param("statuses") Collection<OrderStatus> statuses,
-                                                @Param("since") LocalDateTime since);
+    List<CurrencyValueRow> valueByCurrencySince(@Param("since") LocalDateTime since);
 
     /** Timestamps of all orders since a cutoff, for bucketing into per-day counts in memory. */
     @Query("SELECT o.createdAt FROM Order o WHERE o.createdAt >= :since")
     List<LocalDateTime> createdAtSince(@Param("since") LocalDateTime since);
 
-    /** Stores ranked by order count since a cutoff, with recorded value (given statuses only). */
+    /** Stores ranked by order count since a cutoff, with recorded value. The order count spans
+     *  every order in the window; the value counts only sales (a paid order that is not cancelled). */
     @Query("""
             SELECT o.merchant.id AS id, o.merchant.name AS name, o.merchant.slug AS slug,
                    o.merchant.currency AS currency, COUNT(o) AS orders,
-                   COALESCE(SUM(CASE WHEN o.status IN :statuses THEN o.totalAmount ELSE 0 END), 0) AS value
+                   COALESCE(SUM(CASE WHEN o.paymentStatus = com.manyorder.api.domain.order.PaymentStatus.PAID
+                                      AND o.status <> com.manyorder.api.domain.order.OrderStatus.CANCELLED
+                                     THEN o.totalAmount ELSE 0 END), 0) AS value
             FROM Order o
             WHERE o.createdAt >= :since
             GROUP BY o.merchant.id, o.merchant.name, o.merchant.slug, o.merchant.currency
             ORDER BY COUNT(o) DESC
             """)
-    List<TopStoreRow> topStoresSince(@Param("statuses") Collection<OrderStatus> statuses,
-                                     @Param("since") LocalDateTime since,
+    List<TopStoreRow> topStoresSince(@Param("since") LocalDateTime since,
                                      Pageable pageable);
 
     // --- Range-scoped admin analytics: one half-open [from, to) scan, grouped in memory. ---
 
     /** Per-order facts for orders created in the half-open range, for the range analytics. */
     @Query("""
-            SELECT o.id AS id, o.createdAt AS createdAt, o.status AS status, o.orderType AS orderType,
+            SELECT o.id AS id, o.createdAt AS createdAt, o.status AS status, o.paymentStatus AS paymentStatus,
+                   o.orderType AS orderType,
                    o.source AS source, o.merchant.currency AS currency, o.totalAmount AS totalAmount,
                    o.discountCode AS discountCode, o.merchant.id AS merchantId,
                    o.merchant.name AS merchantName, o.merchant.slug AS merchantSlug

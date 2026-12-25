@@ -99,6 +99,27 @@ class TrackOrderIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
+    void trackingCarriesPaymentStatus_andFollowsTheMerchantSettingIt() throws Exception {
+        String t = registerAndGetToken("trk-pay@test.com", "MERCHANT", null);
+        long storeId = createStore(t, "Pay Store", "trk-pay-store");
+        long productId = createProduct(t, storeId, Map.of("name", "Latte", "price", 6.0, "stock", 100));
+
+        MvcResult co = checkout(new java.util.HashMap<>(Map.of(
+                "merchantId", storeId, "customerName", "Guest", "customerPhone", "+6588886666",
+                "fulfilmentMethod", "PICKUP",
+                "items", List.of(Map.of("productId", productId, "quantity", 1)))));
+        String tok = json(co).get("trackingToken").asText();
+        long orderId = json(co).get("orderId").asLong();
+
+        // A fresh checkout is unpaid, and tracking reflects that per order.
+        assertEquals("UNPAID", json(track(tok, 200)).get("orders").get(0).get("paymentStatus").asText());
+
+        // Once the merchant marks it paid, the next tracking read shows PAID.
+        payOrder(t, storeId, orderId);
+        assertEquals("PAID", json(track(tok, 200)).get("orders").get(0).get("paymentStatus").asText());
+    }
+
+    @Test
     void unknownToken_returns404() throws Exception {
         track("this-token-does-not-exist", 404);
     }

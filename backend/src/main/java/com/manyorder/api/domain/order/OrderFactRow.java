@@ -12,6 +12,7 @@ public interface OrderFactRow {
     Long getId();
     LocalDateTime getCreatedAt();
     OrderStatus getStatus();
+    PaymentStatus getPaymentStatus();
     OrderType getOrderType();
     OrderSource getSource();
     String getCurrency();

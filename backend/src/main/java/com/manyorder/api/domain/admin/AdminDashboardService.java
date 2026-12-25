@@ -31,6 +31,7 @@ import com.manyorder.api.domain.merchant.MerchantRepository;
 import com.manyorder.api.domain.order.OrderFactRow;
 import com.manyorder.api.domain.order.OrderRepository;
 import com.manyorder.api.domain.order.OrderStatus;
+import com.manyorder.api.domain.order.PaymentStatus;
 import com.manyorder.api.domain.user.UserRepository;
 import com.manyorder.api.domain.user.UserRole;
 
@@ -43,7 +44,10 @@ import com.manyorder.api.domain.user.UserRole;
 @Service
 public class AdminDashboardService {
 
-    private static final List<OrderStatus> REVENUE_STATUSES = List.of(OrderStatus.COMPLETED, OrderStatus.DELIVERED);
+    /** A sale is a paid order that is not cancelled, whatever its order status. */
+    private static boolean isSale(OrderFactRow r) {
+        return r.getPaymentStatus() == PaymentStatus.PAID && r.getStatus() != OrderStatus.CANCELLED;
+    }
 
     /** The daily chart series is omitted (empty) for windows longer than this, matching the
      *  analytics byDay cap, so the response never carries an unbounded list. */
@@ -189,7 +193,7 @@ public class AdminDashboardService {
     private Map<String, BigDecimal> revenueByCurrency(List<OrderFactRow> rows) {
         Map<String, BigDecimal> m = new LinkedHashMap<>();
         for (OrderFactRow r : rows) {
-            if (REVENUE_STATUSES.contains(r.getStatus())) {
+            if (isSale(r)) {
                 m.merge(r.getCurrency(), nz(r.getTotalAmount()), BigDecimal::add);
             }
         }
@@ -205,7 +209,7 @@ public class AdminDashboardService {
         for (OrderFactRow r : rows) {
             Long id = r.getMerchantId();
             count.computeIfAbsent(id, k -> new long[1])[0]++;
-            if (REVENUE_STATUSES.contains(r.getStatus())) sales.merge(id, nz(r.getTotalAmount()), BigDecimal::add);
+            if (isSale(r)) sales.merge(id, nz(r.getTotalAmount()), BigDecimal::add);
             last.merge(id, r.getCreatedAt(), (a, b) -> b.isAfter(a) ? b : a);
         }
         return merchantRepository.findByArchivedAtIsNull().stream()

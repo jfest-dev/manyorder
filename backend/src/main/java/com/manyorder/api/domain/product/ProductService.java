@@ -23,15 +23,10 @@ import com.manyorder.api.domain.merchant.Merchant;
 import com.manyorder.api.domain.merchant.MerchantRepository;
 import com.manyorder.api.domain.order.OrderItemRepository;
 import com.manyorder.api.domain.order.OrderSource;
-import com.manyorder.api.domain.order.OrderStatus;
 import com.manyorder.api.domain.upload.CloudinaryImageService;
 
 @Service
 public class ProductService {
-
-    /** An item counts as "sold" once its order is completed or delivered. */
-    private static final List<OrderStatus> SOLD_STATUSES =
-            List.of(OrderStatus.COMPLETED, OrderStatus.DELIVERED);
 
     /** Rolling window for the public storefront "sold" count (drives the Bestseller badge). */
     private static final int BESTSELLER_WINDOW_DAYS = 30;
@@ -445,7 +440,7 @@ public class ProductService {
 
     private Map<Long, Long> soldByProductId(Merchant merchant) {
         Map<Long, Long> map = new HashMap<>();
-        for (Object[] row : orderItemRepository.sumSoldByMerchant(merchant, SOLD_STATUSES)) {
+        for (Object[] row : orderItemRepository.sumSoldByMerchant(merchant)) {
             map.put((Long) row[0], ((Number) row[1]).longValue());
         }
         return map;
@@ -461,7 +456,7 @@ public class ProductService {
     private List<ProductResponse> withStorefrontUnitsSold(Merchant merchant, List<Product> products) {
         java.time.LocalDateTime since = java.time.LocalDateTime.now().minusDays(BESTSELLER_WINDOW_DAYS);
         Map<Long, Long> sold = new HashMap<>();
-        for (Object[] row : orderItemRepository.sumSoldByMerchantAndSourceSince(merchant, SOLD_STATUSES, OrderSource.STOREFRONT, since)) {
+        for (Object[] row : orderItemRepository.sumSoldByMerchantAndSourceSince(merchant, OrderSource.STOREFRONT, since)) {
             sold.put((Long) row[0], ((Number) row[1]).longValue());
         }
         return products.stream()
@@ -471,7 +466,7 @@ public class ProductService {
 
     /** Single-product response (units-sold via one focused query). */
     private ProductResponse toResponse(Product product) {
-        long unitsSold = orderItemRepository.sumSoldForProduct(product, SOLD_STATUSES);
+        long unitsSold = orderItemRepository.sumSoldForProduct(product);
         return new ProductResponse(product, unitsSold);
     }
 

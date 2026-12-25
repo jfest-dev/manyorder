@@ -104,7 +104,8 @@ public class MerchantOrderController {
                                       Authentication authentication) {
         User user = currentUserService.require(authentication);
         Merchant merchant = storeAccessService.requireStoreMembership(user, storeId);
-        return orderService.updateOrderStatus(merchant, orderId, request.getStatus());
+        return orderService.updateOrderStatus(merchant, orderId, request.getStatus(),
+                request.isRefund(), request.isMarkPaid());
     }
 
     @PatchMapping("/{orderId}/payment-status")

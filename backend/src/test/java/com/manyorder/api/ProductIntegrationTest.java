@@ -297,22 +297,24 @@ class ProductIntegrationTest extends IntegrationTestBase {
         long storeId = createStore(token, "Units Store", "units-store");
         long productId = createProduct(token, storeId, "{\"name\":\"Coffee\",\"price\":4.00,\"stock\":100000}");
 
-        // COMPLETED order, qty 3.
+        // COMPLETED and paid order, qty 3.
         long o1 = createOrderWithItem(token, storeId, productId, 3);
         advance(token, storeId, o1, "CONFIRMED", "PREPARING", "READY", "COMPLETED");
+        payOrder(token, storeId, o1);
 
-        // DELIVERED order, qty 2.
+        // DELIVERED and paid order, qty 2.
         long o2 = createOrderWithItem(token, storeId, productId, 2);
         advance(token, storeId, o2, "CONFIRMED", "PREPARING", "READY", "OUT_FOR_DELIVERY", "DELIVERED");
+        payOrder(token, storeId, o2);
 
-        // PENDING order, qty 10, not counted.
+        // PENDING order, qty 10, not counted (unpaid).
         createOrderWithItem(token, storeId, productId, 10);
 
         // CANCELLED order, qty 5, not counted.
         long o4 = createOrderWithItem(token, storeId, productId, 5);
         patchStatus(token, storeId, o4, "CANCELLED", 200);
 
-        // 3 (completed) + 2 (delivered) = 5.
+        // 3 (completed, paid) + 2 (delivered, paid) = 5.
         MvcResult r = getWithToken("/merchant/stores/" + storeId + "/products/" + productId, token, 200);
         assertEquals(5, json(r).get("unitsSold").asLong());
 

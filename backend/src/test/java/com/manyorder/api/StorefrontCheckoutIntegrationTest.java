@@ -82,6 +82,8 @@ class StorefrontCheckoutIntegrationTest extends IntegrationTestBase {
         for (String s : List.of("CONFIRMED", "PREPARING", "READY", "COMPLETED")) {
             patchStatus(token, storeId, orderId, s, 200);
         }
+        // A sale needs a paid order, so mark it paid for the units-sold count to see it.
+        payOrder(token, storeId, orderId);
     }
 
     /** The public storefront's (rolling-window) unitsSold for one product. */

@@ -27,6 +27,7 @@ import com.manyorder.api.domain.order.Order;
 import com.manyorder.api.domain.order.OrderRepository;
 import com.manyorder.api.domain.order.OrderSource;
 import com.manyorder.api.domain.order.OrderStatus;
+import com.manyorder.api.domain.order.PaymentStatus;
 import com.manyorder.api.domain.order.OrderType;
 import com.manyorder.api.domain.product.Product;
 import com.manyorder.api.domain.product.ProductRepository;
@@ -225,14 +226,14 @@ class AdminAnalyticsServiceTest {
         e.setArchivedAt(LocalDateTime.now());
         merchantRepository.save(e);
 
-        order(a, OrderStatus.DELIVERED, OrderType.DELIVERY, OrderSource.STOREFRONT, "10.00", "SAVE", in1);
-        order(a, OrderStatus.COMPLETED, OrderType.PICKUP, OrderSource.MANUAL, "20.00", null, in2);
-        order(a, OrderStatus.CANCELLED, OrderType.DELIVERY, OrderSource.STOREFRONT, "5.00", null, in3);
-        order(b, OrderStatus.DELIVERED, OrderType.PICKUP, OrderSource.MANUAL, "100000", null, in4);
+        order(a, OrderStatus.DELIVERED, PaymentStatus.PAID, OrderType.DELIVERY, OrderSource.STOREFRONT, "10.00", "SAVE", in1);
+        order(a, OrderStatus.COMPLETED, PaymentStatus.PAID, OrderType.PICKUP, OrderSource.MANUAL, "20.00", null, in2);
+        order(a, OrderStatus.CANCELLED, PaymentStatus.UNPAID, OrderType.DELIVERY, OrderSource.STOREFRONT, "5.00", null, in3);
+        order(b, OrderStatus.DELIVERED, PaymentStatus.PAID, OrderType.PICKUP, OrderSource.MANUAL, "100000", null, in4);
         // Excluded from the current window; the two before `from` sit in the previous window.
-        order(c, OrderStatus.DELIVERED, OrderType.PICKUP, OrderSource.MANUAL, "999", null, justBefore);
-        order(c, OrderStatus.DELIVERED, OrderType.PICKUP, OrderSource.MANUAL, "888", null, atTo);
-        order(c, OrderStatus.DELIVERED, OrderType.PICKUP, OrderSource.MANUAL, "50.00", null, prev);
+        order(c, OrderStatus.DELIVERED, PaymentStatus.PAID, OrderType.PICKUP, OrderSource.MANUAL, "999", null, justBefore);
+        order(c, OrderStatus.DELIVERED, PaymentStatus.PAID, OrderType.PICKUP, OrderSource.MANUAL, "888", null, atTo);
+        order(c, OrderStatus.DELIVERED, PaymentStatus.PAID, OrderType.PICKUP, OrderSource.MANUAL, "50.00", null, prev);
 
         product(a, 0, true, false, LocalDateTime.of(2026, 3, 2, 8, 0)); // in-window, out of stock
         product(b, 7, true, false, old);
@@ -254,10 +255,11 @@ class AdminAnalyticsServiceTest {
         return merchantRepository.save(m);
     }
 
-    private Order order(Merchant m, OrderStatus status, OrderType type, OrderSource source,
+    private Order order(Merchant m, OrderStatus status, PaymentStatus payment, OrderType type, OrderSource source,
                         String total, String discount, LocalDateTime createdAt) {
         Order o = new Order(m, type, "Cust", "90000000");
         o.setStatus(status);
+        o.setPaymentStatus(payment);
         o.setSource(source);
         o.setTotalAmount(new BigDecimal(total));
         if (discount != null) o.setDiscountCode(discount);

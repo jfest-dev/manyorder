@@ -17,6 +17,7 @@ import com.manyorder.api.domain.order.Order;
 import com.manyorder.api.domain.order.OrderRepository;
 import com.manyorder.api.domain.order.OrderStatus;
 import com.manyorder.api.domain.order.OrderType;
+import com.manyorder.api.domain.order.PaymentStatus;
 import com.manyorder.api.domain.user.User;
 import com.manyorder.api.domain.user.UserRepository;
 import com.manyorder.api.domain.user.UserRole;
@@ -42,12 +43,12 @@ class AdminMerchantServiceSalesTest {
         String tag = "sales-" + System.nanoTime();
         // Three SGD shops: B has the most recorded revenue, A less, C none (its order is pending).
         Merchant a = store(tag + " A", "SGD");
-        order(a, OrderStatus.DELIVERED, "100.00");
+        order(a, OrderStatus.DELIVERED, PaymentStatus.PAID, "100.00");
         Merchant b = store(tag + " B", "SGD");
-        order(b, OrderStatus.DELIVERED, "200.00");
-        order(b, OrderStatus.COMPLETED, "100.00"); // 300 total
+        order(b, OrderStatus.DELIVERED, PaymentStatus.PAID, "200.00");
+        order(b, OrderStatus.COMPLETED, PaymentStatus.PAID, "100.00"); // 300 total
         Merchant c = store(tag + " C", "SGD");
-        order(c, OrderStatus.PENDING, "999.00"); // not revenue, so sales 0
+        order(c, OrderStatus.PENDING, PaymentStatus.UNPAID, "999.00"); // unpaid, so not a sale
 
         var page = service.searchMerchants(tag, null, "SGD", null, "sales", 1, 20);
         List<AdminMerchantSummary> rows = page.content();
@@ -75,9 +76,10 @@ class AdminMerchantServiceSalesTest {
         return merchantRepository.save(m);
     }
 
-    private void order(Merchant m, OrderStatus status, String total) {
+    private void order(Merchant m, OrderStatus status, PaymentStatus payment, String total) {
         Order o = new Order(m, OrderType.PICKUP, "Cust", "90000000");
         o.setStatus(status);
+        o.setPaymentStatus(payment);
         o.setTotalAmount(new BigDecimal(total));
         orderRepository.save(o);
     }

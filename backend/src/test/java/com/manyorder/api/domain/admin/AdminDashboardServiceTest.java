@@ -18,6 +18,7 @@ import com.manyorder.api.domain.merchant.MerchantRepository;
 import com.manyorder.api.domain.order.Order;
 import com.manyorder.api.domain.order.OrderRepository;
 import com.manyorder.api.domain.order.OrderStatus;
+import com.manyorder.api.domain.order.PaymentStatus;
 import com.manyorder.api.domain.order.OrderType;
 import com.manyorder.api.domain.product.Product;
 import com.manyorder.api.domain.product.ProductRepository;
@@ -175,6 +176,11 @@ class AdminDashboardServiceTest {
     private Order order(Merchant m, OrderStatus status, LocalDateTime createdAt, String total) {
         Order o = new Order(m, OrderType.PICKUP, "Cust", "90000000");
         o.setStatus(status);
+        // A sale is a paid order that is not cancelled. These fixtures treat a finished
+        // order (completed or delivered) as paid, and everything else as unpaid, so the
+        // recorded-revenue assertions line up with the sale rule.
+        o.setPaymentStatus(status == OrderStatus.COMPLETED || status == OrderStatus.DELIVERED
+                ? PaymentStatus.PAID : PaymentStatus.UNPAID);
         o.setTotalAmount(new BigDecimal(total));
         ReflectionTestUtils.setField(o, "createdAt", createdAt);
         return orderRepository.save(o);

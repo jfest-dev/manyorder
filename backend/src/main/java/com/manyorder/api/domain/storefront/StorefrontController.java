@@ -17,7 +17,6 @@ import com.manyorder.api.domain.merchant.Merchant;
 import com.manyorder.api.domain.merchant.MerchantRepository;
 import com.manyorder.api.domain.order.OrderItemRepository;
 import com.manyorder.api.domain.order.OrderSource;
-import com.manyorder.api.domain.order.OrderStatus;
 import com.manyorder.api.domain.product.ProductResponse;
 import com.manyorder.api.domain.product.ProductService;
 import com.manyorder.api.domain.realtime.StoreStreamService;
@@ -28,10 +27,6 @@ import jakarta.servlet.http.HttpServletResponse;
 @RestController
 @RequestMapping("/public")
 public class StorefrontController {
-
-    /** An item counts as "sold" once its order is completed or delivered (matches ProductService). */
-    private static final List<OrderStatus> SOLD_STATUSES =
-            List.of(OrderStatus.COMPLETED, OrderStatus.DELIVERED);
 
     private final ProductService productService;
     private final MerchantRepository merchantRepository;
@@ -59,7 +54,7 @@ public class StorefrontController {
         // Public "sold" tally counts STOREFRONT orders only (manual dashboard
         // orders don't inflate the number a customer sees).
         long totalItemsSold = orderItemRepository.sumAllSoldByMerchantAndSource(
-                merchant, SOLD_STATUSES, OrderSource.STOREFRONT);
+                merchant, OrderSource.STOREFRONT);
         return new PublicStoreResponse(merchant, totalItemsSold);
     }
 

@@ -34,6 +34,7 @@ import com.manyorder.api.domain.merchant.MerchantRepository;
 import com.manyorder.api.domain.order.OrderFactRow;
 import com.manyorder.api.domain.order.OrderRepository;
 import com.manyorder.api.domain.order.OrderStatus;
+import com.manyorder.api.domain.order.PaymentStatus;
 import com.manyorder.api.domain.order.OrderType;
 import com.manyorder.api.domain.product.ProductRepository;
 import com.manyorder.api.domain.user.UserRepository;
@@ -48,8 +49,6 @@ import com.manyorder.api.domain.user.UserRole;
 @Service
 public class AdminAnalyticsService {
 
-    /** Only completed/delivered orders count as recorded value (matches the Overview). */
-    private static final List<OrderStatus> REVENUE_STATUSES = List.of(OrderStatus.COMPLETED, OrderStatus.DELIVERED);
     /** Above this many days we skip the daily series (e.g. "All time"): a decades-long
      *  per-day array is meaningless and large. Custom ranges are already capped at 366. */
     private static final long MAX_DAILY_SERIES_DAYS = 400;
@@ -198,7 +197,8 @@ public class AdminAnalyticsService {
             agg.perDay.merge(sgtDay, 1L, Long::sum);
 
             String ccy = r.getCurrency();
-            boolean revenue = REVENUE_STATUSES.contains(status);
+            // A sale is a paid order that is not cancelled, whatever its order status.
+            boolean revenue = r.getPaymentStatus() == PaymentStatus.PAID && status != OrderStatus.CANCELLED;
             if (revenue) {
                 agg.revenueByCurrency.computeIfAbsent(ccy, c -> new long[1])[0]++;
                 agg.revenueValue.merge(ccy, nz(r.getTotalAmount()), BigDecimal::add);

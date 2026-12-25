@@ -295,7 +295,8 @@ public class OrderService {
     }
 
     @Transactional
-    public OrderResponse updateOrderStatus(Merchant merchant, Long orderId, OrderStatus newStatus) {
+    public OrderResponse updateOrderStatus(Merchant merchant, Long orderId, OrderStatus newStatus,
+                                           boolean refund, boolean markPaid) {
         Order order = getOrder(merchant, orderId);
         OrderStatus currentStatus = order.getStatus();
 
@@ -304,26 +305,65 @@ public class OrderService {
                     "Invalid status transition from " + currentStatus + " to " + newStatus);
         }
 
-        // Cancelling releases any inventory the order drew down. CANCELLED is a
-        // terminal state (unreachable once COMPLETED or already CANCELLED), so this
-        // restock runs exactly once per order.
         if (newStatus == OrderStatus.CANCELLED) {
-            List<OrderItem> items = orderItemRepository.findByOrder(order);
-            for (OrderItem oi : items) {
-                restockOrderLine(oi);
+            cancelAndRestock(order);
+            // Cancelling a paid order can also mark it refunded, in the same transaction,
+            // when the merchant chose to. Only ever on a paid order (refund needs paid).
+            if (refund && order.getPaymentStatus() == PaymentStatus.PAID) {
+                order.setPaymentStatus(PaymentStatus.REFUNDED);
             }
-            orderItemRepository.saveAll(items);
+        } else {
+            order.setStatus(newStatus);
+            // Finishing an unpaid order can also record payment, in the same transaction,
+            // when the merchant confirmed the customer has paid. Ignored once already paid.
+            if (markPaid && order.getPaymentStatus() == PaymentStatus.UNPAID) {
+                order.setPaymentStatus(PaymentStatus.PAID);
+            }
         }
 
-        order.setStatus(newStatus);
         return toResponse(orderRepository.save(order));
     }
 
     @Transactional
     public OrderResponse updatePaymentStatus(Merchant merchant, Long orderId, PaymentStatus paymentStatus) {
         Order order = getOrder(merchant, orderId);
+
+        if (paymentStatus == PaymentStatus.REFUNDED) {
+            // A refund only makes sense on money that was taken.
+            if (order.getPaymentStatus() != PaymentStatus.PAID) {
+                throw new RefundRequiresPaidException();
+            }
+            // Refunding an order that is still active also cancels it, through the same
+            // restock path as a normal cancel, so stock returns and live shop pages update.
+            // A completed or delivered order keeps its status; only the payment changes.
+            if (isActiveStatus(order.getStatus())) {
+                cancelAndRestock(order);
+            }
+        }
+
         order.setPaymentStatus(paymentStatus);
         return toResponse(orderRepository.save(order));
+    }
+
+    /**
+     * Cancel one order and return any inventory it drew down, exactly once. The shared
+     * cancel path for both an explicit Cancel and a refund on a still-active order, so
+     * restock and the live store signal fire the same way for each. Sets CANCELLED.
+     */
+    private void cancelAndRestock(Order order) {
+        List<OrderItem> items = orderItemRepository.findByOrder(order);
+        for (OrderItem oi : items) {
+            restockOrderLine(oi);
+        }
+        orderItemRepository.saveAll(items);
+        order.setStatus(OrderStatus.CANCELLED);
+    }
+
+    /** An order the merchant is still working: not yet completed, delivered or cancelled. */
+    private boolean isActiveStatus(OrderStatus status) {
+        return status == OrderStatus.PENDING || status == OrderStatus.CONFIRMED
+                || status == OrderStatus.PREPARING || status == OrderStatus.READY
+                || status == OrderStatus.OUT_FOR_DELIVERY;
     }
 
     /**
