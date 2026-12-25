@@ -5,30 +5,38 @@ import type { OrderResponse } from './api';
  * orders it passes in (by a selected time window); the Orders screen passes its
  * full list. Keeping the maths here means the two screens can never drift.
  *
- * Revenue counts only fulfilled orders (COMPLETED or DELIVERED), matching the
- * units-sold rule so unfulfilled orders can't inflate it. Refunded and cancelled
- * are surfaced separately as context.
+ * Revenue counts a sale: a paid order that is not cancelled, whatever its order
+ * status, matching the units-sold rule so unpaid and refunded orders can't inflate
+ * it. Refunded and the still-unpaid amount owed (To collect) are surfaced separately
+ * as context.
  */
 
-const FULFILLED = new Set<OrderResponse['status']>(['COMPLETED', 'DELIVERED']);
+/** A sale is a paid order that is not cancelled, whatever its order status. */
+function isSale(o: OrderResponse): boolean {
+  return o.status !== 'CANCELLED' && o.paymentStatus === 'PAID';
+}
 
 export interface OrderStats {
   totalRevenue: number;
   totalOrders: number;
   refundedAmount: number;
   cancelledCount: number;
+  /** Money still owed: unpaid orders that are not cancelled. */
+  toCollect: number;
 }
 
 export function computeOrderStats(orders: OrderResponse[]): OrderStats {
   let totalRevenue = 0;
   let refundedAmount = 0;
   let cancelledCount = 0;
+  let toCollect = 0;
   for (const o of orders) {
-    if (FULFILLED.has(o.status)) totalRevenue += o.totalAmount;
+    if (isSale(o)) totalRevenue += o.totalAmount;
     if (o.paymentStatus === 'REFUNDED') refundedAmount += o.totalAmount;
     if (o.status === 'CANCELLED') cancelledCount += 1;
+    if (o.status !== 'CANCELLED' && o.paymentStatus === 'UNPAID') toCollect += o.totalAmount;
   }
-  return { totalRevenue, totalOrders: orders.length, refundedAmount, cancelledCount };
+  return { totalRevenue, totalOrders: orders.length, refundedAmount, cancelledCount, toCollect };
 }
 
 /** Local-time 'YYYY-MM-DD' key for an ISO datetime, or null if unparseable. */
@@ -59,16 +67,15 @@ export interface TopProduct {
 }
 
 /**
- * Top products by units sold across the given orders, counting quantity on
- * fulfilled (COMPLETED/DELIVERED) order lines only, grouped by the productName
- * snapshot on each line (so a since-deleted product still reports honestly).
- * Products with zero fulfilled units are omitted. Ties break alphabetically for
- * a stable order.
+ * Top products by units sold across the given orders, counting quantity on sale
+ * (paid, not cancelled) order lines only, grouped by the productName snapshot on
+ * each line (so a since-deleted product still reports honestly). Products with
+ * zero sold units are omitted. Ties break alphabetically for a stable order.
  */
 export function topProductsByUnits(orders: OrderResponse[], limit = 5): TopProduct[] {
   const units = new Map<string, number>();
   for (const o of orders) {
-    if (!FULFILLED.has(o.status)) continue;
+    if (!isSale(o)) continue;
     for (const item of o.items) {
       units.set(item.productName, (units.get(item.productName) ?? 0) + item.quantity);
     }
@@ -112,8 +119,8 @@ export function ordersDateSpan(orders: OrderResponse[]): { start: string; end: s
 export interface DailyRevenuePoint { date: string; revenue: number; orders: number; }
 
 /**
- * Fulfilled revenue and order count for every calendar day in [start, end] inclusive
- * ('YYYY-MM-DD'). Revenue uses the same FULFILLED rule as {@link computeOrderStats} (same
+ * Sale revenue and order count for every calendar day in [start, end] inclusive
+ * ('YYYY-MM-DD'). Revenue uses the same sale rule as {@link computeOrderStats} (same
  * module, one rule), so the revenue summed over the range equals
  * computeOrderStats(ordersInDateRange(orders, start, end)).totalRevenue, and the chart can
  * never disagree with the Total Revenue stat card for the same range.
@@ -126,7 +133,7 @@ export function dailyRevenueSeries(orders: OrderResponse[], start: string, end: 
     const k = dayKey(o.createdAt);
     if (k === null || k < start || k > end) continue;
     counts.set(k, (counts.get(k) ?? 0) + 1);
-    if (FULFILLED.has(o.status)) revenue.set(k, (revenue.get(k) ?? 0) + o.totalAmount);
+    if (isSale(o)) revenue.set(k, (revenue.get(k) ?? 0) + o.totalAmount);
   }
   const out: DailyRevenuePoint[] = [];
   for (let k = start; k <= end; k = addDaysKey(k, 1)) {

@@ -62,7 +62,7 @@ function whatsappUrl(result: GuestCheckoutResult, store: PublicStoreResponse): s
   const lines = [whatsappCustomerMessage({
     storeName: result.storeName,
     orderType: result.fulfilmentMethod,
-    orders: resolveOrders(result).map((o) => ({ number: o.orderId, status: o.orderStatus })),
+    orders: resolveOrders(result).map((o) => ({ number: o.orderId, status: o.orderStatus, paymentStatus: o.paymentStatus })),
   }), ''];
   lines.push(...orderSummaryLines(sections, store.currency, {
     subtotal: result.subtotal,

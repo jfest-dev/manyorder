@@ -160,6 +160,8 @@ function formatOrderNumberList(numbers: number[]): string {
 export interface WaCustomerOrder {
   number: number;
   status: string;
+  /** The order's payment status; a refund is worded ahead of the order status. */
+  paymentStatus?: string;
 }
 
 export interface WaCustomerMessageParams {
@@ -172,9 +174,10 @@ export interface WaCustomerMessageParams {
 /**
  * The customer's pre-filled WhatsApp text on the order tracking page, worded in
  * the customer's voice with a friendly note for each status. It names every order
- * of a split checkout. When the orders are at different statuses (a cancelled one
- * included), the status is unknown, or the list is empty, it uses a neutral
- * check-in line. Pure so it can be tested on its own.
+ * of a split checkout. A refund is worded ahead of the order status: when every
+ * order is refunded, it asks about the refund. Otherwise, when the orders are at
+ * different statuses (a cancelled one included), the status is unknown, or the list
+ * is empty, it uses a neutral check-in line. Pure so it can be tested on its own.
  */
 export function whatsappCustomerMessage(p: WaCustomerMessageParams): string {
   const store = p.storeName;
@@ -188,6 +191,15 @@ export function whatsappCustomerMessage(p: WaCustomerMessageParams): string {
     : `Hi ${store}, I'm checking in on my ${word} ${list}. Thank you!`;
 
   if (p.orders.length === 0) return checkIn;
+
+  // A refund takes priority over the order status: when every order is refunded,
+  // ask about the refund whatever each order's status is.
+  if (p.orders.every((o) => o.paymentStatus === 'REFUNDED')) {
+    return single
+      ? `Hi ${store}, I saw my order ${list} was refunded. Could you let me know what happened? Thank you!`
+      : `Hi ${store}, I saw my orders ${list} were refunded. Could you let me know what happened? Thank you!`;
+  }
+
   const statuses = new Set(p.orders.map((o) => o.status));
   if (statuses.size > 1) return checkIn;
 

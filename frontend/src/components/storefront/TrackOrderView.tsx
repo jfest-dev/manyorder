@@ -177,7 +177,7 @@ export function TrackOrderView() {
               href={waLink(data.storePhone as string, whatsappCustomerMessage({
                 storeName: data.storeName,
                 orderType: data.orderType,
-                orders: data.orders.map((o) => ({ number: o.orderNumber, status: o.status })),
+                orders: data.orders.map((o) => ({ number: o.orderNumber, status: o.status, paymentStatus: o.paymentStatus })),
               }))}
               target="_blank"
               rel="noopener noreferrer"

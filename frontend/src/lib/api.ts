@@ -705,10 +705,11 @@ export const ordersApi = {
     items?: MerchantOrderItemInput[];
   }) => request<OrderResponse>(`/merchant/stores/${storeId}/orders/${orderId}`, { method: 'PATCH', body: payload }),
 
-  updateStatus: (storeId: number, orderId: number, status: OrderStatus) =>
+  updateStatus: (storeId: number, orderId: number, status: OrderStatus,
+                 opts?: { refund?: boolean; markPaid?: boolean }) =>
     request<OrderResponse>(`/merchant/stores/${storeId}/orders/${orderId}/status`, {
       method: 'PATCH',
-      body: { status },
+      body: { status, refund: opts?.refund ?? false, markPaid: opts?.markPaid ?? false },
     }),
 
   updatePaymentStatus: (storeId: number, orderId: number, paymentStatus: PaymentStatus) =>
@@ -1106,6 +1107,7 @@ export interface TrackingResult {
     orderNumber: number;
     kind: string;
     status: string;
+    paymentStatus: string;
     items: {
       name: string;
       quantity: number;
@@ -1805,8 +1807,10 @@ export const adminApi = {
   ordersFor: (merchantId: number) => ({
     list: (status?: OrderStatus) =>
       request<OrderResponse[]>(`/admin/merchants/${merchantId}/orders${status ? `?status=${status}` : ''}`),
-    updateStatus: (orderId: number, status: OrderStatus) =>
-      request<OrderResponse>(`/admin/merchants/${merchantId}/orders/${orderId}/status`, { method: 'PATCH', body: { status } }),
+    updateStatus: (orderId: number, status: OrderStatus, opts?: { refund?: boolean; markPaid?: boolean }) =>
+      request<OrderResponse>(`/admin/merchants/${merchantId}/orders/${orderId}/status`, {
+        method: 'PATCH', body: { status, refund: opts?.refund ?? false, markPaid: opts?.markPaid ?? false },
+      }),
     updatePaymentStatus: (orderId: number, paymentStatus: PaymentStatus) =>
       request<OrderResponse>(`/admin/merchants/${merchantId}/orders/${orderId}/payment-status`, { method: 'PATCH', body: { paymentStatus } }),
   }),

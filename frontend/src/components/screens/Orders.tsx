@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Download, Plus, MessageCircle, Copy, Check, DollarSign, ShoppingBag, RotateCcw, XCircle, SlidersHorizontal, X } from 'lucide-react';
+import { Download, Plus, MessageCircle, Copy, Check, DollarSign, ShoppingBag, RotateCcw, XCircle, SlidersHorizontal, X, Wallet } from 'lucide-react';
 import { Button } from '../Button';
 import { StatCard } from '../StatCard';
 import { Table, type TableColumn } from '../Table';
@@ -18,7 +18,7 @@ import { DateRangeControl } from '../DateRangeControl';
 import { resolveRange, RANGE_PRESET_LABEL, type DateRangeValue, type RangePreset } from '../../lib/dateRange';
 import { TagChip, tagColor, DEFAULT_TAG_COLOR } from '../TagChip';
 import type { Store } from '../../App';
-import { useConfirm, useAlert } from '../ConfirmDialog';
+import { useConfirm, useAlert, useConfirmChoice } from '../ConfirmDialog';
 import { FilterGroup } from '../orders/FilterControls';
 import { RemovableChip } from '../RemovableChip';
 import { TagFilterDropdown } from '../TagFilterDropdown';
@@ -63,6 +63,10 @@ const NEXT_STATUS: Record<OrderStatus, OrderStatus[]> = {
   COMPLETED: [],
   CANCELLED: [],
 };
+
+/** An order the merchant is still working: not yet completed, delivered or cancelled.
+ *  Refunding one of these also cancels it (matching the server). */
+const ACTIVE_STATUSES = new Set<OrderStatus>(['PENDING', 'CONFIRMED', 'PREPARING', 'READY', 'OUT_FOR_DELIVERY']);
 
 function Badge({ text, bg, fg, border }: { text: string; bg: string; fg: string; border?: string }) {
   return (
@@ -280,6 +284,7 @@ function FilterPanel(p: FilterPanelProps) {
 
 export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = false, onEditOrder, adminMerchantId, readOnly = false, liveTick, onOrdersChanged }: OrdersProps) {
   const confirm = useConfirm();
+  const choose = useConfirmChoice();
   const notify = useAlert();
   const storeId = Number(store.id);
   const isAdmin = adminMerchantId != null;
@@ -287,7 +292,8 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
     ? adminApi.ordersFor(adminMerchantId!)
     : {
         list: () => ordersApi.list(storeId),
-        updateStatus: (orderId: number, status: OrderStatus) => ordersApi.updateStatus(storeId, orderId, status),
+        updateStatus: (orderId: number, status: OrderStatus, opts?: { refund?: boolean; markPaid?: boolean }) =>
+          ordersApi.updateStatus(storeId, orderId, status, opts),
         updatePaymentStatus: (orderId: number, paymentStatus: PaymentStatus) => ordersApi.updatePaymentStatus(storeId, orderId, paymentStatus),
       }
   ), [isAdmin, adminMerchantId, storeId]);
@@ -587,20 +593,51 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
     setOrders((prev) => prev.map((o) => (o.id === updated.id ? updated : o)));
 
   const changeStatus = async (order: OrderResponse, status: OrderStatus) => {
-    // Cancelling is destructive and can't be undone - confirm before it takes effect.
+    let opts: { refund?: boolean; markPaid?: boolean } | undefined;
+
     if (status === 'CANCELLED') {
-      const ok = await confirm({
-        title: 'Cancel order',
-        message: `Cancel order #${order.id}? This can't be undone and the customer's order will be marked cancelled.`,
-        confirmLabel: 'Cancel order',
-        cancelLabel: 'Keep order',
-        tone: 'danger',
+      if (order.paymentStatus === 'PAID') {
+        // A paid order is already cancelled either way; the only question is the refund.
+        // Dismiss (Esc, backdrop or no choice) leaves the order untouched.
+        const pick = await choose({
+          title: `Cancel order #${order.id}`,
+          message: (
+            <>
+              Also mark as refunded?<br />
+              Marking as refunded doesn't send any money. Do it yourself first.
+            </>
+          ),
+          primaryLabel: 'Yes',
+          secondaryLabel: 'No',
+        });
+        if (pick === null) return;
+        opts = { refund: pick === 'primary' };
+      } else {
+        // Cancelling is destructive and can't be undone - confirm before it takes effect.
+        const ok = await confirm({
+          title: 'Cancel order',
+          message: `Cancel order #${order.id}? This can't be undone and the customer's order will be marked cancelled.`,
+          confirmLabel: 'Cancel order',
+          cancelLabel: 'Keep order',
+          tone: 'danger',
+        });
+        if (!ok) return;
+      }
+    } else if ((status === 'COMPLETED' || status === 'DELIVERED') && order.paymentStatus === 'UNPAID') {
+      // Finishing an unpaid order: ask whether the customer has paid. Dismiss does nothing.
+      const pick = await choose({
+        title: `Mark order #${order.id} ${STATUS_LABEL[status].toLowerCase()}`,
+        message: 'Has the customer paid?',
+        primaryLabel: 'Yes, mark as paid',
+        secondaryLabel: 'Not yet',
       });
-      if (!ok) return;
+      if (pick === null) return;
+      opts = { markPaid: pick === 'primary' };
     }
+
     setBusyOrderId(order.id);
     try {
-      applyUpdated(await api.updateStatus(order.id, status));
+      applyUpdated(await api.updateStatus(order.id, status, opts));
       // The order left PENDING (or a cancel), so the sidebar "still waiting" count
       // may have dropped: refresh it at once rather than waiting for the poll.
       onOrdersChanged?.();
@@ -613,9 +650,28 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
 
   const changePayment = async (order: OrderResponse, paymentStatus: PaymentStatus) => {
     if (paymentStatus === order.paymentStatus) return;
+
+    if (paymentStatus === 'REFUNDED') {
+      // A refund only applies to a paid order (the server enforces it too).
+      if (order.paymentStatus !== 'PAID') return;
+      // Refunding an order the merchant is still working also cancels it, so confirm.
+      if (ACTIVE_STATUSES.has(order.status)) {
+        const ok = await confirm({
+          title: `Refund order #${order.id}`,
+          message: "Refund and cancel this order? This doesn't send any money.",
+          confirmLabel: 'Refund and cancel',
+          cancelLabel: 'Keep order',
+          tone: 'danger',
+        });
+        if (!ok) return;
+      }
+    }
+
     setBusyOrderId(order.id);
     try {
       applyUpdated(await api.updatePaymentStatus(order.id, paymentStatus));
+      // A refund on an active order cancels it, so the "still waiting" count may drop.
+      onOrdersChanged?.();
     } catch (e: any) {
       await notify({ message: e?.message || 'Payment update failed' });
     } finally {
@@ -694,9 +750,9 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
 
   // Summary stats over the orders in the active range (the tab/search filter is
   // applied separately, in the list). Shared with the Dashboard via
-  // computeOrderStats so the two can't drift: revenue counts only fulfilled
-  // orders, refunded/cancelled are context.
-  const { totalRevenue, refundedAmount, cancelledCount } = useMemo(() => computeOrderStats(rangedOrders), [rangedOrders]);
+  // computeOrderStats so the two can't drift: revenue counts a sale (paid and
+  // not cancelled), To collect is money still owed, refunded/cancelled are context.
+  const { totalRevenue, refundedAmount, cancelledCount, toCollect } = useMemo(() => computeOrderStats(rangedOrders), [rangedOrders]);
 
   // ---- Shared cell renderers (used by both the desktop columns and the phone card) ----
   const orderIdCell = (o: OrderResponse) => (
@@ -888,7 +944,11 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
             <Badge text={o.paymentStatus} {...PAYMENT_STATUS_STYLES[o.paymentStatus]} />
           ) : (
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-              {(['UNPAID', 'PAID', 'REFUNDED'] as PaymentStatus[]).map((p) => (
+              {/* Refunded can only be set on a paid order, so hide it until the order is
+                  paid (or already refunded, to show the current state). */}
+              {(['UNPAID', 'PAID', 'REFUNDED'] as PaymentStatus[])
+                .filter((p) => p !== 'REFUNDED' || o.paymentStatus === 'PAID' || o.paymentStatus === 'REFUNDED')
+                .map((p) => (
                 <button key={p} disabled={busy} onClick={() => changePayment(o, p)} className="text-xs"
                   style={{ padding: '6px 12px', borderRadius: 'var(--radius-pill)', cursor: 'pointer', fontWeight: 600,
                     border: o.paymentStatus === p ? '2px solid var(--primary-solid)' : '1px solid var(--border-strong)',
@@ -926,6 +986,7 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
       {!loading && orders.length > 0 && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px', marginBottom: '24px' }}>
           <StatCard icon={<DollarSign size={20} style={{ color: '#10B981' }} />} tint="#10B981" label="Total Revenue" value={formatMoney(totalRevenue, store.currency)} />
+          <StatCard icon={<Wallet size={20} style={{ color: '#D97706' }} />} tint="#D97706" label="To collect" value={formatMoney(toCollect, store.currency)} />
           <StatCard icon={<ShoppingBag size={20} style={{ color: '#3B82F6' }} />} tint="#3B82F6" label="Total Orders" value={String(rangedOrders.length)} />
           <StatCard icon={<RotateCcw size={20} style={{ color: '#D97706' }} />} tint="#D97706" label="Refunded" value={formatMoney(refundedAmount, store.currency)} />
           <StatCard icon={<XCircle size={20} style={{ color: '#DC2626' }} />} tint="#DC2626" label="Cancelled" value={String(cancelledCount)} />

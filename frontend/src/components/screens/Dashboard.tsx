@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { TrendingUp, ShoppingCart, DollarSign, RotateCcw, XCircle, Star, ChevronRight } from 'lucide-react';
+import { TrendingUp, ShoppingCart, DollarSign, RotateCcw, XCircle, Star, ChevronRight, Wallet } from 'lucide-react';
 import { Card } from '../Card';
 import { StatCard } from '../StatCard';
 import { ChartCard } from '../ChartCard';
@@ -145,7 +145,7 @@ export function Dashboard({ store, onNavigate, adminMerchantId }: DashboardProps
         showSkeleton ? (
           <>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '16px' }}>
-              {Array.from({ length: 4 }).map((_, i) => <StatCardSkeleton key={i} />)}
+              {Array.from({ length: 5 }).map((_, i) => <StatCardSkeleton key={i} />)}
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: isPhone ? '1fr' : '2fr 1fr', gap: '16px', marginTop: '16px' }}>
               <ChartCardSkeleton />
@@ -158,6 +158,7 @@ export function Dashboard({ store, onNavigate, adminMerchantId }: DashboardProps
           {/* Stat tiles (windowed) */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '16px' }}>
             <StatCard icon={<DollarSign size={20} style={{ color: '#10B981' }} />} tint="#10B981" label="Total Revenue" value={formatMoney(stats.totalRevenue, c)} />
+            <StatCard icon={<Wallet size={20} style={{ color: '#D97706' }} />} tint="#D97706" label="To collect" value={formatMoney(stats.toCollect, c)} />
             <StatCard icon={<ShoppingCart size={20} style={{ color: '#3B82F6' }} />} tint="#3B82F6" label="Orders" value={String(stats.totalOrders)} />
             <StatCard icon={<RotateCcw size={20} style={{ color: '#D97706' }} />} tint="#D97706" label="Refunded" value={formatMoney(stats.refundedAmount, c)} />
             <StatCard icon={<XCircle size={20} style={{ color: '#DC2626' }} />} tint="#DC2626" label="Cancelled" value={String(stats.cancelledCount)} />

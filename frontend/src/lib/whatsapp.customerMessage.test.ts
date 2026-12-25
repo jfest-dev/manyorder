@@ -91,6 +91,36 @@ describe('whatsappCustomerMessage: several orders at different statuses', () => 
   });
 });
 
+describe('whatsappCustomerMessage: refund wording takes priority over status', () => {
+  it('a single refunded order asks about the refund', () => {
+    expect(msg('PICKUP', [{ number: 12, status: 'CANCELLED', paymentStatus: 'REFUNDED' }]))
+      .toBe('Hi Kiri Brew, I saw my order #12 was refunded. Could you let me know what happened? Thank you!');
+  });
+  it('refunded beats the order status even on a completed order', () => {
+    expect(msg('DELIVERY', [{ number: 12, status: 'COMPLETED', paymentStatus: 'REFUNDED' }]))
+      .toBe('Hi Kiri Brew, I saw my order #12 was refunded. Could you let me know what happened? Thank you!');
+  });
+  it('both refunded orders use the plural refund line', () => {
+    expect(msg('PICKUP', [
+      { number: 12, status: 'CANCELLED', paymentStatus: 'REFUNDED' },
+      { number: 13, status: 'COMPLETED', paymentStatus: 'REFUNDED' },
+    ])).toBe('Hi Kiri Brew, I saw my orders #12 and #13 were refunded. Could you let me know what happened? Thank you!');
+  });
+  it('a mix of refunded and not refunded does not use the refund line', () => {
+    const out = msg('PICKUP', [
+      { number: 12, status: 'CANCELLED', paymentStatus: 'REFUNDED' },
+      { number: 13, status: 'PENDING', paymentStatus: 'PAID' },
+    ]);
+    expect(out).not.toContain('refunded');
+    // Different statuses, so it falls back to the neutral check-in line.
+    expect(out).toBe("Hi Kiri Brew, I'm checking in on my orders #12 and #13. Thank you!");
+  });
+  it('a paid order still uses the status wording, not the refund line', () => {
+    expect(msg('PICKUP', [{ number: 12, status: 'PENDING', paymentStatus: 'PAID' }]))
+      .toBe('Hi Kiri Brew, I just placed order #12. Thank you!');
+  });
+});
+
 describe('whatsappCustomerMessage: order number list formatting', () => {
   it('one order', () => {
     expect(msg('PICKUP', [{ number: 12, status: 'PENDING' }]))

@@ -96,6 +96,21 @@ export interface ConfirmReasonOptions extends ConfirmOptions {
 /** Result of a reason confirm. emailOwner is true unless an unticked checkbox was shown. */
 export interface ConfirmReasonResult { reason: string; emailOwner: boolean; }
 
+/**
+ * A dialog that offers two actions (plus dismiss). Both actions proceed; dismiss
+ * (Esc, backdrop or no choice) does nothing. Used where cancelling is already
+ * decided and the dialog only picks how, e.g. "Also mark as refunded?" Yes / No.
+ */
+export interface ConfirmChoiceOptions {
+  title?: string;
+  message: ReactNode;
+  /** The right-hand (primary) action's label. */
+  primaryLabel: string;
+  /** The left-hand (secondary) action's label. */
+  secondaryLabel: string;
+  tone?: 'default' | 'danger';
+}
+
 /** A one-button acknowledgement dialog (replacing a native window.alert). */
 export interface AlertOptions {
   title?: string;
@@ -107,14 +122,17 @@ export interface AlertOptions {
 type ConfirmFn = (opts: ConfirmOptions) => Promise<boolean>;
 /** Resolves with the reason + email choice, or null if cancelled. */
 type ConfirmReasonFn = (opts: ConfirmReasonOptions) => Promise<ConfirmReasonResult | null>;
+/** Resolves with the chosen action, or null if the dialog was dismissed. */
+type ConfirmChoiceFn = (opts: ConfirmChoiceOptions) => Promise<'primary' | 'secondary' | null>;
 /** Resolves once the single button is pressed (or the dialog is dismissed). */
 type AlertFn = (opts: AlertOptions) => Promise<void>;
 
-interface ConfirmApi { confirm: ConfirmFn; confirmReason: ConfirmReasonFn; alert: AlertFn; }
+interface ConfirmApi { confirm: ConfirmFn; confirmReason: ConfirmReasonFn; confirmChoice: ConfirmChoiceFn; alert: AlertFn; }
 
 const ConfirmContext = createContext<ConfirmApi>({
   confirm: () => Promise.resolve(false),
   confirmReason: () => Promise.resolve(null),
+  confirmChoice: () => Promise.resolve(null),
   alert: () => Promise.resolve(),
 });
 
@@ -122,10 +140,11 @@ const DEFAULT_REASON_MAX = 300;
 
 type PendingBool = { kind: 'bool'; opts: ConfirmOptions; resolve: (v: boolean) => void };
 type PendingReason = { kind: 'reason'; opts: ConfirmReasonOptions; resolve: (v: ConfirmReasonResult | null) => void };
+type PendingChoice = { kind: 'choice'; opts: ConfirmChoiceOptions; resolve: (v: 'primary' | 'secondary' | null) => void };
 type PendingAlert = { kind: 'alert'; opts: AlertOptions; resolve: () => void };
 
 export function ConfirmProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<PendingBool | PendingReason | PendingAlert | null>(null);
+  const [state, setState] = useState<PendingBool | PendingReason | PendingChoice | PendingAlert | null>(null);
   const [reason, setReason] = useState('');
   const [touched, setTouched] = useState(false);
   const [emailOwner, setEmailOwner] = useState(true);
@@ -141,6 +160,10 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
     }),
     [],
   );
+  const confirmChoice = useCallback<ConfirmChoiceFn>(
+    (opts) => new Promise<'primary' | 'secondary' | null>((resolve) => { setState({ kind: 'choice', opts, resolve }); }),
+    [],
+  );
   const alert = useCallback<AlertFn>(
     (opts) => new Promise<void>((resolve) => { setState({ kind: 'alert', opts, resolve }); }),
     [],
@@ -151,6 +174,9 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
   };
   const closeAlert = () => {
     setState((s) => { if (s?.kind === 'alert') s.resolve(); return null; });
+  };
+  const closeChoice = (value: 'primary' | 'secondary' | null) => {
+    setState((s) => { if (s?.kind === 'choice') s.resolve(value); return null; });
   };
   const cancelReason = () => {
     setState((s) => { if (s?.kind === 'reason') s.resolve(null); return null; });
@@ -163,8 +189,21 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <ConfirmContext.Provider value={{ confirm, confirmReason, alert }}>
+    <ConfirmContext.Provider value={{ confirm, confirmReason, confirmChoice, alert }}>
       {children}
+      {state?.kind === 'choice' && (
+        <DialogShell title={state.opts.title} onDismiss={() => closeChoice(null)}>
+          <p className="text-small" style={bodyStyle}>{state.opts.message}</p>
+          <div style={actionsStyle}>
+            <Button variant="plain" onClick={() => closeChoice('secondary')}>
+              {state.opts.secondaryLabel}
+            </Button>
+            <Button variant={state.opts.tone === 'danger' ? 'destructive' : 'primary'} onClick={() => closeChoice('primary')}>
+              {state.opts.primaryLabel}
+            </Button>
+          </div>
+        </DialogShell>
+      )}
       {state?.kind === 'alert' && (
         <DialogShell title={state.opts.title} onDismiss={closeAlert}>
           <p className="text-small" style={bodyStyle}>{state.opts.message}</p>
@@ -246,6 +285,12 @@ export function useConfirm(): ConfirmFn {
 /** Returns `confirmReason(opts) => Promise<string | null>` (null = cancelled). */
 export function useConfirmReason(): ConfirmReasonFn {
   return useContext(ConfirmContext).confirmReason;
+}
+
+/** Returns `confirmChoice(opts) => Promise<'primary' | 'secondary' | null>` (null = dismissed):
+ *  a two-action dialog where both actions proceed and dismiss does nothing. */
+export function useConfirmChoice(): ConfirmChoiceFn {
+  return useContext(ConfirmContext).confirmChoice;
 }
 
 /** Returns `alert(opts) => Promise<void>`: a one-button styled dialog, in place of

@@ -30,16 +30,17 @@ function order(overrides: Partial<OrderResponse> = {}): OrderResponse {
 // --- computeOrderStats -----------------------------------------------------
 
 describe('computeOrderStats', () => {
-  it('sums revenue from fulfilled orders only, counts all orders', () => {
+  it('counts a sale as a paid order that is not cancelled, whatever its status', () => {
     const orders = [
-      order({ status: 'COMPLETED', totalAmount: 100 }),
-      order({ status: 'DELIVERED', totalAmount: 50 }),
-      order({ status: 'PENDING', totalAmount: 999 }),   // not fulfilled: excluded from revenue
-      order({ status: 'PREPARING', totalAmount: 40 }),  // not fulfilled: excluded from revenue
+      order({ status: 'PENDING', paymentStatus: 'PAID', totalAmount: 10 }),      // paid pending: a sale
+      order({ status: 'COMPLETED', paymentStatus: 'UNPAID', totalAmount: 20 }),  // finished but unpaid: not a sale
+      order({ status: 'CANCELLED', paymentStatus: 'PAID', totalAmount: 30 }),    // cancelled: not a sale
+      order({ status: 'COMPLETED', paymentStatus: 'REFUNDED', totalAmount: 40 }),// refunded: not a sale
+      order({ status: 'DELIVERED', paymentStatus: 'PAID', totalAmount: 50 }),    // paid delivered: a sale
     ];
     const s = computeOrderStats(orders);
-    expect(s.totalRevenue).toBe(150);
-    expect(s.totalOrders).toBe(4);
+    expect(s.totalRevenue).toBe(60);
+    expect(s.totalOrders).toBe(5);
   });
 
   it('counts refunded amount by payment status, independent of order status', () => {
@@ -50,6 +51,16 @@ describe('computeOrderStats', () => {
     ];
     const s = computeOrderStats(orders);
     expect(s.refundedAmount).toBe(50);
+  });
+
+  it('sums To collect from unpaid orders that are not cancelled', () => {
+    const orders = [
+      order({ status: 'PENDING', paymentStatus: 'UNPAID', totalAmount: 10 }),
+      order({ status: 'READY', paymentStatus: 'UNPAID', totalAmount: 20 }),
+      order({ status: 'CANCELLED', paymentStatus: 'UNPAID', totalAmount: 99 }), // cancelled: excluded
+      order({ status: 'PENDING', paymentStatus: 'PAID', totalAmount: 5 }),      // paid: not owed
+    ];
+    expect(computeOrderStats(orders).toCollect).toBe(30);
   });
 
   it('counts cancelled orders', () => {
@@ -63,7 +74,7 @@ describe('computeOrderStats', () => {
 
   it('returns zeros for an empty list', () => {
     expect(computeOrderStats([])).toEqual({
-      totalRevenue: 0, totalOrders: 0, refundedAmount: 0, cancelledCount: 0,
+      totalRevenue: 0, totalOrders: 0, refundedAmount: 0, cancelledCount: 0, toCollect: 0,
     });
   });
 });
@@ -121,7 +132,7 @@ describe('topProductsByUnits', () => {
     const orders = [
       order({ status: 'COMPLETED', items: [item({ productName: 'Latte', quantity: 3 }), item({ productName: 'Bun', quantity: 1 })] }),
       order({ status: 'DELIVERED', items: [item({ productName: 'Latte', quantity: 2 })] }),
-      order({ status: 'PENDING', items: [item({ productName: 'Ghost', quantity: 99 })] }), // unfulfilled: ignored
+      order({ status: 'PENDING', paymentStatus: 'UNPAID', items: [item({ productName: 'Ghost', quantity: 99 })] }), // unpaid: not a sale, ignored
     ];
     const top = topProductsByUnits(orders);
     expect(top).toEqual([
@@ -153,7 +164,7 @@ describe('topProductsByUnits', () => {
   });
 
   it('returns an empty list when there are no fulfilled sales', () => {
-    expect(topProductsByUnits([order({ status: 'PENDING', items: [item()] })])).toEqual([]);
+    expect(topProductsByUnits([order({ status: 'PENDING', paymentStatus: 'UNPAID', items: [item()] })])).toEqual([]);
   });
 });
 
@@ -164,8 +175,8 @@ describe('dailyRevenueSeries', () => {
     const orders = [
       order({ status: 'COMPLETED', totalAmount: 100, createdAt: '2026-09-10T06:00:00Z' }),
       order({ status: 'DELIVERED', totalAmount: 50, createdAt: '2026-09-11T06:00:00Z' }),
-      order({ status: 'PENDING', totalAmount: 999, createdAt: '2026-09-11T06:00:00Z' }), // not fulfilled
-      order({ status: 'CANCELLED', totalAmount: 40, createdAt: '2026-09-12T06:00:00Z' }), // not fulfilled
+      order({ status: 'PENDING', paymentStatus: 'UNPAID', totalAmount: 999, createdAt: '2026-09-11T06:00:00Z' }), // unpaid: not a sale
+      order({ status: 'CANCELLED', totalAmount: 40, createdAt: '2026-09-12T06:00:00Z' }), // cancelled: not a sale
     ];
     const from = '2026-01-01';
     const to = '2026-12-31';
