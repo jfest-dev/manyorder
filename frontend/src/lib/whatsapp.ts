@@ -157,6 +157,42 @@ function formatOrderNumberList(numbers: number[]): string {
   return `${tags.slice(0, -1).join(', ')} and ${tags[tags.length - 1]}`;
 }
 
+/** The order statuses at which an unpaid order should carry a "please pay" line in the
+ *  merchant message: the customer has (or is about to have) the goods. */
+const PAYMENT_DUE_STATUSES = new Set<OrderStatus>(['READY', 'OUT_FOR_DELIVERY', 'DELIVERED', 'COMPLETED']);
+
+/**
+ * The merchant message's first line when every order in the group is refunded, worded
+ * ahead of the order status. Returns null when any order is not refunded, so the caller
+ * keeps the status line. Names every order of a split group. Pure for testing.
+ */
+export function whatsappRefundLine(p: {
+  storeName: string; name?: string | null; numbers: number[]; paymentStatuses: string[];
+}): string | null {
+  if (p.numbers.length === 0) return null;
+  if (!p.paymentStatuses.every((s) => s === 'REFUNDED')) return null;
+  const hi = (p.name ?? '').trim() ? `Hi ${(p.name ?? '').trim()}! ` : '';
+  const list = formatOrderNumberList(p.numbers);
+  return p.numbers.length === 1
+    ? `${hi}Your order ${list} with ${p.storeName} has been refunded. Thank you!`
+    : `${hi}Your orders ${list} with ${p.storeName} have been refunded. Thank you!`;
+}
+
+/**
+ * The merchant message's "please pay" line, shown only when every order in the group is
+ * unpaid and at a stage where the customer has the goods (READY onward). Returns null
+ * otherwise (paid, refunded, or still being prepared). Pure for testing.
+ */
+export function whatsappPaymentDueLine(p: {
+  statuses: OrderStatus[]; paymentStatuses: string[]; currency: string; total: number;
+}): string | null {
+  if (p.statuses.length === 0) return null;
+  const allUnpaid = p.paymentStatuses.every((s) => s === 'UNPAID');
+  const allDue = p.statuses.every((s) => PAYMENT_DUE_STATUSES.has(s));
+  if (!allUnpaid || !allDue) return null;
+  return `Your total is ${formatMoney(p.total, p.currency)}. Please send payment when you can. Thank you!`;
+}
+
 export interface WaCustomerOrder {
   number: number;
   status: string;

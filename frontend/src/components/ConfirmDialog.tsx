@@ -2,6 +2,7 @@ import {
   createContext, useCallback, useContext, useEffect, useState,
   type CSSProperties, type ReactNode,
 } from 'react';
+import { X } from 'lucide-react';
 import { Checkbox } from './Checkbox';
 import { Button } from './Button';
 
@@ -18,11 +19,21 @@ export const dialogOverlayStyle: CSSProperties = {
   overflowY: 'auto',
 };
 export const dialogCardStyle: CSSProperties = {
+  position: 'relative',
   background: 'var(--bg-card)', borderRadius: 'var(--radius-medium)', padding: '20px',
   width: '100%', maxWidth: '380px', border: '1px solid var(--border-strong)',
   boxShadow: 'var(--shadow-overlay)',
   // Keep the card within the viewport (keyboard-safe); its own content scrolls.
   maxHeight: '90vh', overflowY: 'auto',
+};
+
+// Top-right close control. Dismissing does exactly what Esc or a backdrop click does
+// (no change made). A 44px hit area for touch, with a smaller icon inside it.
+const closeButtonStyle: CSSProperties = {
+  position: 'absolute', top: '6px', right: '6px',
+  width: '44px', height: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center',
+  background: 'transparent', border: 'none', borderRadius: '999px',
+  color: 'var(--text-muted)', cursor: 'pointer', padding: 0,
 };
 
 /** The shared card + backdrop. Esc and a backdrop click both dismiss. */
@@ -37,7 +48,10 @@ function DialogShell({ title, onDismiss, children }: {
   return (
     <div role="dialog" aria-modal="true" style={dialogOverlayStyle} onClick={onDismiss}>
       <div onClick={(e) => e.stopPropagation()} style={dialogCardStyle}>
-        {title && <h3 style={{ fontSize: '16px', fontWeight: 600, margin: '0 0 8px' }}>{title}</h3>}
+        <button type="button" aria-label="Close" onClick={onDismiss} style={closeButtonStyle}>
+          <X size={20} aria-hidden />
+        </button>
+        {title && <h3 style={{ fontSize: '16px', fontWeight: 600, margin: '0 0 8px', paddingRight: '28px' }}>{title}</h3>}
         {children}
       </div>
     </div>

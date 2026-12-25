@@ -87,7 +87,9 @@ const FIRST_LINE: Record<OrderStatus, string> = {
 describe('Orders WhatsApp message: single order follows the status', () => {
   (Object.keys(FIRST_LINE) as OrderStatus[]).forEach((status) => {
     it(`${status}: greeting follows the status and the items/totals block is unchanged`, async () => {
-      listMock.mockReset().mockResolvedValue([order({ id: 700, status })]);
+      // Paid, so neither the payment-due nor the refund line is added: this isolates the
+      // greeting and the items/totals block, which the payment work must leave untouched.
+      listMock.mockReset().mockResolvedValue([order({ id: 700, status, paymentStatus: 'PAID' })]);
       const user = userEvent.setup();
       renderOrders();
       await awaitRow(700);
@@ -120,6 +122,74 @@ describe('Orders WhatsApp message: single order follows the status', () => {
     expect(lines).toContain('• 1 × Latte: S$6.00');
     expect(lines).toContain('Fulfilment: Delivery');
     expect(lines).toContain('Address: 1 Main St');
+  });
+});
+
+describe('Orders WhatsApp message: payment and refund lines', () => {
+  it('an unpaid order at a collect stage adds a please-pay line after the greeting', async () => {
+    listMock.mockReset().mockResolvedValue([order({ id: 700, status: 'READY', paymentStatus: 'UNPAID' })]);
+    const user = userEvent.setup();
+    renderOrders();
+    await awaitRow(700);
+    const lines = await messageLines(user, 700);
+    expect(lines[0]).toBe('Hi Mei! Your order with Kiri Brew is ready for pickup.');
+    expect(lines[1]).toBe('Your total is S$6.00. Please send payment when you can. Thank you!');
+    expect(lines[2]).toBe('');
+    // The items and totals block still follows after the payment line, unchanged.
+    expect(lines.slice(3, lines.findIndex((l) => l.startsWith('Fulfilment:')))).toEqual(EXPECTED_PICKUP_BLOCK);
+  });
+
+  it('an unpaid order before READY gets no payment line', async () => {
+    listMock.mockReset().mockResolvedValue([order({ id: 700, status: 'PREPARING', paymentStatus: 'UNPAID' })]);
+    const user = userEvent.setup();
+    renderOrders();
+    await awaitRow(700);
+    const lines = await messageLines(user, 700);
+    expect(lines[1]).toBe('');
+    expect(lines.some((l) => l.includes('send payment'))).toBe(false);
+  });
+
+  it('a paid order at a collect stage gets no payment line', async () => {
+    listMock.mockReset().mockResolvedValue([order({ id: 700, status: 'READY', paymentStatus: 'PAID' })]);
+    const user = userEvent.setup();
+    renderOrders();
+    await awaitRow(700);
+    const lines = await messageLines(user, 700);
+    expect(lines.some((l) => l.includes('send payment'))).toBe(false);
+  });
+
+  it('a refunded order is worded as a refund, ahead of the status', async () => {
+    listMock.mockReset().mockResolvedValue([order({ id: 700, status: 'COMPLETED', paymentStatus: 'REFUNDED' })]);
+    const user = userEvent.setup();
+    renderOrders();
+    await awaitRow(700);
+    const lines = await messageLines(user, 700);
+    expect(lines[0]).toBe('Hi Mei! Your order #700 with Kiri Brew has been refunded. Thank you!');
+    expect(lines.some((l) => l.includes('send payment'))).toBe(false);
+  });
+
+  it('a split group all unpaid at collect stages adds one combined please-pay line', async () => {
+    listMock.mockReset().mockResolvedValue([
+      order({ id: 710, status: 'READY', paymentStatus: 'UNPAID', orderGroupId: 'g3' }),
+      order({ id: 711, status: 'COMPLETED', paymentStatus: 'UNPAID', orderGroupId: 'g3' }),
+    ]);
+    const user = userEvent.setup();
+    renderOrders();
+    await awaitRow(710);
+    const lines = await messageLines(user, 710);
+    expect(lines[1]).toBe('Your total is S$12.00. Please send payment when you can. Thank you!');
+  });
+
+  it('a split group all refunded uses the plural refund line', async () => {
+    listMock.mockReset().mockResolvedValue([
+      order({ id: 710, status: 'COMPLETED', paymentStatus: 'REFUNDED', orderGroupId: 'g4' }),
+      order({ id: 711, status: 'CANCELLED', paymentStatus: 'REFUNDED', orderGroupId: 'g4' }),
+    ]);
+    const user = userEvent.setup();
+    renderOrders();
+    await awaitRow(710);
+    const lines = await messageLines(user, 710);
+    expect(lines[0]).toBe('Hi Mei! Your orders #710 and #711 with Kiri Brew have been refunded. Thank you!');
   });
 });
 

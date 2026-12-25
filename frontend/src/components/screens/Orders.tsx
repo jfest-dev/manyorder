@@ -12,7 +12,7 @@ import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { ordersApi, adminApi, OrderResponse, OrderStatus, PaymentStatus, OrderType } from '../../lib/api';
 import { WhatsappRequests } from './WhatsappRequests';
 import { formatMoney } from '../../lib/currency';
-import { orderSummaryLines, waLink, whatsappStatusLine, whatsappSectionStatusText, type WaOrderSection } from '../../lib/whatsapp';
+import { orderSummaryLines, waLink, whatsappStatusLine, whatsappSectionStatusText, whatsappRefundLine, whatsappPaymentDueLine, type WaOrderSection } from '../../lib/whatsapp';
 import { computeOrderStats, ordersInDateRange } from '../../lib/orderStats';
 import { DateRangeControl } from '../DateRangeControl';
 import { resolveRange, RANGE_PRESET_LABEL, type DateRangeValue, type RangePreset } from '../../lib/dateRange';
@@ -633,6 +633,16 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
       });
       if (pick === null) return;
       opts = { markPaid: pick === 'primary' };
+    } else {
+      // Every other forward tap (CONFIRMED, PREPARING, READY, OUT_FOR_DELIVERY, and a
+      // paid COMPLETED or DELIVERED) confirms first. Dismiss (Esc, backdrop or X) does nothing.
+      const ok = await confirm({
+        title: `Update order #${order.id}`,
+        message: `Mark order #${order.id} as ${STATUS_LABEL[status]}?`,
+        confirmLabel: 'Update',
+        cancelLabel: 'Cancel',
+      });
+      if (!ok) return;
     }
 
     setBusyOrderId(order.id);
@@ -651,17 +661,43 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
   const changePayment = async (order: OrderResponse, paymentStatus: PaymentStatus) => {
     if (paymentStatus === order.paymentStatus) return;
 
-    if (paymentStatus === 'REFUNDED') {
-      // A refund only applies to a paid order (the server enforces it too).
+    // Every payment change confirms first. Dismiss (Esc, backdrop or X) does nothing.
+    if (paymentStatus === 'PAID') {
+      const ok = await confirm({
+        title: `Mark order #${order.id} as paid`,
+        message: `Mark order #${order.id} as paid? It will count in revenue.`,
+        confirmLabel: 'Mark as paid',
+        cancelLabel: 'Cancel',
+      });
+      if (!ok) return;
+    } else if (paymentStatus === 'UNPAID') {
+      const ok = await confirm({
+        title: `Mark order #${order.id} as unpaid`,
+        message: `Mark order #${order.id} as unpaid? It will no longer count in revenue.`,
+        confirmLabel: 'Mark as unpaid',
+        cancelLabel: 'Cancel',
+      });
+      if (!ok) return;
+    } else {
+      // REFUNDED. A refund only applies to a paid order (the server enforces it too).
       if (order.paymentStatus !== 'PAID') return;
-      // Refunding an order the merchant is still working also cancels it, so confirm.
       if (ACTIVE_STATUSES.has(order.status)) {
+        // Refunding an order the merchant is still working also cancels and restocks it.
         const ok = await confirm({
           title: `Refund order #${order.id}`,
           message: "Refund and cancel this order? This doesn't send any money.",
           confirmLabel: 'Refund and cancel',
           cancelLabel: 'Keep order',
           tone: 'danger',
+        });
+        if (!ok) return;
+      } else {
+        // A finished or cancelled order: mark refunded only, status and stock stay as they are.
+        const ok = await confirm({
+          title: `Refund order #${order.id}`,
+          message: "Mark as refunded? This doesn't send any money. Do it yourself first.",
+          confirmLabel: 'Mark as refunded',
+          cancelLabel: 'Keep as paid',
         });
         if (!ok) return;
       }
@@ -737,10 +773,20 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
       totalAmount: group.reduce((n, o) => n + o.totalAmount, 0),
     };
     const name = order.contactName || order.customerName || '';
+    const numbers = group.map((o) => o.id);
+    const paymentStatuses = group.map((o) => o.paymentStatus);
+    // A fully refunded group is worded as a refund, ahead of the order status.
+    const refundLine = whatsappRefundLine({ storeName: store.name, name, numbers, paymentStatuses });
     // The greeting follows the order status (for a mixed split group, the group header);
     // READY wording uses the fulfilment of the order being messaged.
-    const firstLine = whatsappStatusLine({ status: order.status, storeName: store.name, name, orderType: order.orderType, mixed });
-    const lines = [firstLine, ''];
+    const firstLine = refundLine ?? whatsappStatusLine({ status: order.status, storeName: store.name, name, orderType: order.orderType, mixed });
+    // A "please pay" line when the whole group is unpaid and the customer has the goods.
+    const dueLine = refundLine ? null : whatsappPaymentDueLine({
+      statuses: group.map((o) => o.status), paymentStatuses, currency: store.currency, total: combined.totalAmount,
+    });
+    const lines = [firstLine];
+    if (dueLine) lines.push(dueLine);
+    lines.push('');
     lines.push(...orderSummaryLines(sections, store.currency, combined));
     lines.push('');
     lines.push(`Fulfilment: ${fulfilmentLabel(order.orderType)}`);

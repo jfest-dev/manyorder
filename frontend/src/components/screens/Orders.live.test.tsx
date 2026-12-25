@@ -156,6 +156,7 @@ describe('Orders live updates', () => {
     await screen.findByText('#101');
     await user.click(screen.getByText('#101'));
     await user.click(await screen.findByRole('button', { name: 'Mark Confirmed' }));
+    await user.click(await screen.findByRole('button', { name: 'Update' })); // confirm the change
 
     listMock.mockResolvedValue([{ ...O101, status: 'CONFIRMED' }, O102]);
     rerenderTick(1);
@@ -174,6 +175,7 @@ describe('Orders live updates', () => {
     await screen.findByText('#101');
     await user.click(screen.getByText('#101'));
     await user.click(await screen.findByRole('button', { name: 'Mark Confirmed' }));
+    await user.click(await screen.findByRole('button', { name: 'Update' })); // confirm the change
     await waitFor(() => expect(onOrdersChanged).toHaveBeenCalled());
   });
 

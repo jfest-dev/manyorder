@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { useState } from 'react';
 import { render, screen, cleanup, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { ConfirmProvider, useConfirm, useConfirmReason, useAlert, type ConfirmOptions, type ConfirmReasonOptions, type ConfirmReasonResult } from './ConfirmDialog';
+import { ConfirmProvider, useConfirm, useConfirmReason, useConfirmChoice, useAlert, type ConfirmOptions, type ConfirmReasonOptions, type ConfirmReasonResult } from './ConfirmDialog';
 
 function Harness({ opts }: { opts: ConfirmReasonOptions }) {
   const confirmReason = useConfirmReason();
@@ -128,5 +128,45 @@ describe('dialog button layout', () => {
 
     const del = await screen.findByRole('button', { name: 'Delete' });
     expect((del as HTMLButtonElement).style.background).toContain('--error-color');
+  });
+});
+
+function CloseHarness() {
+  const confirm = useConfirm();
+  const choose = useConfirmChoice();
+  const [result, setResult] = useState('none');
+  return (
+    <>
+      <button onClick={async () => setResult(`confirm:${await confirm({ title: 'Update order #7', message: 'Mark it?', confirmLabel: 'Update' })}`)}>open-confirm</button>
+      <button onClick={async () => setResult(`choice:${await choose({ title: 'Also refund?', message: 'Pick one', primaryLabel: 'Yes', secondaryLabel: 'No' })}`)}>open-choice</button>
+      <div data-testid="close-result">{result}</div>
+    </>
+  );
+}
+
+describe('the close X on dialogs', () => {
+  it('a confirm has a 44px Close control that dismisses as false', async () => {
+    const user = userEvent.setup();
+    render(<ConfirmProvider><CloseHarness /></ConfirmProvider>);
+    await user.click(screen.getByRole('button', { name: 'open-confirm' }));
+
+    const close = await screen.findByRole('button', { name: 'Close' });
+    expect(close.style.width).toBe('44px');
+    expect(close.style.height).toBe('44px');
+
+    await user.click(close);
+    await waitFor(() => expect(screen.getByTestId('close-result').textContent).toBe('confirm:false'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('a choice dialog has a Close control that dismisses as null (no choice made)', async () => {
+    const user = userEvent.setup();
+    render(<ConfirmProvider><CloseHarness /></ConfirmProvider>);
+    await user.click(screen.getByRole('button', { name: 'open-choice' }));
+
+    await screen.findByRole('button', { name: 'Yes' });
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.getByTestId('close-result').textContent).toBe('choice:null'));
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });

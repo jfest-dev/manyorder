@@ -228,7 +228,10 @@ export function Table<T>({
                   </tr>
                   {expanded && renderDetail && (
                     <tr className="mo-table-detail-row">
-                      <td className="mo-table-detail-cell" colSpan={colSpan}>{renderDetail(row)}</td>
+                      {/* The detail sits outside the row's click target: a control inside it
+                          (a status or payment button) must act only on itself and never
+                          toggle the row shut. */}
+                      <td className="mo-table-detail-cell" colSpan={colSpan} onClick={(e) => e.stopPropagation()}>{renderDetail(row)}</td>
                     </tr>
                   )}
                 </Fragment>
@@ -254,7 +257,9 @@ export function Table<T>({
             <span className="mo-table-card-chevron">{chevron(expanded)}</span>
           </div>
         ) : phoneCard(row, handle)}
-        {expanded && renderDetail && <div className="mo-table-card-detail">{renderDetail(row)}</div>}
+        {/* The detail is drawn inside the clickable card, so stop its clicks here: a
+            control inside it must act only on itself, never collapse the card. */}
+        {expanded && renderDetail && <div className="mo-table-card-detail" onClick={(e) => e.stopPropagation()}>{renderDetail(row)}</div>}
       </div>
     );
   };
