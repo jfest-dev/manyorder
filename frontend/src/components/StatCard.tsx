@@ -21,6 +21,8 @@ interface StatCardProps {
   ariaLabel?: string;
   /** Optional trailing content on the value line, e.g. a trend arrow. */
   children?: ReactNode;
+  /** Optional small muted note under the value, e.g. a breakdown of the number. */
+  note?: ReactNode;
 }
 
 /**
@@ -32,7 +34,7 @@ interface StatCardProps {
  * money/good green #10B981, counts/orders/owners blue #3B82F6, warnings amber #D97706,
  * cancelled/bad red #DC2626.
  */
-export function StatCard({ icon, tint, label, value, help, onClick, selected, ariaExpanded, ariaLabel, children }: StatCardProps) {
+export function StatCard({ icon, tint, label, value, help, onClick, selected, ariaExpanded, ariaLabel, children, note }: StatCardProps) {
   const body = (
     <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
       <div style={{
@@ -46,6 +48,7 @@ export function StatCard({ icon, tint, label, value, help, onClick, selected, ar
           {label}{help ? <HelpPopover text={help} /> : null}
         </p>
         <p style={{ fontSize: '20px', fontWeight: 600, overflowWrap: 'anywhere' }}>{value}{children}</p>
+        {note ? <p className="text-xs" style={{ color: 'var(--text-muted)', marginTop: '2px' }}>{note}</p> : null}
       </div>
     </div>
   );
