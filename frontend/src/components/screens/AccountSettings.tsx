@@ -156,10 +156,10 @@ export function AccountSettings() {
 
           <div>
             <label className="text-xs" style={labelStyle}>Login email</label>
-            <input value={email} readOnly aria-label="Login email"
+            <input value={email} readOnly aria-label="Login email" className="mo-field"
               style={{ width: '100%', height: '40px', padding: '0 12px', border: '1px solid var(--border-subtle)',
                 borderRadius: 'var(--radius-field)', background: 'var(--bg-card-subtle)', color: 'var(--text-secondary)',
-                fontSize: '13px', outline: 'none' }} />
+                outline: 'none' }} />
             <p className="text-xs" style={{ color: 'var(--text-muted)', marginTop: '6px' }}>
               Changing your login email isn't available yet.
             </p>

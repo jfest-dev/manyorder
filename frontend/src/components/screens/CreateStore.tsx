@@ -290,13 +290,13 @@ export function CreateStore({ onComplete, onNavigate, onSignOut, initialLogoFile
                 </label>
                 <div style={{ position: 'relative' }}>
                   <span
+                    className="mo-field"
                     style={{
                       position: 'absolute',
                       left: '12px',
                       top: '50%',
                       transform: 'translateY(-50%)',
                       color: 'var(--text-muted)',
-                      fontSize: '13px',
                     }}
                   >
                     manyorder.app/
@@ -312,15 +312,16 @@ export function CreateStore({ onComplete, onNavigate, onSignOut, initialLogoFile
                       // edit marks the link as user-owned.
                       setStoreLinkTouched(next !== '');
                     }}
+                    className="mo-field"
                     style={{
                       width: '100%',
                       height: '40px',
-                      paddingLeft: '140px',
+                      // Room for the "manyorder.app/" prefix at both 14px and 16px.
+                      paddingLeft: '132px',
                       paddingRight: '12px',
                       border: '1px solid var(--border-strong)',
                       borderRadius: 'var(--radius-field)',
                       background: 'var(--bg-card)',
-                      fontSize: '13px',
                       outline: 'none',
                     }}
                   />

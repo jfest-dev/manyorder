@@ -79,10 +79,11 @@ function CountryCodeSelect({ value, onChange }: { value: string; onChange: (code
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={current ? `Country ${current.name} ${current.code}` : 'Select country code'}
+        className="mo-field"
         style={{
           width: '100%', height: '40px', minWidth: 0, display: 'flex', alignItems: 'center', gap: '8px',
           padding: '0 10px', border: '1px solid var(--border-strong)', borderRadius: 'var(--radius-field)',
-          background: 'var(--bg-card)', color: 'var(--text-primary)', fontSize: '13px', fontFamily: 'inherit',
+          background: 'var(--bg-card)', color: 'var(--text-primary)', fontFamily: 'inherit',
           cursor: 'pointer',
         }}
       >
@@ -181,10 +182,11 @@ export function PhoneField({ value, onChange, label, helperText }: PhoneFieldPro
           aria-label="Phone number"
           autoComplete="tel"
           onChange={(e) => emit(code, e.target.value)}
+          className="mo-field"
           style={{
             flex: '1 1 0', minWidth: 0, height: '40px', padding: '0 12px',
             border: '1px solid var(--border-strong)', borderRadius: 'var(--radius-field)',
-            background: 'var(--bg-card)', color: 'var(--text-primary)', fontSize: '13px',
+            background: 'var(--bg-card)', color: 'var(--text-primary)',
             fontFamily: 'inherit', outline: 'none',
           }}
         />

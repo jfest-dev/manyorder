@@ -80,13 +80,13 @@ export function FieldInput({
       <div style={{ position: 'relative' }}>
         {prefix && (
           <div
+            className="mo-field"
             style={{
               position: 'absolute',
               left: '12px',
               top: '50%',
               transform: 'translateY(-50%)',
               color: 'var(--text-muted)',
-              fontSize: '13px',
               pointerEvents: 'none',
             }}
           >
@@ -105,7 +105,7 @@ export function FieldInput({
             rows={rows}
             onFocus={() => setIsFocused(true)}
             onBlur={() => setIsFocused(false)}
-            className="text-small w-full"
+            className="mo-field w-full"
             style={{
               borderRadius: 'var(--radius-field)',
               border: fieldBorder,
@@ -136,7 +136,7 @@ export function FieldInput({
             step={step}
             onFocus={() => { setIsFocused(true); onFocus?.(); }}
             onBlur={() => { setIsFocused(false); onBlur?.(); }}
-            className="text-small w-full"
+            className="mo-field w-full"
             style={{
               height: '40px',
               borderRadius: 'var(--radius-field)',

@@ -655,9 +655,10 @@ export function Settings({ storeId, onSaved, onArchived }: SettingsProps) {
                 <input
                   value={(CURRENCIES.find((c) => c.value === form.currency)?.label) ?? form.currency ?? ''}
                   readOnly aria-label="Currency"
+                  className="mo-field"
                   style={{ width: '100%', height: '40px', padding: '0 12px', border: '1px solid var(--border-subtle)',
                     borderRadius: 'var(--radius-field)', background: 'var(--bg-card-subtle)', color: 'var(--text-secondary)',
-                    fontSize: '13px', outline: 'none' }}
+                    outline: 'none' }}
                 />
                 <p className="text-xs" style={{ color: 'var(--text-muted)', marginTop: '6px' }}>
                   {STORE_FIELD_TEXT.currencyHelperLocked}

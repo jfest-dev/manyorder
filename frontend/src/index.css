@@ -703,8 +703,12 @@ body {
 }
 
 /* ---- Custom form controls (Radix Select / Popover / react-day-picker / checkbox) ---- */
+/* One source for the text size of a form field, so no field can drift again:
+   14px on desktop, 16px on phones (the phone size also prevents iOS zoom on focus).
+   The 40px height, line height and labels are set per field and unchanged. The phone
+   override lives in the max-width 767px block below. */
+.mo-field, .mo-select-trigger { font-size: 14px; line-height: 1.4; }
 /* State styling lives here because Radix exposes hover/selected/open as data-attributes. */
-.mo-select-trigger { font-size: 14px; }
 .mo-select-trigger[data-state="open"] { border-color: var(--primary-solid); }
 /* Field-like keyboard focus: a black 1px border (not the 2px button focus ring). */
 .mo-select-trigger:focus-visible { outline: none !important; border-color: var(--primary-solid); }
@@ -719,7 +723,7 @@ body {
 /* On phones the trigger and options are 16px (readability + no iOS zoom) and the
    options are a 44px tap target. */
 @media (max-width: 767px) {
-  .mo-select-trigger { font-size: 16px; }
+  .mo-field, .mo-select-trigger { font-size: 16px; }
   .mo-select-item { font-size: 16px; min-height: 44px; }
 }
 
