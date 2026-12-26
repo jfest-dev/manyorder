@@ -94,6 +94,23 @@ public abstract class IntegrationTestBase {
         return json(result).get("id").asLong();
     }
 
+    /** A manual DELIVERY order (with an address), for flows that reach the delivery stages. */
+    protected long createDeliveryOrder(String token, long storeId, String customerName, String phone) throws Exception {
+        long productId = placeholderProduct(token, storeId);
+        MvcResult result = mockMvc.perform(post("/merchant/stores/" + storeId + "/orders")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "customerName", customerName,
+                                "phoneNumber", phone,
+                                "orderType", "DELIVERY",
+                                "deliveryAddress", "1 Test Road",
+                                "items", java.util.List.of(Map.of("productId", productId, "quantity", 1))))))
+                .andExpect(status().isCreated())
+                .andReturn();
+        return json(result).get("id").asLong();
+    }
+
     /** Lazily create (once per store) a free placeholder product used to give
      *  helper orders a line without changing their total. */
     private long placeholderProduct(String token, long storeId) throws Exception {

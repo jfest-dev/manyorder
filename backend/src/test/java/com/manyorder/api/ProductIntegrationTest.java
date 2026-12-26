@@ -70,6 +70,21 @@ class ProductIntegrationTest extends IntegrationTestBase {
         return json(r).get("id").asLong();
     }
 
+    private long createDeliveryOrderWithItem(String token, long storeId, long productId, int qty) throws Exception {
+        MvcResult r = mockMvc.perform(post("/merchant/stores/" + storeId + "/orders")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "customerName", "Buyer",
+                                "phoneNumber", "+6590000000",
+                                "orderType", "DELIVERY",
+                                "deliveryAddress", "1 Test Road",
+                                "items", List.of(Map.of("productId", productId, "quantity", qty))))))
+                .andExpect(status().isCreated())
+                .andReturn();
+        return json(r).get("id").asLong();
+    }
+
     private void advance(String token, long storeId, long orderId, String... statuses) throws Exception {
         for (String s : statuses) patchStatus(token, storeId, orderId, s, 200);
     }
@@ -302,8 +317,8 @@ class ProductIntegrationTest extends IntegrationTestBase {
         advance(token, storeId, o1, "CONFIRMED", "PREPARING", "READY", "COMPLETED");
         payOrder(token, storeId, o1);
 
-        // DELIVERED and paid order, qty 2.
-        long o2 = createOrderWithItem(token, storeId, productId, 2);
+        // DELIVERED and paid order, qty 2 (a delivery order, which has the delivery stages).
+        long o2 = createDeliveryOrderWithItem(token, storeId, productId, 2);
         advance(token, storeId, o2, "CONFIRMED", "PREPARING", "READY", "OUT_FOR_DELIVERY", "DELIVERED");
         payOrder(token, storeId, o2);
 

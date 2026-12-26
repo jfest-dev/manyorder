@@ -52,12 +52,39 @@ class OrderLifecycleIntegrationTest extends IntegrationTestBase {
     void deliveredOrders_canStillBeCancelled_forRefundFlows() throws Exception {
         String token = registerAndGetToken("order-deliv@test.com", "MERCHANT", null);
         long storeId = createStore(token, "Deliv Store", "deliv-store");
-        long orderId = createManualOrder(token, storeId, "Deliv Cust", "+6555555555");
+        long orderId = createDeliveryOrder(token, storeId, "Deliv Cust", "+6555555555");
 
         for (String s : List.of("CONFIRMED", "PREPARING", "READY", "OUT_FOR_DELIVERY", "DELIVERED")) {
             patchStatus(token, storeId, orderId, s, 200);
         }
         patchStatus(token, storeId, orderId, "CANCELLED", 200);
+    }
+
+    @Test
+    void pickupOrder_cannotBeMarkedOutForDeliveryOrDelivered() throws Exception {
+        String token = registerAndGetToken("order-pickup@test.com", "MERCHANT", null);
+        long storeId = createStore(token, "Pickup Store", "pickup-store");
+        long orderId = createManualOrder(token, storeId, "Pickup Cust", "+6577777777");
+
+        for (String s : List.of("CONFIRMED", "PREPARING", "READY")) {
+            patchStatus(token, storeId, orderId, s, 200);
+        }
+        // A pickup order has no delivery stage: both delivery targets are rejected.
+        patchStatus(token, storeId, orderId, "OUT_FOR_DELIVERY", 400);
+        patchStatus(token, storeId, orderId, "DELIVERED", 400);
+        // It completes straight from READY.
+        patchStatus(token, storeId, orderId, "COMPLETED", 200);
+    }
+
+    @Test
+    void deliveryOrder_acceptsOutForDeliveryAndDelivered() throws Exception {
+        String token = registerAndGetToken("order-deliv-ok@test.com", "MERCHANT", null);
+        long storeId = createStore(token, "Deliv Ok Store", "deliv-ok-store");
+        long orderId = createDeliveryOrder(token, storeId, "Deliv Ok Cust", "+6588888888");
+
+        for (String s : List.of("CONFIRMED", "PREPARING", "READY", "OUT_FOR_DELIVERY", "DELIVERED", "COMPLETED")) {
+            patchStatus(token, storeId, orderId, s, 200);
+        }
     }
 
     @Test

@@ -300,7 +300,14 @@ public class OrderService {
         Order order = getOrder(merchant, orderId);
         OrderStatus currentStatus = order.getStatus();
 
-        if (!isValidStatusTransition(currentStatus, newStatus)) {
+        // A pickup order has no delivery stage, so it can never be moved into one.
+        if (order.getOrderType() != OrderType.DELIVERY
+                && (newStatus == OrderStatus.OUT_FOR_DELIVERY || newStatus == OrderStatus.DELIVERED)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "A pickup order has no delivery step, so it cannot be marked out for delivery or delivered.");
+        }
+
+        if (!isValidStatusTransition(order.getOrderType(), currentStatus, newStatus)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Invalid status transition from " + currentStatus + " to " + newStatus);
         }
@@ -367,23 +374,32 @@ public class OrderService {
     }
 
     /**
-     * Lifecycle: PENDING -> CONFIRMED -> PREPARING -> READY -> (OUT_FOR_DELIVERY -> DELIVERED | COMPLETED) -> COMPLETED.
+     * Delivery lifecycle: PENDING -> CONFIRMED -> PREPARING -> READY -> (OUT_FOR_DELIVERY -> DELIVERED | COMPLETED) -> COMPLETED.
+     * Pickup lifecycle: PENDING -> CONFIRMED -> PREPARING -> READY -> COMPLETED, with no delivery stage, so a pickup
+     * order is never moved into OUT_FOR_DELIVERY or DELIVERED. A pickup order that is already stuck in one of those
+     * stages (from older data) can still reach COMPLETED or be cancelled, so none is stranded.
      * CANCELLED is reachable from every state except COMPLETED (and itself),
      * a completed order can no longer be cancelled.
      */
-    boolean isValidStatusTransition(OrderStatus current, OrderStatus next) {
+    boolean isValidStatusTransition(OrderType type, OrderStatus current, OrderStatus next) {
         if (next == current) {
             return false;
         }
         if (next == OrderStatus.CANCELLED) {
             return current != OrderStatus.COMPLETED && current != OrderStatus.CANCELLED;
         }
+        boolean delivery = type == OrderType.DELIVERY;
+        // A pickup order never moves into a delivery stage.
+        if (!delivery && (next == OrderStatus.OUT_FOR_DELIVERY || next == OrderStatus.DELIVERED)) {
+            return false;
+        }
         return switch (current) {
             case PENDING -> next == OrderStatus.CONFIRMED;
             case CONFIRMED -> next == OrderStatus.PREPARING;
             case PREPARING -> next == OrderStatus.READY;
-            case READY -> next == OrderStatus.OUT_FOR_DELIVERY || next == OrderStatus.COMPLETED;
-            case OUT_FOR_DELIVERY -> next == OrderStatus.DELIVERED;
+            case READY -> next == OrderStatus.COMPLETED || (delivery && next == OrderStatus.OUT_FOR_DELIVERY);
+            // A stuck pickup order in a delivery stage can still be completed.
+            case OUT_FOR_DELIVERY -> next == OrderStatus.DELIVERED || (!delivery && next == OrderStatus.COMPLETED);
             case DELIVERED -> next == OrderStatus.COMPLETED;
             default -> false;
         };
