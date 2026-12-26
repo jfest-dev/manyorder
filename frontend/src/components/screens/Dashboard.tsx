@@ -160,7 +160,7 @@ export function Dashboard({ store, onNavigate, adminMerchantId }: DashboardProps
             <StatCard icon={<DollarSign size={20} style={{ color: '#10B981' }} />} tint="#10B981" label="Total Revenue" value={formatMoney(stats.totalRevenue, c)} />
             <StatCard icon={<Wallet size={20} style={{ color: '#D97706' }} />} tint="#D97706" label="To collect" value={formatMoney(stats.toCollect, c)} />
             <StatCard icon={<ShoppingCart size={20} style={{ color: '#3B82F6' }} />} tint="#3B82F6" label="Orders" value={String(stats.totalOrders)}
-              note={`${stats.totalOrders - stats.cancelledCount} not cancelled, ${stats.cancelledCount} cancelled`} />
+              note={`${stats.totalOrders - stats.cancelledCount} active, ${stats.cancelledCount} cancelled`} />
             <StatCard icon={<RotateCcw size={20} style={{ color: '#D97706' }} />} tint="#D97706" label="Refunded" value={formatMoney(stats.refundedAmount, c)} />
             <StatCard icon={<XCircle size={20} style={{ color: '#DC2626' }} />} tint="#DC2626" label="Cancelled" value={String(stats.cancelledCount)} />
           </div>

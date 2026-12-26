@@ -34,6 +34,6 @@ describe('Dashboard Orders tile: not cancelled / cancelled note', () => {
     render(<Dashboard store={STORE} onNavigate={vi.fn()} />);
     const card = await waitFor(() => (screen.getByText('Orders').parentElement as HTMLElement));
     expect(within(card).getByText('3')).toBeTruthy();
-    expect(within(card).getByText('2 not cancelled, 1 cancelled')).toBeTruthy();
+    expect(within(card).getByText('2 active, 1 cancelled')).toBeTruthy();
   });
 });

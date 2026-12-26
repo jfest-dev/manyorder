@@ -42,7 +42,7 @@ beforeEach(() => {
 });
 
 describe('Total Orders card: not cancelled / cancelled note', () => {
-  it('splits the total into not cancelled and cancelled, and the two add up to the value', async () => {
+  it('splits the total into active and cancelled, and the two add up to the value', async () => {
     // 3 not cancelled (PENDING, CONFIRMED, COMPLETED) + 2 cancelled = 5 total.
     listMock.mockResolvedValue([
       mk(1, 'PENDING'), mk(2, 'CONFIRMED'), mk(3, 'COMPLETED'), mk(4, 'CANCELLED'), mk(5, 'CANCELLED'),
@@ -50,7 +50,7 @@ describe('Total Orders card: not cancelled / cancelled note', () => {
     renderOrders();
     const card = await totalCard();
     expect(within(card).getByText('5')).toBeTruthy();          // the value is unchanged
-    expect(within(card).getByText('3 not cancelled, 2 cancelled')).toBeTruthy();
+    expect(within(card).getByText('3 active, 2 cancelled')).toBeTruthy();
   });
 
   it('shows 0 cancelled when none is cancelled', async () => {
@@ -58,6 +58,6 @@ describe('Total Orders card: not cancelled / cancelled note', () => {
     renderOrders();
     const card = await totalCard();
     expect(within(card).getByText('3')).toBeTruthy();
-    expect(within(card).getByText('3 not cancelled, 0 cancelled')).toBeTruthy();
+    expect(within(card).getByText('3 active, 0 cancelled')).toBeTruthy();
   });
 });
