@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, cleanup } from '@testing-library/react';
+import { render, cleanup, screen } from '@testing-library/react';
 import { AllStores } from './AllStores';
 
 const STORES = [
@@ -66,5 +66,31 @@ describe('AllStores chosen-card border', () => {
       expect(a.style.borderRadius).toBe('10px');
       expect(a.style.borderRadius).not.toBe('50%');
     }
+  });
+});
+
+describe('AllStores Create Store button (owner only)', () => {
+  it('shows the Create Store button for an owner under the limit', () => {
+    render(
+      <AllStores stores={STORES} activeStoreId="a" onStoreChange={vi.fn()} onNavigate={vi.fn()} storeLimit={5} isOwner />,
+    );
+    const btn = screen.getByRole('button', { name: /create store/i });
+    expect(btn).toBeTruthy();
+    expect((btn as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('hides the Create Store button for a staff account', () => {
+    render(
+      <AllStores stores={STORES} activeStoreId="a" onStoreChange={vi.fn()} onNavigate={vi.fn()} storeLimit={5} isOwner={false} />,
+    );
+    expect(screen.queryByRole('button', { name: /create store|store limit reached/i })).toBeNull();
+  });
+
+  it('shows the owner button disabled with the limit label at the limit', () => {
+    render(
+      <AllStores stores={STORES} activeStoreId="a" onStoreChange={vi.fn()} onNavigate={vi.fn()} storeLimit={2} isOwner />,
+    );
+    const btn = screen.getByRole('button', { name: /store limit reached/i });
+    expect((btn as HTMLButtonElement).disabled).toBe(true);
   });
 });

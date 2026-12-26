@@ -41,6 +41,7 @@ const TrackOrderView = lazy(() => named(import('./components/storefront/TrackOrd
 
 import { useAuth } from './context/AuthContext';
 import { ApiError, storesApi, uploadsApi, ordersApi, StoreResponse } from './lib/api';
+import { finalizeSlug } from './lib/slug';
 import { useNoindex } from './lib/useNoindex';
 import { useOrderStream } from './hooks/useOrderStream';
 import { NewOrderPill } from './components/NewOrderPill';
@@ -219,6 +220,8 @@ function MerchantApp() {
   const notify = useAlert();
   const [searchParams, setSearchParams] = useSearchParams();
   const isStaff = user?.role === 'STAFF';
+  // Owner-only affordances (Create Store, the switcher's Add a store row) use this.
+  const isOwner = user?.role === 'MERCHANT';
 
   const handleSignOut = () => {
     // logout() clears the session and replaces the page with /signin.
@@ -512,7 +515,7 @@ function MerchantApp() {
       // No silent default: Create Store now requires a non-empty business name
       // client-side, and the backend enforces @NotBlank as the final guard.
       storeName: draft.name?.trim() || '',
-      slug: draft.storeLink?.trim() ? slugify(draft.storeLink) : undefined,
+      slug: finalizeSlug(slugify(draft.storeLink ?? '')) || undefined,
       businessType: draft.category || undefined,
       currency: (draft.currency || 'sgd').toUpperCase(),
       themeColor: draft.color || '#000000',
@@ -537,7 +540,7 @@ function MerchantApp() {
     }
     const updated = await storesApi.update(Number(storeId), {
       storeName: draft.name?.trim() || '',
-      slug: draft.storeLink?.trim() ? slugify(draft.storeLink) : undefined,
+      slug: finalizeSlug(slugify(draft.storeLink ?? '')) || undefined,
       businessType: draft.category || undefined,
       currency: (draft.currency || 'sgd').toUpperCase(),
       themeColor: draft.color || '#000000',
@@ -574,7 +577,7 @@ function MerchantApp() {
       setActiveScreen('onboarding-2');
     } catch (e: any) {
       // Stay on step 1 and surface the error (e.g. 409 slug already taken).
-      await notify({ message: e instanceof ApiError ? e.message : 'Store create failed. Check console.' });
+      await notify({ message: e instanceof ApiError ? e.message : "We couldn't create the store. Check your connection and try again." });
     }
   };
 
@@ -601,7 +604,7 @@ function MerchantApp() {
       setActiveStoreId(newStore.id);
       setActiveScreen('dashboard');
     } catch (e: any) {
-      await notify({ message: e instanceof ApiError ? e.message : 'Store create failed. Check console.' });
+      await notify({ message: e instanceof ApiError ? e.message : "We couldn't create the store. Check your connection and try again." });
     }
   };
 
@@ -783,11 +786,12 @@ function MerchantApp() {
             onStoreChange={handleStoreChange}
             onNavigate={navigateScreen as any}
             storeLimit={storeLimit}
+            isOwner={isOwner}
           />
         );
 
       case 'stores-create':
-        return <CreateStore onComplete={handleDirectStoreCreate} onNavigate={navigateScreen as any} />;
+        return <CreateStore onComplete={handleDirectStoreCreate} onNavigate={navigateScreen as any} registerLeaveGuard={registerLeaveGuard} />;
 
       case 'products-all':
         return activeStore ? (

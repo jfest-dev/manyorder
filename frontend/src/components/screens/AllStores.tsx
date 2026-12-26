@@ -17,9 +17,11 @@ interface AllStoresProps {
   onStoreChange: (storeId: string) => void;
   onNavigate: (screen: string) => void;
   storeLimit?: number;
+  /** Only owners can create stores; staff never see the Create Store button. */
+  isOwner?: boolean;
 }
 
-export function AllStores({ stores, activeStoreId, onStoreChange, onNavigate, storeLimit = 5 }: AllStoresProps) {
+export function AllStores({ stores, activeStoreId, onStoreChange, onNavigate, storeLimit = 5, isOwner = true }: AllStoresProps) {
   const atLimit = stores.length >= storeLimit;
 
   return (
@@ -35,14 +37,16 @@ export function AllStores({ stores, activeStoreId, onStoreChange, onNavigate, st
             {stores.length} / {storeLimit} stores used
           </p>
         </div>
-        <div style={{ display: 'flex', gap: '12px' }}>
-          <Button variant="primary" disabled={atLimit} onClick={() => onNavigate('stores-create')}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Plus size={16} />
-              {atLimit ? 'Store limit reached' : 'Create Store'}
-            </div>
-          </Button>
-        </div>
+        {isOwner && (
+          <div style={{ display: 'flex', gap: '12px' }}>
+            <Button variant="primary" disabled={atLimit} onClick={() => onNavigate('stores-create')}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Plus size={16} />
+                {atLimit ? 'Store limit reached' : 'Create Store'}
+              </div>
+            </Button>
+          </div>
+        )}
       </div>
 
       {/* Store List */}

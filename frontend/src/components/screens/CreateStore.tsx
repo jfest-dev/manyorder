@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { FieldInput, FieldSelect } from '../Field';
+import { UnsavedChangesDialog } from '../ConfirmDialog';
 import { Button } from '../Button';
 import { Card } from '../Card';
 import { StorePreview } from '../StorePreview';
@@ -34,6 +35,11 @@ interface CreateStoreProps {
   }) => void;
 
   onNavigate?: (screen: string) => void;
+
+  // Register an unsaved-changes guard with the host (App) so leaving the create
+  // screen with typed but unsaved fields prompts first. Only the dashboard
+  // "stores-create" route passes this; onboarding step 1 does not.
+  registerLeaveGuard?: (fn: ((intent: () => void) => boolean) | null) => void;
 
   // Onboarding (first store) passes this so the header shows a "Sign out"
   // button - a brand-new merchant with no store yet always has a way out.
@@ -75,7 +81,13 @@ const slugify = (input: string) => {
 const themeColors = PALETTE.map((c) => ({ name: c.name, color: c.solid }));
 
 
-export function CreateStore({ onComplete, onNavigate, onSignOut, initialLogoFile, initialData }: CreateStoreProps) {
+// Serialize the editable text fields to a stable string, for unsaved-change
+// detection (the logo file is compared separately by reference).
+function comparableStore(v: Record<string, string>): string {
+  return JSON.stringify(v);
+}
+
+export function CreateStore({ onComplete, onNavigate, registerLeaveGuard, onSignOut, initialLogoFile, initialData }: CreateStoreProps) {
   const [storeName, setStoreName] = useState(initialData?.name || '');
   const [category, setCategory] = useState(initialData?.category || 'food');
   const [currency, setCurrency] = useState(initialData?.currency || 'SGD');
@@ -110,6 +122,54 @@ export function CreateStore({ onComplete, onNavigate, onSignOut, initialLogoFile
   const [submitting, setSubmitting] = useState(false);
   const mountedRef = useRef(true);
   useEffect(() => () => { mountedRef.current = false; }, []);
+
+  // Unsaved-change tracking. Snapshot the starting field values once (the same
+  // defaults/prefill the state is seeded with, so an untouched form is never
+  // "dirty"), then compare the live form against it. `leaveIntent`, when set, is
+  // the pending navigation the dialog runs once the user chooses.
+  const [leaveIntent, setLeaveIntent] = useState<(() => void) | null>(null);
+  const initialSnapshotRef = useRef(comparableStore({
+    storeName: initialData?.name || '',
+    category: initialData?.category || 'food',
+    currency: initialData?.currency || 'SGD',
+    selectedColor: initialData?.color || '#000000',
+    phone: initialData?.phone || '',
+    storeLink: initialData?.storeLink || '',
+    streetAddress: initialData?.streetAddress || '',
+    city: initialData?.city || '',
+    postalCode: initialData?.postalCode || '',
+    operatingHours: initialData?.operatingHours || '',
+  }));
+  const initialLogoRef = useRef<File | null>(initialLogoFile ?? null);
+  const dirty =
+    comparableStore({ storeName, category, currency, selectedColor, phone, storeLink, streetAddress, city, postalCode, operatingHours })
+      !== initialSnapshotRef.current
+    || logoFile !== initialLogoRef.current;
+  const dirtyRef = useRef(false);
+  useEffect(() => { dirtyRef.current = dirty; }, [dirty]);
+
+  // Register a navigation guard with the host (only when one is provided, i.e. the
+  // dashboard create route). While there are unsaved edits, any attempt to leave
+  // (sidebar, phone bottom bar, store switcher, browser Back) opens the dialog
+  // instead of navigating; the pending destination runs once the user chooses.
+  const guard = useCallback((intent: () => void) => {
+    if (!dirtyRef.current) return true;
+    setLeaveIntent(() => intent);
+    return false;
+  }, []);
+  useEffect(() => {
+    if (!registerLeaveGuard) return;
+    registerLeaveGuard(guard);
+    return () => registerLeaveGuard(null);
+  }, [registerLeaveGuard, guard]);
+
+  // Native warning for a full page unload (refresh / tab close) while dirty.
+  useEffect(() => {
+    if (!registerLeaveGuard || !dirty) return;
+    const handler = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', handler);
+    return () => window.removeEventListener('beforeunload', handler);
+  }, [registerLeaveGuard, dirty]);
 
   // Keep a live object-URL preview for the current File, revoking the old one.
   useEffect(() => {
@@ -167,6 +227,21 @@ export function CreateStore({ onComplete, onNavigate, onSignOut, initialLogoFile
     } finally {
       if (mountedRef.current) setSubmitting(false);
     }
+  };
+
+  // Unsaved-changes dialog actions (see the guard above). Cancel stays; Discard
+  // leaves without creating; Save creates the store (which, on success, navigates
+  // on its own via onComplete) and otherwise leaves the error on the form.
+  const cancelLeave = () => setLeaveIntent(null);
+  const discardAndLeave = () => {
+    const go = leaveIntent;
+    dirtyRef.current = false;
+    setLeaveIntent(null);
+    go?.();
+  };
+  const saveAndLeave = async () => {
+    await handleCreateStore();
+    if (mountedRef.current) setLeaveIntent(null);
   };
 
   return (
@@ -451,6 +526,14 @@ export function CreateStore({ onComplete, onNavigate, onSignOut, initialLogoFile
           }
         }
       `}</style>
+
+      <UnsavedChangesDialog
+        open={!!leaveIntent}
+        saving={submitting}
+        onSave={saveAndLeave}
+        onDiscard={discardAndLeave}
+        onCancel={cancelLeave}
+      />
     </div>
   );
 }
