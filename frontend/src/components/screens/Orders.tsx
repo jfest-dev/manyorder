@@ -64,6 +64,23 @@ const NEXT_STATUS: Record<OrderStatus, OrderStatus[]> = {
   CANCELLED: [],
 };
 
+/**
+ * The next status buttons for one order, depending on its fulfilment type. A delivery
+ * order keeps the full set above. A pickup order has no delivery stage, so it never
+ * offers Out for delivery or Delivered; a pickup order already stuck in one of those
+ * stages (older data) can still be completed or cancelled, so Completed stays offered.
+ * The API is the enforcer; this only shapes what is shown.
+ */
+function nextStatusesFor(order: OrderResponse): OrderStatus[] {
+  const base = NEXT_STATUS[order.status];
+  if (order.orderType === 'DELIVERY') return base;
+  const filtered = base.filter((s) => s !== 'OUT_FOR_DELIVERY' && s !== 'DELIVERED');
+  if (order.status === 'OUT_FOR_DELIVERY' && !filtered.includes('COMPLETED')) {
+    return ['COMPLETED', ...filtered];
+  }
+  return filtered;
+}
+
 /** An order the merchant is still working: not yet completed, delivered or cancelled.
  *  Refunding one of these also cancels it (matching the server). */
 const ACTIVE_STATUSES = new Set<OrderStatus>(['PENDING', 'CONFIRMED', 'PREPARING', 'READY', 'OUT_FOR_DELIVERY']);
@@ -974,10 +991,10 @@ export function Orders({ store, onNavigate, initialStatus = 'ALL', canEdit = fal
             </div>
           ) : (
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '16px' }}>
-              {NEXT_STATUS[o.status].length === 0 && (
+              {nextStatusesFor(o).length === 0 && (
                 <p className="text-small" style={{ color: 'var(--text-muted)' }}>Order is {STATUS_LABEL[o.status].toLowerCase()}. No further steps.</p>
               )}
-              {NEXT_STATUS[o.status].map((s) => (
+              {nextStatusesFor(o).map((s) => (
                 <Button key={s} variant={s === 'CANCELLED' ? 'secondary' : 'primary'} disabled={busy} onClick={() => changeStatus(o, s)}>
                   {s === 'CANCELLED' ? 'Cancel Order' : `Mark ${STATUS_LABEL[s]}`}
                 </Button>
