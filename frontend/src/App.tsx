@@ -902,6 +902,7 @@ function MerchantApp() {
         activeStoreId={activeStoreId || ''}
         onStoreChange={handleStoreChange}
         unseenCounts={unseenCounts}
+        storeLimit={storeLimit}
       >
         {orderNoticeEl}
         <Suspense fallback={<AppLoading />}>{content}</Suspense>

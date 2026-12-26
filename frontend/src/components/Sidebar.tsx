@@ -1,4 +1,4 @@
-import { ChevronDown, LogOut, Check } from 'lucide-react';
+import { ChevronDown, LogOut, Check, Plus } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import { NavItem } from './NavItem';
 import { MENU } from './merchantMenu';
@@ -24,6 +24,10 @@ interface SidebarProps {
    *  store, and dots the switcher for any other store with new orders. */
   unseenCounts?: Record<string, number>;
   isOpen?: boolean;
+  /** Owner only (staff never create stores). Defaults to hidden. */
+  isOwner?: boolean;
+  /** The account's store cap; the add row hides once the list reaches it. */
+  storeLimit?: number;
 }
 
 export function Sidebar({
@@ -33,7 +37,9 @@ export function Sidebar({
   activeStoreId,
   onStoreChange,
   unseenCounts = {},
-  isOpen = true
+  isOpen = true,
+  isOwner = false,
+  storeLimit = 0,
 }: SidebarProps) {
   const confirm = useConfirm();
   const { logout } = useAuth();
@@ -49,6 +55,8 @@ export function Sidebar({
   const otherStoreHasNew = stores.some(
     (s) => s.id !== activeStoreId && (unseenCounts[s.id] ?? 0) > 0,
   );
+  // Owners under their store cap can add a store from the switcher dropdown.
+  const canAddStore = isOwner && stores.length < storeLimit;
 
   // Which submenu sections are expanded. A set so multiple can stay open at
   // once - each toggles only via its own header (no click-outside close).
@@ -288,8 +296,37 @@ export function Sidebar({
                   })}
                 </div>
                 
-                {/* Sign Out Button */}
+                {/* Add a store + Sign Out: account actions under the store list, set off by
+                    the same divider. Add a store shows for owners under the store cap. */}
                 <div style={{ borderTop: '1px solid var(--border-subtle)', marginTop: '6px', paddingTop: '6px' }}>
+                  {canAddStore && (
+                    <button
+                      onClick={() => {
+                        setShowStoreDropdown(false);
+                        onNavigate('stores-create'); // same guarded navigation as the Store menu
+                      }}
+                      style={{
+                        width: '100%',
+                        display: 'flex',
+                        gap: '10px',
+                        alignItems: 'center',
+                        padding: '8px 10px',
+                        borderRadius: 'var(--radius-field)',
+                        background: 'transparent',
+                        border: 'none',
+                        cursor: 'pointer',
+                        textAlign: 'left',
+                        transition: 'background 0.15s ease',
+                      }}
+                      onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg-card-subtle)'; }}
+                      onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
+                    >
+                      <span aria-hidden="true" style={{ width: '28px', height: '28px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                        <Plus size={18} color="var(--text-secondary)" />
+                      </span>
+                      <span className="text-small" style={{ color: 'var(--text-primary)' }}>Add a store</span>
+                    </button>
+                  )}
                   <button
                     onClick={async () => {
                       if (await confirm({ title: 'Sign out', message: 'Sign out of your account?', confirmLabel: 'Sign out' })) {

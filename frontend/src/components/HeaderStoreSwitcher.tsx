@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, Check } from 'lucide-react';
+import { ChevronDown, Check, Plus } from 'lucide-react';
 import { ShopPicture } from './ShopPicture';
 import { chipSurface } from './ChipBar';
 
@@ -16,6 +16,12 @@ interface Props {
   onStoreChange: (storeId: string) => void;
   /** Unseen new-order count per store id, for the dot + per-store badge. */
   unseenCounts?: Record<string, number>;
+  /** Owner only (staff never create stores). Defaults to hidden. */
+  isOwner?: boolean;
+  /** The account's store cap; the add row hides once the list reaches it. */
+  storeLimit?: number;
+  /** Open the create store screen (goes through the app's guarded navigation). */
+  onAddStore?: () => void;
 }
 
 /**
@@ -24,7 +30,7 @@ interface Props {
  * to switch. Its menu floats above everything and is never clipped, because the
  * chip row has no overflow:hidden (unlike the old top bar, which hid it).
  */
-export function HeaderStoreSwitcher({ stores, activeStoreId, onStoreChange, unseenCounts = {} }: Props) {
+export function HeaderStoreSwitcher({ stores, activeStoreId, onStoreChange, unseenCounts = {}, isOwner = false, storeLimit = 0, onAddStore }: Props) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const openRef = useRef(open);
@@ -32,6 +38,8 @@ export function HeaderStoreSwitcher({ stores, activeStoreId, onStoreChange, unse
 
   const active = stores.find((s) => s.id === activeStoreId) || stores[0];
   const otherHasNew = stores.some((s) => s.id !== activeStoreId && (unseenCounts[s.id] ?? 0) > 0);
+  // Owners under their store cap can add a store from the bottom of the list.
+  const canAddStore = !!onAddStore && isOwner && stores.length < storeLimit;
 
   useEffect(() => {
     const onDown = (e: MouseEvent) => {
@@ -121,6 +129,27 @@ export function HeaderStoreSwitcher({ stores, activeStoreId, onStoreChange, unse
               );
             })}
           </div>
+          {canAddStore && (
+            // A plain action row pinned under the (scrolling) store list, set off by the
+            // same divider the app's dropdowns use. Not a store: a plus in place of a logo.
+            <div style={{ borderTop: '1px solid var(--border-subtle)', marginTop: '4px', paddingTop: '4px' }}>
+              <button
+                role="menuitem"
+                className="mo-menu-row"
+                onClick={() => { onAddStore?.(); setOpen(false); }}
+                style={{
+                  width: '100%', display: 'flex', gap: '10px', alignItems: 'center', padding: '8px 10px',
+                  borderRadius: 'var(--radius-field)', background: 'transparent', border: 'none',
+                  cursor: 'pointer', textAlign: 'left',
+                }}
+              >
+                <span aria-hidden="true" style={{ width: '28px', height: '28px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                  <Plus size={18} color="var(--text-secondary)" />
+                </span>
+                <span className="text-small" style={{ color: 'var(--text-primary)' }}>Add a store</span>
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

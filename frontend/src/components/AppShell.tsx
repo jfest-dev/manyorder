@@ -32,6 +32,8 @@ interface AppShellProps {
   onStoreChange: (storeId: string) => void;
   /** Unseen new-order count per store id, for the sidebar/bottom-bar badge. */
   unseenCounts?: Record<string, number>;
+  /** The account's store cap, so the switcher can offer Add a store below it. */
+  storeLimit?: number;
 }
 
 /** Screens with their own full-width action buttons at the bottom; the phone bar
@@ -46,11 +48,14 @@ export function AppShell({
   activeStoreId,
   onStoreChange,
   unseenCounts,
+  storeLimit = 0,
 }: AppShellProps) {
   const isDesktop = useMediaQuery('(min-width: 768px)');
   // One responsive side gap for the whole app frame; screens must not add their own.
   const PAGE_PAD = pagePadding(isDesktop);
   const { user } = useAuth();
+  // Owners (not staff) may create stores; staff never see the Add a store row.
+  const isOwner = user?.role === 'MERCHANT';
   const [isSidebarOpen] = useState(true);
   const [copyNotice, setCopyNotice] = useState<string | null>(null);
   const copyNoticeTimer = useRef<number | null>(null);
@@ -122,6 +127,8 @@ export function AppShell({
             onStoreChange={onStoreChange}
             unseenCounts={unseenCounts}
             isOpen={isSidebarOpen}
+            isOwner={isOwner}
+            storeLimit={storeLimit}
           />
         )}
 
@@ -166,6 +173,9 @@ export function AppShell({
                   activeStoreId={activeStoreId}
                   onStoreChange={onStoreChange}
                   unseenCounts={unseenCounts}
+                  isOwner={isOwner}
+                  storeLimit={storeLimit}
+                  onAddStore={() => onNavigate('stores-create')}
                 />
               ) : undefined}
               right={
